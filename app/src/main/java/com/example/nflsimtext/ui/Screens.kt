@@ -255,6 +255,25 @@ fun HubScreen(
             }
         }
 
+        // The season's calendar: the trade deadline above all, while it can still be used.
+        val milestones = hubMilestones(dynasty)
+        if (milestones.isNotEmpty()) {
+            item {
+                val pressing = milestones.any { it.soon }
+                SituationBlock(
+                    "Season calendar",
+                    situation = if (pressing) Situation.THIRD_DOWN else Situation.NORMAL,
+                    onClick = if (com.nflsim.engine.season.TradeDesk.open(dynasty)) ({ onNavigate(Tab.TRADES) }) else null,
+                ) {
+                    milestones.forEach { m ->
+                        Text(m.title, style = NdTheme.type.label, color = if (m.soon) c.chalk else c.chalkDim)
+                        Text(m.detail, style = NdTheme.type.body, color = c.chalkDim,
+                            modifier = Modifier.padding(bottom = NdTheme.spacing.xs))
+                    }
+                }
+            }
+        }
+
         // A new dynasty's first hub says how a week works, once.
         if (dynasty.league.history.seasons.isEmpty() && dynasty.week == 1 &&
             dynasty.phase == DynastyPhase.REGULAR_SEASON && dynasty.results.isEmpty()
