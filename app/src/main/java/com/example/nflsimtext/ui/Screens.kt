@@ -391,6 +391,8 @@ fun HubScreen(
                 HubGroup("League") {
                     HubLink("Transactions") { onNavigate(Tab.WIRE) }
                     HubLink("News") { onNavigate(Tab.NEWS) }
+                    HubLink("Leaders") { onNavigate(Tab.LEADERS) }
+                    HubLink("Honours") { onNavigate(Tab.HONOURS) }
                     HubLink("History") { onNavigate(Tab.HISTORY) }
                 }
                 Row {
