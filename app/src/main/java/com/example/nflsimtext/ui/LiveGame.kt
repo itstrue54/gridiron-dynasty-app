@@ -69,6 +69,13 @@ class LiveGame(
     var title by mutableStateOf<String?>(null)
         private set
 
+    /**
+     * The score of the game under way once it is over, home first; null until
+     * then. The week is not: the rest of the league still plays after his game.
+     */
+    var finalScore by mutableStateOf<Pair<Int, Int>?>(null)
+        private set
+
     /** The playoff game he last finished: its teams and score, home first. */
     var previous by mutableStateOf<Final?>(null)
         private set
@@ -111,6 +118,7 @@ class LiveGame(
         matchup = home to away
         this.title = title
         last = null
+        finalScore = null
         timeoutArmed = false
         callOffense = !restToCoordinators
         callDefense = !restToCoordinators
@@ -120,6 +128,7 @@ class LiveGame(
     }
 
     override fun final(homeScore: Int, awayScore: Int) {
+        finalScore = homeScore to awayScore
         val (home, away) = matchup ?: return
         previous = Final(title.orEmpty(), home, away, homeScore, awayScore)
     }

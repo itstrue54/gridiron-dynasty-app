@@ -61,4 +61,14 @@ class LiveGameTest {
         assertTrue("five calls, then the coordinators: $asked", asked in 5..6)
         assertEquals(DynastyEngine.advance(d), after)
     }
+
+    @Test
+    fun `his game says it is over while the rest of the week plays`() {
+        val d = start()
+        val game = live(d)
+        assertEquals(null, game.finalScore)
+        val (after, _) = play(d, game) { g, _ -> g.takeSuggestion() }
+        val last = after.lastGame!!
+        assertEquals(last.homeScore to last.awayScore, game.finalScore)
+    }
 }
