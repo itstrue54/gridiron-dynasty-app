@@ -817,7 +817,7 @@ interface Rng {
 - Schedule generation: 6 division games (home/away), 4 vs a rotating same-conference division, 4 vs a rotating other-conference division, 2 vs same-place finishers, 1 rotating 17th game. Assign to weeks with constraints (bye between weeks 5–14, no 3 straight road, primetime allocation by market/record).
 - Playoffs: 7 seeds per conference, #1 bye, standard reseeding.
 - Tiebreakers: implement the full NFL cascade (H2H, division record, common games, conference record, strength of victory, strength of schedule, then coin flip from the RNG). Write this as a testable list of predicates — it is a classic source of "why did my 11-6 team miss."
-- Awards: MVP, OPOY, DPOY, OROY, DROY, CPOY, Coach of the Year, All-Pro 1st/2nd, Pro Bowl. Voting = a weighted score function over stats + team success + narrative bonuses, with deliberate voter noise so it isn't purely mechanical.
+- Awards: MVP, OPOY, DPOY, OROY, DROY, CPOY, Coach of the Year, All-Pro 1st/2nd, Pro Bowl, All-Rookie team (`Honour.tier` 4: first-year men only, one team in All-Pro's shape). Voting = a weighted score function over stats + team success + narrative bonuses, with deliberate voter noise so it isn't purely mechanical.
 
 ### 6.1 In-season roster
 
