@@ -179,7 +179,10 @@ fun FreeAgentsScreen(
                 PlayerTable(
                     squad.sortedByDescending { read(it).point }, dynasty, ::read, ::fit,
                     onClick = { chosen = Choice(Kind.SQUAD, it) },
+                    nameOf = ::squadName,
                 )
+                Hint("(vet) is one of the squad's ${PracticeSquads.VETERANS} veteran places: more than " +
+                    "${PracticeSquads.DEVELOPMENTAL_SEASONS} accrued seasons.")
             }
         }
 
@@ -307,6 +310,7 @@ private fun PlayerTable(
     club: Map<Int, String>? = null,
     cap: Boolean = false,
     empty: String = NOBODY_AT_POSITION,
+    nameOf: (Player) -> String = { it.name },
     onClick: (Int) -> Unit,
 ) {
     if (players.isEmpty()) {
@@ -326,7 +330,7 @@ private fun PlayerTable(
             RowData(
                 listOfNotNull(
                     man.position.label,
-                    man.name,
+                    nameOf(man),
                     club?.get(man.id.v),
                     "${man.age(dynasty.year)}",
                     read(man).text,

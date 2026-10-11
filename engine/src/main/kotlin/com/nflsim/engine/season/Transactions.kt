@@ -200,7 +200,8 @@ object Transactions {
                     if (it.id == team) it.copy(practiceSquad = it.practiceSquad - playerId) else it
                 },
             ),
-            "${player.position.label} ${player.name} is released from the practice squad.",
+            "${player.position.label} ${player.name} is released from the practice squad." +
+                if (PracticeSquads.isVeteran(player)) " A veteran place on the squad is open." else "",
         )
     }
 

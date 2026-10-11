@@ -828,7 +828,10 @@ interface Rng {
   accrued seasons, no more than three at a position. A squad player has no
   team on his record: he is a free agent his club trains, so any club may
   sign him to its 53. Squads dissolve each spring and are chosen again after
-  the cut to 53, the league snaking through them.
+  the cut to 53, the league snaking through them. A squad man holding one of
+  the six veteran places reads "(vet)" after his name wherever the squad is
+  listed, and the squad block counts the places open; releasing a veteran from
+  the squad says that a veteran place is open.
 - **The street.** Unsigned men a club can sign in season. Each offseason
   keeps up to `ai.freeAgentPool` of them (260, about eight a club, what a
   real wire holds).

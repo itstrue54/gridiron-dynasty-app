@@ -416,7 +416,9 @@ private fun RosterMoves(
     val league = dynasty.league
     val team = dynasty.team
     var asking by remember(player.id) { mutableStateOf<Pending?>(null) }
-    SituationBlock("Roster moves", meta = if (onSquad) "Practice squad" else "On the 53") {
+    SituationBlock("Roster moves", meta = if (onSquad) {
+        if (com.nflsim.engine.season.PracticeSquads.isVeteran(player)) "Practice squad, veteran place" else "Practice squad"
+    } else "On the 53") {
         if (onSquad) {
             val price = com.nflsim.engine.season.Transactions.price(dynasty.weeksLeft)
             val full = team.roster.size >= com.nflsim.engine.season.Transactions.ROSTER_LIMIT

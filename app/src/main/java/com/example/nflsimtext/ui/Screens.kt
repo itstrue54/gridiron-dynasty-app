@@ -873,6 +873,14 @@ fun RosterScreen(
         // The club's practice squad, out of a game: promoted or released from his card.
         if (onBackToGame == null) item {
             SituationBlock("Practice squad", meta = "${squad.size} of ${com.nflsim.engine.season.PracticeSquads.SIZE}") {
+                val vets = squad.count(com.nflsim.engine.season.PracticeSquads::isVeteran)
+                Text(
+                    "Veterans (more than ${com.nflsim.engine.season.PracticeSquads.DEVELOPMENTAL_SEASONS} accrued seasons): " +
+                        "$vets of ${com.nflsim.engine.season.PracticeSquads.VETERANS} places" +
+                        if (vets < com.nflsim.engine.season.PracticeSquads.VETERANS) " - ${com.nflsim.engine.season.PracticeSquads.VETERANS - vets} open." else " - all taken.",
+                    style = NdTheme.type.data, color = c.chalk,
+                    modifier = Modifier.padding(bottom = NdTheme.spacing.xs),
+                )
                 if (squad.isEmpty()) {
                     Text("Nobody on the squad.", style = NdTheme.type.body, color = c.chalkDim)
                 } else {
@@ -885,7 +893,7 @@ fun RosterScreen(
                         rows = squad.sortedWith(compareBy({ ROSTER_ORDER.indexOf(it.position) }, { it.lastName })).map { p ->
                             val scheme = if (p.position.isOffense) offense else defense
                             RowData(
-                                listOf(p.position.label, p.name, "${p.age(dynasty.year)}",
+                                listOf(p.position.label, squadName(p), "${p.age(dynasty.year)}",
                                     lensOf(dynasty, p).view(overall(p, scheme)).text, SchemeFitGrade.letter(schemeFit(p, scheme))),
                                 onClick = { onPlayer(p.id.v) },
                             )
@@ -1304,3 +1312,7 @@ internal fun overCapNote(): String =
 /** Cap figures are in thousands. */
 internal fun capMoney(thousands: Int): String =
     if (thousands >= 1_000) "$%.1fM".format(thousands / 1_000.0) else "$%dk".format(thousands)
+
+/** A practice squad man's name, marked when he holds one of the squad's veteran places. */
+internal fun squadName(p: com.nflsim.engine.model.Player): String =
+    if (com.nflsim.engine.season.PracticeSquads.isVeteran(p)) "${p.name} (vet)" else p.name
