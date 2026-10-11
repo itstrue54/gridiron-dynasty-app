@@ -71,4 +71,18 @@ class LiveGameTest {
         val last = after.lastGame!!
         assertEquals(last.homeScore to last.awayScore, game.finalScore)
     }
+
+    @Test
+    fun `plays the other club ran between his calls are all there to show`() {
+        val d = start()
+        val gaps = mutableListOf<Int>()
+        play(d, live(d)) { g, _ ->
+            val n = g.ask!!.snap!!.plays.size
+            assertTrue("seen ${g.playsSeen} of $n", g.playsSeen in 0..n)
+            gaps += n - g.playsSeen
+            g.takeSuggestion()
+        }
+        // He is never asked on the other club's kicks, so some gaps hold more than one play.
+        assertTrue("gaps $gaps", gaps.any { it > 1 })
+    }
 }

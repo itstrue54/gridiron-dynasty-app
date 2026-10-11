@@ -155,6 +155,19 @@ fun LiveGameScreen(dynasty: Dynasty, store: DynastyStore, onDone: () -> Unit) {
         // What just happened, at the top; the log of the game stays at the foot.
         val played = snap?.plays.orEmpty()
         item { LastPlayOf(played, played.size, dynasty.league, home, away) }
+        // The game stops only for his snaps: whatever the other club ran in
+        // between (a third down, then the punt or the kick) is listed here.
+        val (lastAt, thenAt) = lastPlays(played, played.size)
+        val between = (minOf(game.playsSeen, played.size) until played.size)
+            .filter { it != lastAt && it != thenAt && played[it].kind != com.nflsim.engine.sim.PlayKind.NOTE && (lastAt == null || it < lastAt) }
+            .takeLast(8)
+        if (between.isNotEmpty()) item {
+            SituationBlock("Since your last call", meta = if (between.size == 1) "1 play" else "${between.size} plays") {
+                between.forEach { i ->
+                    PlayLogEntry(downDistance = downAndDistance(played[i]), text = played[i].text, event = eventOf(played, i))
+                }
+            }
+        }
         // A man hurt or struggling: move his backup up between snaps.
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(NdTheme.spacing.s)) {

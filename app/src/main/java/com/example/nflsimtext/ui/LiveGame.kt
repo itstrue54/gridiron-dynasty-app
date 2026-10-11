@@ -59,6 +59,20 @@ class LiveGame(
     var callOffense by mutableStateOf(true)
     var callDefense by mutableStateOf(true)
 
+    /**
+     * How many plays the log held at the call before the one in hand. The
+     * game only stops for his own snaps, so what the other club did in
+     * between - a third down, a punt, a field goal - is the plays from here.
+     */
+    var playsSeen by mutableStateOf(0)
+        private set
+    private var atCall = 0
+
+    private fun mark(snap: Snap) {
+        val n = snap.plays.size
+        if (n != atCall) { playsSeen = atCall; atCall = n }
+    }
+
     /** The game as it last stood, for the screen between snaps. */
     var last by mutableStateOf<Snap?>(null)
         private set
@@ -93,11 +107,13 @@ class LiveGame(
     private val answers = LinkedBlockingQueue<Pair<Ask, Any>>()
 
     override fun offense(snap: Snap, suggested: OffensivePlayCall): OffensivePlayCall {
+        mark(snap)
         last = snap
         return if (!callOffense) suggested else wait(Ask.Offense(snap, suggested)) as OffensivePlayCall
     }
 
     override fun defense(snap: Snap, suggested: DefensivePlayCall): DefensivePlayCall {
+        mark(snap)
         last = snap
         return if (!callDefense) suggested else wait(Ask.Defense(snap, suggested)) as DefensivePlayCall
     }
@@ -109,6 +125,7 @@ class LiveGame(
     }
 
     override fun fourthDown(snap: Snap, suggested: FourthDownChoice): FourthDownChoice {
+        mark(snap)
         last = snap
         return if (!callOffense) suggested else wait(Ask.FourthDown(snap, suggested)) as FourthDownChoice
     }
@@ -118,6 +135,8 @@ class LiveGame(
         matchup = home to away
         this.title = title
         last = null
+        playsSeen = 0
+        atCall = 0
         finalScore = null
         timeoutArmed = false
         callOffense = !restToCoordinators
