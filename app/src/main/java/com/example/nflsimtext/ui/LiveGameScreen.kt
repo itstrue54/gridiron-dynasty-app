@@ -90,6 +90,37 @@ fun LiveGameScreen(dynasty: Dynasty, store: DynastyStore, onDone: () -> Unit) {
         return
     }
 
+    // His game is over but the week is not: the rest of the league is still
+    // playing. Say so, rather than leave the last snap on the board.
+    game.finalScore?.let { (homeScore, awayScore) ->
+        val shown = store.progress
+        ScreenList {
+            item {
+                Scoreboard(
+                    away = TeamScore(away.abbrev, away.name, awayScore),
+                    home = TeamScore(home.abbrev, home.name, homeScore),
+                    quarter = 4, clock = "00:00", status = "Final",
+                )
+            }
+            item {
+                SituationBlock("Final", meta = if (game.matchup == null) "Finishing the week" else "Postseason") {
+                    Text(
+                        if (shown == null) "Your game is over. The rest of the league is still playing; the box score comes next."
+                        else "Your game is over. The rest of the league is still playing: game ${shown.first} of ${shown.second}.",
+                        style = NdTheme.type.body, color = c.chalkDim,
+                    )
+                    if (shown != null) {
+                        androidx.compose.material3.LinearProgressIndicator(
+                            progress = { shown.first.toFloat() / shown.second },
+                            modifier = Modifier.fillMaxWidth().padding(top = NdTheme.spacing.s),
+                        )
+                    }
+                }
+            }
+        }
+        return
+    }
+
     // Who has been hurt in this game, for the depth chart and the roster to show.
     val hurtNow = snap?.plays.orEmpty().flatMap { it.injured }.filter { it.team == dynasty.userTeam }.map { it.player }.toSet()
     when (panel) {
@@ -124,6 +155,19 @@ fun LiveGameScreen(dynasty: Dynasty, store: DynastyStore, onDone: () -> Unit) {
         // What just happened, at the top; the log of the game stays at the foot.
         val played = snap?.plays.orEmpty()
         item { LastPlayOf(played, played.size, dynasty.league, home, away) }
+        // The game stops only for his snaps: whatever the other club ran in
+        // between (a third down, then the punt or the kick) is listed here.
+        val (lastAt, thenAt) = lastPlays(played, played.size)
+        val between = (minOf(game.playsSeen, played.size) until played.size)
+            .filter { it != lastAt && it != thenAt && played[it].kind != com.nflsim.engine.sim.PlayKind.NOTE && (lastAt == null || it < lastAt) }
+            .takeLast(8)
+        if (between.isNotEmpty()) item {
+            SituationBlock("Since your last call", meta = if (between.size == 1) "1 play" else "${between.size} plays") {
+                between.forEach { i ->
+                    PlayLogEntry(downDistance = downAndDistance(played[i]), text = played[i].text, event = eventOf(played, i))
+                }
+            }
+        }
         // A man hurt or struggling: move his backup up between snaps.
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(NdTheme.spacing.s)) {

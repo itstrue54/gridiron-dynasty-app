@@ -100,4 +100,26 @@ class SquadMoveTest {
         val squad = (Transactions.signToPracticeSquad(start, club, stranger.id) as Transactions.Outcome.Done).league
         assertEquals(0 to 0, squad.player(stranger.id).let { it.yearsWithClub to it.yearsInSystem })
     }
+
+    @Test
+    fun `releasing a squad veteran opens his place, and the note says so`() {
+        val vet = league.roster(club).firstOrNull { PracticeSquads.isVeteran(it) && it.injuryWeeks == 0 } ?: return
+        val full = league.withVeteranSquad(PracticeSquads.VETERANS)
+        if (full.team(club).practiceSquad.size < PracticeSquads.VETERANS) return
+        assertTrue(Transactions.squadRefusal(full, club, vet.id)!!.contains("veteran"))
+        val squadVet = full.team(club).practiceSquad.first()
+        val out = Transactions.releaseFromPracticeSquad(full, club, squadVet) as Transactions.Outcome.Done
+        assertTrue("veteran place" in out.note, out.note)
+        // Unless the room at his position is what stops him, the freed place takes the 53's veteran.
+        val refusal = Transactions.squadRefusal(out.league, club, vet.id)
+        assertTrue(refusal == null || "veteran places" !in refusal, "$refusal")
+    }
+
+    @Test
+    fun `a developmental man released does not claim a veteran place`() {
+        val kid = league.players.first { PracticeSquads.unattached(it) && !PracticeSquads.isVeteran(it) }
+        val signed = (Transactions.signToPracticeSquad(league, club, kid.id) as Transactions.Outcome.Done).league
+        val out = Transactions.releaseFromPracticeSquad(signed, club, kid.id) as Transactions.Outcome.Done
+        assertTrue("veteran place" !in out.note, out.note)
+    }
 }

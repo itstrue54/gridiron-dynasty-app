@@ -21,7 +21,7 @@ data class AwardWinner(
     val position: String = "",
 )
 
-/** An All-Pro first (tier 1) or second (2) team place, or a Pro Bowl (3). */
+/** An All-Pro first (tier 1) or second (2) team place, a Pro Bowl (3), or the All-Rookie team (4). */
 @Serializable
 data class Honour(val player: Int, val name: String, val position: String, val club: Int, val tier: Int)
 
@@ -138,6 +138,10 @@ object AwardVoting {
             PRO_BOWL.flatMap { (pos, n) -> ranked(conference, pos).take(n).map { honour(it, 3) } }
         }
 
+        // The All-Rookie team: first-year men only, the All-Pro team's shape.
+        val rookies = rostered.filter { it.accruedSeasons == 0 }
+        val allRookie = ALL_PRO.flatMap { (pos, n) -> ranked(rookies, pos).take(n).map { honour(it, 4) } }
+
         // Comeback: the biggest rise in production from a veteran who had
         // little of it the season before.
         val comeback = if (previousStats.isEmpty()) null else rostered
@@ -165,7 +169,7 @@ object AwardVoting {
                 hc?.name ?: "${t.abbrev} head coach", "HC")
         }
 
-        return awards.copy(comebackPlayerOfTheYear = comeback, coachOfTheYear = coach, honours = allPro + proBowl)
+        return awards.copy(comebackPlayerOfTheYear = comeback, coachOfTheYear = coach, honours = allPro + proBowl + allRookie)
     }
 
     private fun mvpProduction(p: Player, s: StatLine): Double = when (p.position) {
@@ -216,6 +220,26 @@ object AwardVoting {
 object LeagueLeaders {
 
     data class Entry(val player: PlayerId, val team: TeamId?, val name: String, val value: Int, val detail: String)
+
+    fun passingTouchdowns(league: League, stats: Map<Int, StatLine>, n: Int = 10) =
+        top(league, stats, n, { it.passTouchdowns }) { s ->
+            "${s.passYards} yds, ${s.interceptionsThrown} INT"
+        }
+
+    fun receptions(league: League, stats: Map<Int, StatLine>, n: Int = 10) =
+        top(league, stats, n, { it.receptions }) { s ->
+            "${s.receivingYards} yds, ${s.receivingTouchdowns} TD"
+        }
+
+    fun touchdowns(league: League, stats: Map<Int, StatLine>, n: Int = 10) =
+        top(league, stats, n, { it.totalTouchdowns }) { s ->
+            "${s.scrimmageYards} scrimmage yds"
+        }
+
+    fun tackles(league: League, stats: Map<Int, StatLine>, n: Int = 10) =
+        top(league, stats, n, { it.combinedTackles }) { s ->
+            "${s.sacks} sacks, ${s.interceptions} INT"
+        }
 
     fun passingYards(league: League, stats: Map<Int, StatLine>, n: Int = 10) =
         top(league, stats, n, { it.passYards }) { s ->

@@ -37,7 +37,7 @@ interface SnapCaller {
      */
     fun kickoff(title: String, home: com.nflsim.engine.model.TeamId, away: com.nflsim.engine.model.TeamId) {}
 
-    /** That playoff game is over. */
+    /** The game this caller spoke in is over: a playoff game, or the regular-season game of the week. */
     fun final(homeScore: Int, awayScore: Int) {}
 
     /**

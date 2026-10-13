@@ -95,6 +95,10 @@ enum class Tab(val label: String) {
     EDIT_FIND("Edit players"),
     /** SPEC 10.5: one player's true ratings, traits and position. */
     EDIT_PLAYER("Edit player"),
+    /** The season's league leaders, behind the Hub. */
+    LEADERS("Leaders"),
+    /** A season's awards, All-Pro, Pro Bowl and All-Rookie teams, behind the Hub. */
+    HONOURS("Honours"),
     /** The version, the privacy policy in short, and support: behind Settings. */
     ABOUT("About"),
 }
@@ -191,6 +195,8 @@ fun DynastyApp(
                     Tab.ABOUT -> AboutScreen { tab = Tab.SETTINGS }
                     Tab.SCOUTING -> ScoutingScreen(dynasty, store, scope) { tab = Tab.HUB }
                     Tab.HISTORY -> HistoryScreen(dynasty) { tab = Tab.HUB }
+                    Tab.LEADERS -> LeadersScreen(dynasty, store, scope) { tab = Tab.HUB }
+                    Tab.HONOURS -> HonoursScreen(dynasty, store, scope) { tab = Tab.HUB }
                     Tab.STAFF -> {
                         // In the window, the staff with the men the user agreed to
                         // hire in their jobs; once the offseason is under way, as
@@ -314,7 +320,7 @@ private fun BottomBar(current: Tab, onSelect: (Tab) -> Unit) {
                 it !in setOf(
                     Tab.TUNING, Tab.DEPTH, Tab.PLAN, Tab.GALLERY, Tab.PLAYER, Tab.GAME, Tab.LIVE,
                     Tab.SCOUTING, Tab.DRAFT, Tab.HISTORY, Tab.STAFF, Tab.STAFF_JOB, Tab.MARKET, Tab.WIRE, Tab.DEMANDS, Tab.SAVES, Tab.CONTRACTS, Tab.FREE_AGENCY, Tab.CUTDOWN,
-                    Tab.TRADES, Tab.NEWS, Tab.SETTINGS, Tab.GLOSSARY, Tab.EDIT_FIND, Tab.EDIT_PLAYER, Tab.ABOUT,
+                    Tab.TRADES, Tab.NEWS, Tab.SETTINGS, Tab.GLOSSARY, Tab.EDIT_FIND, Tab.EDIT_PLAYER, Tab.ABOUT, Tab.LEADERS, Tab.HONOURS,
                 )
             }.forEach { t ->
                 TextButton(onClick = { onSelect(t) }) {

@@ -61,4 +61,28 @@ class LiveGameTest {
         assertTrue("five calls, then the coordinators: $asked", asked in 5..6)
         assertEquals(DynastyEngine.advance(d), after)
     }
+
+    @Test
+    fun `his game says it is over while the rest of the week plays`() {
+        val d = start()
+        val game = live(d)
+        assertEquals(null, game.finalScore)
+        val (after, _) = play(d, game) { g, _ -> g.takeSuggestion() }
+        val last = after.lastGame!!
+        assertEquals(last.homeScore to last.awayScore, game.finalScore)
+    }
+
+    @Test
+    fun `plays the other club ran between his calls are all there to show`() {
+        val d = start()
+        val gaps = mutableListOf<Int>()
+        play(d, live(d)) { g, _ ->
+            val n = g.ask!!.snap!!.plays.size
+            assertTrue("seen ${g.playsSeen} of $n", g.playsSeen in 0..n)
+            gaps += n - g.playsSeen
+            g.takeSuggestion()
+        }
+        // He is never asked on the other club's kicks, so some gaps hold more than one play.
+        assertTrue("gaps $gaps", gaps.any { it > 1 })
+    }
 }

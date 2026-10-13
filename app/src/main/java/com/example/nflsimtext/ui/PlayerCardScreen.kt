@@ -225,11 +225,13 @@ fun PlayerCardScreen(
             }
         }
 
-        if (player.careerStats.years > 0) {
+        val thisSeason = seasonsFor(player, dynasty).any { it.year == dynasty.year && player.careerStats.seasons.none { c -> c.year == it.year } }
+        if (player.careerStats.years > 0 || thisSeason) {
             item {
                 SituationBlock(
                     "Career",
-                    meta = if (player.careerStats.years == 1) "1 season" else "${player.careerStats.years} seasons",
+                    meta = (if (player.careerStats.years == 1) "1 season" else "${player.careerStats.years} seasons") +
+                        if (thisSeason) " + ${dynasty.year} so far" else "",
                 ) {
                     val sheet = careerSheet(player, dynasty)
                     val kicks = specialTeamsSheet(player, dynasty)
@@ -249,6 +251,11 @@ fun PlayerCardScreen(
                         )
                         DataTable(columns = it.columns, rows = it.rows)
                     }
+                    if (thisSeason) Text(
+                        "* ${dynasty.year} so far. It joins the career when the year turns over.",
+                        style = NdTheme.type.caption, color = c.chalkDim,
+                        modifier = Modifier.padding(top = NdTheme.spacing.xs),
+                    )
                 }
             }
         }
@@ -416,7 +423,9 @@ private fun RosterMoves(
     val league = dynasty.league
     val team = dynasty.team
     var asking by remember(player.id) { mutableStateOf<Pending?>(null) }
-    SituationBlock("Roster moves", meta = if (onSquad) "Practice squad" else "On the 53") {
+    SituationBlock("Roster moves", meta = if (onSquad) {
+        if (com.nflsim.engine.season.PracticeSquads.isVeteran(player)) "Practice squad, veteran place" else "Practice squad"
+    } else "On the 53") {
         if (onSquad) {
             val price = com.nflsim.engine.season.Transactions.price(dynasty.weeksLeft)
             val full = team.roster.size >= com.nflsim.engine.season.Transactions.ROSTER_LIMIT
@@ -524,7 +533,7 @@ internal fun ratingLabel(rating: RatingId): String = rating.name
 /** His seasons on special teams - returns and coverage tackles - if he has any. */
 private fun specialTeamsSheet(player: Player, dynasty: Dynasty): CareerSheet? {
     fun club(id: Int?) = dynasty.league.teams.firstOrNull { it.id.v == id }?.abbrev ?: "--"
-    val seasons = player.careerStats.seasons.sortedByDescending { it.year }
+    val seasons = seasonsFor(player, dynasty)
         .filter { with(it.stats) { kickReturns + puntReturns + specialTeamsTackles > 0 } }
     if (seasons.isEmpty()) return null
     return CareerSheet(
@@ -532,18 +541,33 @@ private fun specialTeamsSheet(player: Player, dynasty: Dynasty): CareerSheet? {
             ColumnSpec("Yds", 0.8f, numeric = true), ColumnSpec("PR", 0.6f, numeric = true),
             ColumnSpec("Yds", 0.8f, numeric = true), ColumnSpec("Tkl", 0.6f, numeric = true)),
         seasons.map { s ->
-            RowData(listOf("${s.year}", club(s.team), "${s.stats.kickReturns}", "${s.stats.kickReturnYards}",
+            RowData(listOf(yearText(s, player, dynasty), club(s.team), "${s.stats.kickReturns}", "${s.stats.kickReturnYards}",
                 "${s.stats.puntReturns}", "${s.stats.puntReturnYards}", "${s.stats.specialTeamsTackles}"))
         },
     )
 }
+
+/**
+ * His seasons, newest first, with the one being played on top while it has
+ * a line and is not yet in the career (it joins when the year turns over).
+ */
+private fun seasonsFor(player: Player, dynasty: Dynasty): List<com.nflsim.engine.model.CareerSeason> {
+    val done = player.careerStats.seasons.sortedByDescending { it.year }
+    val line = dynasty.playerStats[player.id.v]
+    if (line == null || done.any { it.year == dynasty.year }) return done
+    return listOf(com.nflsim.engine.model.CareerSeason(dynasty.year, player.teamId?.v, line)) + done
+}
+
+/** The year as a table prints it: a star on the season still being played. */
+private fun yearText(s: com.nflsim.engine.model.CareerSeason, player: Player, dynasty: Dynasty): String =
+    if (s.year == dynasty.year && player.careerStats.seasons.none { it.year == s.year }) "${s.year}*" else yearText(s, player, dynasty)
 
 /** A career table, shaped to the position: a guard has no stat line. */
 private class CareerSheet(val columns: List<ColumnSpec>, val rows: List<RowData>)
 
 private fun careerSheet(player: Player, dynasty: Dynasty): CareerSheet? {
     fun club(id: Int?) = dynasty.league.teams.firstOrNull { it.id.v == id }?.abbrev ?: "--"
-    val seasons = player.careerStats.seasons.sortedByDescending { it.year }
+    val seasons = seasonsFor(player, dynasty)
     val year = ColumnSpec("Year", 1.0f)
     val team = ColumnSpec("Club", 0.9f)
     return when (player.position) {
@@ -553,7 +577,7 @@ private fun careerSheet(player: Player, dynasty: Dynasty): CareerSheet? {
                 ColumnSpec("TD", 0.6f, numeric = true), ColumnSpec("Int", 0.6f, numeric = true)),
             seasons.map { s ->
                 RowData(listOf(
-                    "${s.year}", club(s.team),
+                    yearText(s, player, dynasty), club(s.team),
                     "${s.stats.completions}/${s.stats.passAttempts}",
                     "${s.stats.passYards}", "${s.stats.passTouchdowns}",
                     "${s.stats.interceptionsThrown}",
@@ -564,7 +588,7 @@ private fun careerSheet(player: Player, dynasty: Dynasty): CareerSheet? {
             listOf(year, team, ColumnSpec("Carries", 1.1f, numeric = true),
                 ColumnSpec("Yards", 1.1f, numeric = true), ColumnSpec("TD", 0.6f, numeric = true)),
             seasons.map { s ->
-                RowData(listOf("${s.year}", club(s.team), "${s.stats.carries}",
+                RowData(listOf(yearText(s, player, dynasty), club(s.team), "${s.stats.carries}",
                     "${s.stats.rushYards}", "${s.stats.rushTouchdowns}"))
             },
         )
@@ -572,7 +596,7 @@ private fun careerSheet(player: Player, dynasty: Dynasty): CareerSheet? {
             listOf(year, team, ColumnSpec("Catches", 1.1f, numeric = true),
                 ColumnSpec("Yards", 1.1f, numeric = true), ColumnSpec("TD", 0.6f, numeric = true)),
             seasons.map { s ->
-                RowData(listOf("${s.year}", club(s.team), "${s.stats.receptions}",
+                RowData(listOf(yearText(s, player, dynasty), club(s.team), "${s.stats.receptions}",
                     "${s.stats.receivingYards}", "${s.stats.receivingTouchdowns}"))
             },
         )
@@ -581,7 +605,7 @@ private fun careerSheet(player: Player, dynasty: Dynasty): CareerSheet? {
                 ColumnSpec("Sacks", 0.9f, numeric = true), ColumnSpec("Int", 0.6f, numeric = true)),
             seasons.map { s ->
                 // Tackles read combined, the way a leaderboard does.
-                RowData(listOf("${s.year}", club(s.team), "${s.stats.combinedTackles}",
+                RowData(listOf(yearText(s, player, dynasty), club(s.team), "${s.stats.combinedTackles}",
                     "${s.stats.sacks}", "${s.stats.interceptions}"))
             },
         )

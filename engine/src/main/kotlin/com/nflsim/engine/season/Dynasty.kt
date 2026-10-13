@@ -229,7 +229,11 @@ object DynastyEngine {
             ).simulate(rng)
             outcomes += GameOutcome(week, matchup.home, matchup.away, g.homeScore, g.awayScore)
             stats = merge(stats, g.boxScore.players)
-            if (matchup.involves(dynasty.userTeamId)) userGame = g
+            if (matchup.involves(dynasty.userTeamId)) {
+                userGame = g
+                // His game is over; the rest of the week still has to play.
+                caller?.final(g.homeScore, g.awayScore)
+            }
             played += g
             onGame(done + 1, games.size)
         }

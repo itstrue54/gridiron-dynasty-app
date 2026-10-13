@@ -238,7 +238,9 @@ class DynastyStore(private val saveDir: File) {
         )
         live = game
         try {
-            val played = withContext(Dispatchers.IO) { DynastyEngine.advance(current, caller = game) }
+            val played = withContext(Dispatchers.IO) {
+                DynastyEngine.advance(current, onGame = { done, total -> progress = done to total }, caller = game)
+            }
             // The week ran from the league as it kicked off; a depth chart he
             // changed during the game stays changed, less anyone no longer his.
             val pins = dynasty?.team?.depthPins
@@ -254,6 +256,7 @@ class DynastyStore(private val saveDir: File) {
             }
         } finally {
             live = null
+            progress = null
         }
     }
 
