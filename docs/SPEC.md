@@ -1345,6 +1345,14 @@ less 22. A man with no age is given one from his seasons when the file has
 those, and only otherwise a guess of 24-31 - which, as accrued seasons,
 would make nearly every unaged squad man one of its six veterans.
 
+**Injuries** come from a `status` column and an `injuryWeeks` column. A
+reserve status - IR, PUP, NFI, or nfl.com's roster codes RES, RSR and RSN -
+puts him on injured reserve (§6.1): on his club, paid, off the 53, out for
+`injuryWeeks` games and never fewer than the four-game minimum. A game
+status from the week's injury report costs him games without reserve: Out
+and Doubtful one, Questionable none, unless the file gives `injuryWeeks`.
+An unknown status is a warning and he is healthy.
+
 **Determinism holds.** Everything invented during an import comes from the
 seed, so the same file always produces the same players.
 
@@ -1362,7 +1370,8 @@ carries no fullback has none, and the offence lines up two running backs
 where a formation calls for one. Only a position the game cannot play
 without, left with nobody at all, keeps one generated man, and the import
 says so. A club he lists short of 53 keeps generated men where he left it
-short, so it can dress. Past 53 his best extras go to the practice squad as
+short, so it can dress. His men on injured reserve are on his club past
+the 53 and count toward neither the 53 nor a full listing. Past 53 his best extras go to the practice squad as
 far as its places go by the CBA's count (§6.1: sixteen, six of them for
 veterans, three a position), and the rest to the street, which the import
 says. Players on no club are free agents, alongside the

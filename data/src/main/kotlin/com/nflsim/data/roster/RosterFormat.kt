@@ -33,6 +33,10 @@ object RosterFormat {
         val DEV_CURVE = setOf("dev", "devtrait", "development", "devcurve")
         /** Seasons in the league; what the practice squad's veteran places count (CBA Article 33). */
         val ACCRUED = setOf("accruedseasons", "accrued", "experience", "exp", "yearsexp", "yearspro")
+        /** Where he stands today: on injured reserve, or listed on the week's injury report. */
+        val STATUS = setOf("status", "rosterstatus", "designation", "gamestatus", "injurystatus")
+        /** Games he will still miss. */
+        val INJURY_WEEKS = setOf("injuryweeks", "weeksout", "gamesout")
     }
 
     /**
@@ -69,6 +73,26 @@ object RosterFormat {
         put("k", Position.K); put("pk", Position.K); put("kicker", Position.K)
         put("p", Position.P); put("punter", Position.P)
         put("ls", Position.LS); put("longsnapper", Position.LS); put("snapper", Position.LS)
+    }
+
+    /**
+     * A status, as rosters and injury reports write it: the reserve lists (nfl.com's RES, RSR, RSN and
+     * PUP among them) put him on injured reserve; a game status says what the injury costs him this week.
+     */
+    enum class Injury(val reserve: Boolean, val weeks: Int) {
+        RESERVE(true, com.nflsim.engine.season.RosterMoves.IR_WEEKS),
+        OUT(false, 1),
+        DOUBTFUL(false, 1),
+        QUESTIONABLE(false, 0),
+        HEALTHY(false, 0),
+    }
+
+    val STATUS_ALIASES: Map<String, Injury> = buildMap {
+        listOf("ir", "injuredreserve", "reserve", "reserveinjured", "res", "rsr", "designatedtoreturn",
+            "ir-r", "irr", "pup", "physicallyunabletoperform", "reservepup", "nfi", "rsn",
+            "nonfootballinjury", "reservenfi").forEach { put(normalise(it), Injury.RESERVE) }
+        put("out", Injury.OUT); put("doubtful", Injury.DOUBTFUL); put("questionable", Injury.QUESTIONABLE)
+        listOf("active", "act", "healthy", "practicesquad", "ps", "dev").forEach { put(it, Injury.HEALTHY) }
     }
 
     /** Spellings that lose information - worth telling the user about. */

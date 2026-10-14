@@ -101,8 +101,11 @@ object LeagueImport {
 
         teams = teams.map { team ->
             if (team.id !in slots) return@map team
-            val mine = imported[team.id].orEmpty()
-            if (mine.isEmpty()) { notes += "${team.abbrev}: no players in the file, kept the generated roster"; return@map team }
+            val all = imported[team.id].orEmpty()
+            if (all.isEmpty()) { notes += "${team.abbrev}: no players in the file, kept the generated roster"; return@map team }
+            // Injured reserve: his, paid, and off the 53 until healed (RosterMoves) - never a place on it or the squad.
+            val (hurt, mine) = all.partition { it.status == PlayerStatus.IR }
+            val reserve = hurt.map { it.copy(teamId = team.id, contract = Contract.of(2, Contract.MIN_BASE_SALARY * 2, year)) }
             val generated = team.roster.mapNotNull { byId[it] }
             val onRoster = mutableListOf<Player>()
             // A club he lists in full is his real roster: nobody is invented for it.
@@ -154,10 +157,11 @@ object LeagueImport {
                 }
             }
             team.practiceSquad.filterNot { it in squadIds }.forEach { dropped += it.v }
-            (keep + squad).forEach { byId[it.id] = it }
-            notes += "${team.abbrev}: ${mine.size} players from the file" +
-                if (over.isNotEmpty()) ", ${squad.size} to the practice squad" else ""
-            team.copy(roster = keep.map { it.id }, practiceSquad = squadIds)
+            (keep + squad + reserve).forEach { byId[it.id] = it }
+            notes += "${team.abbrev}: ${all.size} players from the file" +
+                (if (over.isNotEmpty()) ", ${squad.size} to the practice squad" else "") +
+                if (reserve.isNotEmpty()) ", ${reserve.size} on injured reserve" else ""
+            team.copy(roster = (keep + reserve).map { it.id }, practiceSquad = squadIds)
         }
         // Players named to no club in the file are free agents.
         result.players.filter { it.teamId == null }.forEach { free += it.copy(status = PlayerStatus.ACTIVE, contract = null) }
