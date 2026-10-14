@@ -599,6 +599,7 @@ Built (`sim.Adaptation`, `TuningTable.adaptation`):
 ### 5.5 Personnel & depth chart
 
 - Depth chart is per-position with **package overrides**: base, nickel, dime, goal line, 3-WR, heavy, punt/FG/KR/PR.
+- **The slot.** Every receiver and corner has a slot rating (`slotOverall`, `OverallWeights.forSlot`), on the overall's scale and scheme-adjusted the same way: a receiver inside on short routes, quickness, hands in traffic and release more than long speed; a corner inside on coverage in space, change of direction, recognition and tackling more than press. In a package with three receivers or more, or three corners or more, the third man is the slot (`DepthChart.withSlot`): the two best by overall play outside and the best of the rest by slot rating plays inside, so a slot specialist takes the spot over a better all-round third. A package the club has pinned keeps its order - its third man is its slot. The depth chart's three-receiver and nickel lists show that order with the slot marked and his slot rating; a receiver's or corner's card shows his slot rating through the scouting lens. Players stay WR and CB on the roster.
 - Snap distribution follows the depth chart weighted by fatigue and package usage. A back-up RB in a `rbRotation` split of 65/25/10 actually gets those carries.
 - Fatigue accumulates per snap, weighted by position (OL/DL fatigue faster), `stamina`, and tempo. Recovery between drives and at halftime.
 
