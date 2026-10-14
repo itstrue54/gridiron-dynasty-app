@@ -126,12 +126,18 @@ data class ArchivedGame(
     }
 
     companion object {
-        /** Filed while every player is still with the club he played for. */
+        /**
+         * Filed while every player is still with the club he played for. A man
+         * called up off a practice squad has no club on his record (squad men
+         * never do), so he is his squad's club's.
+         */
         fun of(year: Int, week: Int, league: League, home: Int, away: Int,
                homeScore: Int, awayScore: Int, box: com.nflsim.engine.stats.BoxScore,
                plays: List<com.nflsim.engine.sim.PlayLog> = emptyList()) = ArchivedGame(
             year, week, home, away, homeScore, awayScore, box,
-            awayPlayers = box.players.keys.filter { league.playersById[PlayerId(it)]?.teamId?.v == away },
+            awayPlayers = league.teams.firstOrNull { it.id.v == away }?.practiceSquad?.map { it.v }?.toSet().orEmpty().let { squad ->
+                box.players.keys.filter { league.playersById[PlayerId(it)]?.teamId?.v == away || it in squad }
+            },
             plays = plays,
         )
     }
