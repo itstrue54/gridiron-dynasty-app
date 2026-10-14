@@ -881,7 +881,8 @@ interface Rng {
   office fix it" - the league's logic for his club once, now
   (`RosterMoves.frontOfficeFix`), after a confirmation that says it may
   release a man to make room or clear the cap, and a note of every move it
-  made - and "Always let the front office handle injuries", the same toggle.
+  made - and "Always let the front office handle injuries", the same toggle. What
+  the fix did is said on the hub, under "Front office", that week.
 - **Game day** (CBA Article 25, `season.GameDay`). A club dresses 47 of its
   53, or 48 if at least eight of them are offensive linemen; the rest are
   inactive. Men hurt but not on reserve sit first. Then a quarterback past
