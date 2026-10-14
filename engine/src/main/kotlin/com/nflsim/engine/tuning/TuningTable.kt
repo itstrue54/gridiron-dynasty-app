@@ -1437,6 +1437,20 @@ data class TuningTable(
          * [coachMean]. The other side's coordinator takes his off it.
          */
         val gameplanPoints: Float = 6f,
+        /**
+         * A coach's grasp of the side of the ball his scheme is not (SPEC 4.7):
+         * this many points below his game plan rating when he starts.
+         */
+        val knowledgeGap: Float = 30f,
+        /**
+         * A head coach's knowledge of a side moves that side's game plan by
+         * this share of his points over the league's head coaches' average:
+         * the coordinator's own rating has to cover what he lacks.
+         */
+        val knowledgeShare: Float = 0.5f,
+        /** Points a year he learns the side he did not come up with, until he is [knowledgeCapGap] short of his own. */
+        val knowledgeGrowth: Float = 4f,
+        val knowledgeCapGap: Float = 5f,
         /** A special teams coordinator's game plan: yards on a return per 100 points between the two clubs' coordinators. */
         val returnYards: Float = 6f,
         /**

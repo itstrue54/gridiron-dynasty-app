@@ -65,7 +65,7 @@ object CampDecisions {
     }
 
     /** The moves [team] makes on what camp showed, best first; [receivers] are the clubs that may trade for its men. */
-    fun plan(ctx: Context, team: Team, receivers: List<Team>): List<Move> {
+    fun plan(ctx: Context, team: Team, receivers: List<Team>, arrived: Set<Int> = emptySet()): List<Move> {
         val t = ctx.league.tuning.ai
         val roster = ctx.byTeam[team.id].orEmpty().toMutableList()
         val nextCap = CapManagement.capFor(ctx.year + 1)
@@ -77,7 +77,8 @@ object CampDecisions {
             val starters = roster.groupBy { it.position }.mapValues { (pos, men) ->
                 men.sortedByDescending { ctx.ovr(it, team.id) }.take(TeamNeeds.requiredStarters(pos)).map { it.id.v }.toSet()
             }
-            val candidates = roster.mapNotNull { p -> judge(ctx, team, p, roster, starters[p.position].orEmpty(), squeezed) }
+            // A man another club traded for at camp is not cut by the club that just got him.
+            val candidates = roster.filter { it.id.v !in arrived }.mapNotNull { p -> judge(ctx, team, p, roster, starters[p.position].orEmpty(), squeezed) }
             val move = candidates.maxByOrNull { it.savingNow + it.savingNext * t.campNextYearWeight } ?: break
             roster.remove(move.player)
             val buyer = receivers.filter { it.id != team.id && it.id !in traded }
@@ -153,10 +154,14 @@ object CampDecisions {
     fun run(ctx: Context, skip: TeamId?): Result {
         var current = Result(ctx.players, ctx.deadMoney, ctx.picks, emptyList(), emptyList(), emptyList())
         val receivers = ctx.league.teams.filter { it.id != skip }
+        val arrived = mutableSetOf<Int>()
         ctx.league.teams.forEach { team ->
             if (team.id == skip) return@forEach
             val now = Context(ctx.league, current.players, ctx.reported, ctx.year, current.deadMoney, current.picks, ctx.scheme, ctx.price)
-            plan(now, team, receivers).forEach { move -> current = apply(now, current, move) }
+            plan(now, team, receivers, arrived).forEach { move ->
+                current = apply(now, current, move)
+                if (move.to != null) arrived += move.player.id.v
+            }
         }
         return current
     }

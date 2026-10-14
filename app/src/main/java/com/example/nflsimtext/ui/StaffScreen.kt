@@ -138,13 +138,17 @@ fun StaffScreen(
                     }
                     Text(
                         (if (head.id in joining) "Joins when the offseason starts. " else "") +
-                            "Runs ${SchemeCatalog[head.scheme].name}. " +
+                            "${sideWord(head)}-minded, runs ${SchemeCatalog[head.scheme].name}. " +
                             com.nflsim.engine.offseason.CoachCareer.stage(head.age, dynasty.league.tuning.staff) + " " +
                             jobSecurity(head.hotSeat, bar),
                         style = NdTheme.type.caption, color = c.chalkDim,
                         modifier = Modifier.padding(bottom = NdTheme.spacing.xs),
                     )
                     Ratings(head)
+                    knowledgeNote(head, dynasty.league.tuning.staff)?.let {
+                        Text(it, style = NdTheme.type.caption, color = c.chalkDim,
+                            modifier = Modifier.padding(top = NdTheme.spacing.xs))
+                    }
                     head.tendencies.fourthDownAggression?.let { aggression ->
                         Text(
                             "Fourth downs: " + when {
@@ -275,6 +279,29 @@ internal fun Ratings(coach: Coach) {
     AttributeBar("Discipline", coach.ratings.discipline)
     AttributeBar("Motivation", coach.ratings.motivation)
     AttributeBar("Evaluation", coach.ratings.evaluation)
+    // A head coach's grasp of each side reaches the field through his coordinators.
+    if (coach.role == CoachRole.HEAD_COACH) {
+        val t = com.nflsim.engine.tuning.TuningTable.REALISTIC.staff
+        AttributeBar("Offense knowledge", com.nflsim.engine.offseason.SchemeKnowledge.of(coach, true, t))
+        AttributeBar("Defense knowledge", com.nflsim.engine.offseason.SchemeKnowledge.of(coach, false, t))
+    }
+}
+
+/** Which side of the ball his scheme is on, as a word. */
+internal fun sideWord(coach: Coach): String =
+    if (com.nflsim.engine.offseason.SchemeKnowledge.homeSide(coach) == com.nflsim.engine.ratings.SchemeSide.OFFENSE) "Offensive" else "Defensive"
+
+/** What a head coach's thin side of the ball means for the club, or null when he has no thin side. */
+internal fun knowledgeNote(head: Coach, t: com.nflsim.engine.tuning.TuningTable.Staff): String? {
+    val home = com.nflsim.engine.offseason.SchemeKnowledge.homeSide(head)
+    val homeOffense = home == com.nflsim.engine.ratings.SchemeSide.OFFENSE
+    val own = com.nflsim.engine.offseason.SchemeKnowledge.of(head, homeOffense, t)
+    val other = com.nflsim.engine.offseason.SchemeKnowledge.of(head, !homeOffense, t)
+    if (own - other < 15) return null
+    val thin = if (homeOffense) "defense" else "offense"
+    val coordinator = if (homeOffense) "defensive" else "offensive"
+    return "He came up on ${if (homeOffense) "offense" else "defense"} and is still learning the $thin. " +
+        "A strong $coordinator coordinator covers for it; he learns a little more every year."
 }
 
 /** What he calls on offence, left to himself. */

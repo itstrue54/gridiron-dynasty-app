@@ -90,7 +90,9 @@ class FreeAgencyPauseTest {
         val fa = pause()
         val next = fa.decide(emptyList()).finish().first
         val roster = next.league.roster(fa.userTeam)
-        assertEquals(com.nflsim.engine.season.Transactions.ROSTER_LIMIT, roster.size,
+        // The 53: a man the cut put on PUP, NFI or injured reserve is the club's, but not on it.
+        assertEquals(com.nflsim.engine.season.Transactions.ROSTER_LIMIT,
+            roster.count { !com.nflsim.engine.season.InjuredReserve.onReserve(it) },
             "camp bodies fill what the market did not")
         assertTrue(roster.none { it.contract == null })
     }

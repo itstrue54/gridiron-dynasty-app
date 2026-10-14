@@ -33,6 +33,12 @@ class CampDecisionsTest {
     }
 
     @Test
+    fun `a man traded at camp is not then cut by the club that got him`() {
+        val cut = pause.campReleases.map { it.player }.toSet()
+        assertTrue(pause.campTrades.none { it.player in cut }, "traded and cut: ${pause.campTrades.filter { it.player in cut }.map { it.name }}")
+    }
+
+    @Test
     fun `the league's clubs cut and trade at camp, within their limits`() {
         val cuts = pause.campReleases
         val trades = pause.campTrades

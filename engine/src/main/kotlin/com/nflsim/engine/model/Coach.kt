@@ -46,6 +46,14 @@ data class Coach(
     val hotSeat: Int = 0,
     val contractYearsLeft: Int = 1,
     val tendencies: GamePlan = GamePlan(),
+    /**
+     * What he knows of each side's schemes (SPEC 4.7), 0..100. Null is what
+     * he came up with: his game plan rating on the side of his own scheme,
+     * and less on the other (offseason.SchemeKnowledge). Once he has been
+     * learning the other side, the figure is kept here.
+     */
+    val offenseKnowledge: Int? = null,
+    val defenseKnowledge: Int? = null,
 )
 
 /** docs/SPEC.md section 4.7. */
