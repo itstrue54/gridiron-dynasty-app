@@ -188,24 +188,32 @@ fun FreeAgentsScreen(
 
         if (reserve.isNotEmpty()) {
             item {
-                SituationBlock("Injured reserve", meta = "${reserve.size} off the 53") {
+                val ir = com.nflsim.engine.season.InjuredReserve
+                SituationBlock("Reserve lists", meta = "${reserve.size} off the 53 - " +
+                    "${ir.designationsLeft(league, team.id)} of ${ir.DESIGNATIONS} designations left") {
                     reserve.forEach { man ->
                         Text(
-                            "${man.position.label} ${man.name} - " +
-                                if (man.injuryWeeks == 0) "healthy, waiting for a place"
-                                else injuryLabel(man.injuryWeeks, dynasty).lowercase(),
+                            "${man.position.label} ${man.name}, ${ir.listName(man)} - ${ir.standing(man).lowercase()}" +
+                                if (man.id.v in dynasty.staffInjuryCalls) " (the staff's call)" else "",
                             style = NdTheme.type.data, color = c.chalk,
                         )
-                        if (man.injuryWeeks == 0) {
-                            SecondaryButton(
-                                "Bring him back",
+                        // One tap for what he needs next; the rest of his options are on his card.
+                        when {
+                            ir.readyToReturn(man) -> SecondaryButton(
+                                "Activate him",
                                 { scope.launch { store.activateFromReserve(man.id.v) } },
                                 enabled = !full && !store.busy,
                             )
+                            ir.designateRefusal(league, team.id, man) == null && man.injuryWeeks <= ir.WINDOW_WEEKS -> SecondaryButton(
+                                "Designate him to return",
+                                { scope.launch { store.designateToReturn(man.id.v) } },
+                                enabled = !store.busy,
+                            )
                         }
                     }
-                    Hint("Out ${RosterMoves.IR_WEEKS} weeks or more goes on reserve: still paid, not on the 53. " +
-                        "A healed man comes back on his own while there is a place for him.")
+                    Hint("On injured reserve a man misses at least ${ir.MIN_GAMES} games and comes back only when designated: " +
+                        "${ir.DESIGNATIONS} a season, then ${ir.WINDOW_WEEKS} weeks to activate him. PUP and NFI men need no " +
+                        "designation. Open a man's card for every option, or to leave him to the staff.")
                 }
             }
         }

@@ -234,12 +234,34 @@ fun HubScreen(
         // the user's are left open until the user fills them.
         val open = com.nflsim.engine.season.Transactions.ROSTER_LIMIT -
             com.nflsim.engine.season.RosterMoves.active(dynasty.league, team.id).size
+        // A designated man whose window shuts this week, or a healed man the user has to designate:
+        // the rules end his season if nobody acts, so the hub says so.
+        val ir = com.nflsim.engine.season.InjuredReserve
+        val calls = dynasty.league.roster(team.id).filter { ir.onReserve(it) && it.id.v !in dynasty.staffInjuryCalls && !dynasty.frontOfficeRoster }
+        val closing = calls.filter { ir.designated(it) && it.returnWindow == 0 }
+        val waiting = calls.filter { it.status == com.nflsim.engine.model.PlayerStatus.IR && !it.seasonEnding &&
+            it.returnWindow == null && it.injuryWeeks == 0 && it.reserveGames >= ir.MIN_GAMES &&
+            ir.designateRefusal(dynasty.league, team.id, it) == null }
+        if ((closing.isNotEmpty() || waiting.isNotEmpty()) && dynasty.phase == DynastyPhase.REGULAR_SEASON) {
+            item {
+                SituationBlock("Injured reserve calls", situation = Situation.THIRD_DOWN, onClick = { onNavigate(Tab.MARKET) }) {
+                    if (closing.isNotEmpty()) Text(
+                        "Last week to activate: " + closing.joinToString(", ") { "${it.position.label} ${it.name}" } +
+                            ". Not activated, his season is over.",
+                        style = NdTheme.type.body, color = c.chalk)
+                    if (waiting.isNotEmpty()) Text(
+                        "Healthy and waiting for a designation: " + waiting.joinToString(", ") { "${it.position.label} ${it.name}" } +
+                            ". ${ir.designationsLeft(dynasty.league, team.id)} of ${ir.DESIGNATIONS} left.",
+                        style = NdTheme.type.body, color = c.chalkDim)
+                }
+            }
+        }
         if (open > 0 && dynasty.phase == DynastyPhase.REGULAR_SEASON) {
             item {
                 // Name who went on reserve: an alert that does not say who got
                 // hurt sends a new player hunting for it.
                 val onReserve = dynasty.league.roster(team.id)
-                    .filter { it.status == com.nflsim.engine.model.PlayerStatus.IR }
+                    .filter(com.nflsim.engine.season.InjuredReserve::onReserve)
                     .joinToString(", ") { "${it.position.label} ${it.name}" }
                 SituationBlock(
                     "${open} open ${if (open == 1) "spot" else "spots"} on the 53-man roster",
@@ -247,7 +269,7 @@ fun HubScreen(
                     onClick = { onNavigate(Tab.MARKET) },
                 ) {
                     Text(
-                        (if (onReserve.isNotEmpty()) "On injured reserve: $onReserve. " else "") +
+                        (if (onReserve.isNotEmpty()) "On reserve: $onReserve. " else "") +
                             openSpotsAdvice(open, overCap = capSpace < 0),
                         style = NdTheme.type.body, color = c.chalkDim,
                     )

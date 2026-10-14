@@ -127,6 +127,7 @@ object Migrations {
         Step(62, "training camp comes before the cut to 53, and can hurt a man (SPEC 7); nothing to move") { it },
         // The tuning table's AI gains camp's thresholds, defaulted on read.
         Step(63, "clubs cut and trade at camp on what it showed (SPEC 7); nothing to move") { it },
+        Step(64, "injured reserve follows the NFL's rules: games missed, eight designations (SPEC 6.1)", ::armReserveRules),
     )
 
     /**
@@ -140,6 +141,22 @@ object Migrations {
         d.pendingHires.isEmpty() && d.pendingGm == null -> d
         d.phase != com.nflsim.engine.season.DynastyPhase.OFFSEASON -> d.copy(pendingHires = emptyList(), pendingGm = null)
         else -> com.nflsim.engine.offseason.Staffing.dropBrokenAgreements(d)
+    }
+
+    /**
+     * 64 -> 65: reserve counts the games a man has missed, and a club has
+     * eight return designations a season. An old save kept no count, so a
+     * man already on reserve is taken to have missed his four games - the
+     * old rule put him there only for four weeks or more - and is free to be
+     * designated; every club starts with all eight. Nobody is stranded.
+     */
+    private fun armReserveRules(dynasty: Dynasty): Dynasty {
+        val players = dynasty.league.players.map {
+            if (com.nflsim.engine.season.InjuredReserve.onReserve(it) && it.reserveGames == 0)
+                it.copy(reserveGames = com.nflsim.engine.season.InjuredReserve.MIN_GAMES)
+            else it
+        }
+        return dynasty.copy(league = dynasty.league.copy(players = players))
     }
 
     /** The dynasty a save of version [from] holds, as version [to] reads it. */

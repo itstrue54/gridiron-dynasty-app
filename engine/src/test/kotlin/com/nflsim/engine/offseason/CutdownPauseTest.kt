@@ -21,7 +21,9 @@ class CutdownPauseTest {
 
     private fun cutdown() = OffseasonEngine.runToDraft(season).toCutdown()
 
-    private fun rosterAfter(next: Dynasty, pause: CutdownPause) = next.league.roster(pause.userTeam)
+    /** His 53 after the cut: the reserve lists are on the club but not on the 53. */
+    private fun rosterAfter(next: Dynasty, pause: CutdownPause) =
+        next.league.roster(pause.userTeam).filterNot(com.nflsim.engine.season.InjuredReserve::onReserve)
 
     @Test
     fun `leaving the cut to the front office is the old offseason`() {

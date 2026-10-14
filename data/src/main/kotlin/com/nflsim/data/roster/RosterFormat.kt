@@ -33,6 +33,10 @@ object RosterFormat {
         val DEV_CURVE = setOf("dev", "devtrait", "development", "devcurve")
         /** Seasons in the league; what the practice squad's veteran places count (CBA Article 33). */
         val ACCRUED = setOf("accruedseasons", "accrued", "experience", "exp", "yearsexp", "yearspro")
+        /** Where he stands today: on injured reserve, or listed on the week's injury report. */
+        val STATUS = setOf("status", "rosterstatus", "designation", "gamestatus", "injurystatus")
+        /** Games he will still miss. */
+        val INJURY_WEEKS = setOf("injuryweeks", "weeksout", "gamesout")
     }
 
     /**
@@ -69,6 +73,38 @@ object RosterFormat {
         put("k", Position.K); put("pk", Position.K); put("kicker", Position.K)
         put("p", Position.P); put("punter", Position.P)
         put("ls", Position.LS); put("longsnapper", Position.LS); put("snapper", Position.LS)
+    }
+
+    /**
+     * A status, as rosters and injury reports write it: the reserve lists (nfl.com's RES, RSR, RSN and
+     * PUP among them) put him on injured reserve; a game status says what the injury costs him this week.
+     */
+    enum class Injury(
+        /** The reserve list he goes on, or null for a man on the 53. */
+        val list: com.nflsim.engine.model.PlayerStatus?,
+        val weeks: Int,
+        /** Already designated to return off injured reserve, his window open (nfl.com's RSR). */
+        val designated: Boolean = false,
+    ) {
+        RESERVE(com.nflsim.engine.model.PlayerStatus.IR, com.nflsim.engine.season.RosterMoves.IR_WEEKS),
+        DESIGNATED(com.nflsim.engine.model.PlayerStatus.IR, com.nflsim.engine.season.RosterMoves.IR_WEEKS, designated = true),
+        PUP(com.nflsim.engine.model.PlayerStatus.PUP, com.nflsim.engine.season.RosterMoves.IR_WEEKS),
+        NFI(com.nflsim.engine.model.PlayerStatus.NFI, com.nflsim.engine.season.RosterMoves.IR_WEEKS),
+        OUT(null, 1),
+        DOUBTFUL(null, 1),
+        QUESTIONABLE(null, 0),
+        HEALTHY(null, 0),
+        ;
+        val reserve: Boolean get() = list != null
+    }
+
+    val STATUS_ALIASES: Map<String, Injury> = buildMap {
+        listOf("ir", "injuredreserve", "reserve", "reserveinjured", "res").forEach { put(normalise(it), Injury.RESERVE) }
+        listOf("rsr", "designatedtoreturn", "ir-r", "irr", "irdtr").forEach { put(normalise(it), Injury.DESIGNATED) }
+        listOf("pup", "physicallyunabletoperform", "reservepup").forEach { put(normalise(it), Injury.PUP) }
+        listOf("nfi", "rsn", "nonfootballinjury", "reservenfi", "nonfootballillness").forEach { put(normalise(it), Injury.NFI) }
+        put("out", Injury.OUT); put("doubtful", Injury.DOUBTFUL); put("questionable", Injury.QUESTIONABLE)
+        listOf("active", "act", "healthy", "practicesquad", "ps", "dev").forEach { put(it, Injury.HEALTHY) }
     }
 
     /** Spellings that lose information - worth telling the user about. */

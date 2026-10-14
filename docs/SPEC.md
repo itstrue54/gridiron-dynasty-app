@@ -821,9 +821,29 @@ interface Rng {
 
 ### 6.1 In-season roster
 
-- **Injured reserve.** A man out 4 weeks or more goes on IR at every club:
-  still paid, off the 53, and not dressed unless the club has nobody else at
-  his position. Healed, he comes back when there is a place for him.
+- **Injured reserve** (`season.InjuredReserve`, the CBA as amended in 2022).
+  A man out 4 weeks or more goes on IR at every club: still paid, off the
+  53, and not dressed unless the club has nobody else at his position. He
+  misses at least 4 of his club's games - games, so a bye is not one - and
+  comes back only when his club designates him to return: 8 designations a
+  club a season, at most 2 for one man, each counting. A designated man has
+  the week he is designated and three more (the CBA's 21 days) to be
+  activated, or he is out for the season; a club may also rule him out
+  itself. The league's clubs designate a healed man worth his place -
+  within `ai.irDesignateMargin` of the man he would put out, by roster value
+  - keeping `ai.irDesignationsHeldBack` back until their last
+  `ai.irSpendFreelyWeeks` weeks. The user designates his own, or leaves a man
+  to his staff (`Dynasty.staffInjuryCalls`); a designated man of his walks
+  back into an empty place once healthy. The spring clears every list,
+  window and designation.
+- **Releasing a hurt man** (`InjuredReserve.settlement`). A club that cuts a
+  man while he is hurt owes him an injury settlement on top of his dead
+  money: his base salary's weekly pay (over the season's 18 weeks) for each
+  game he will still miss, up to the games left and less what his guarantee
+  already owes. It applies on the wire, at the cut to 53 - where the
+  league's clubs count it in a hurt man's favour, as dead money - and to the
+  user's own cut. At camp the alternative is injured reserve (waived/injured,
+  reverting to his club), which the cut offers.
 - **Practice squads.** Sixteen per club, no more than six men past two
   accrued seasons, no more than three at a position. A squad player has no
   team on his record: he is a free agent his club trains, so any club may
@@ -856,7 +876,13 @@ interface Rng {
   the news when another club signs a man off his squad.
 - **Game day** (CBA Article 25, `season.GameDay`). A club dresses 47 of its
   53, or 48 if at least eight of them are offensive linemen; the rest are
-  inactive. Men hurt but not on reserve sit first. The healthy scratches are
+  inactive. Men hurt but not on reserve sit first. Then a quarterback past
+  the two who dress: under the 2023 rule he is the **emergency third
+  quarterback** (`GameDay.emergencyQuarterback`) - on the 53, not one of the
+  47 or 48, and in only if both dressed quarterbacks are hurt in the game
+  (`GameTeam.emergencyQb`, `DepthChart.rested`), so sitting him costs
+  nothing. Without one, the last hurt quarterback plays through it as
+  before. The other healthy scratches are
   the deepest men at their positions for how deep a roster runs there
   (the generator's template), the lower-rated of two as deep. A club never
   scratches below two quarterbacks, a kicker, a punter and a long snapper,
@@ -954,7 +980,22 @@ roster risks an injury that costs games, at `campRate` (2%) raised by his
 proneness and lowered by his resistance as on a snap, on the season's
 spread of how long - about one or two a club, most of them a game or two.
 He carries it into the season. Camp's injuries are drawn from a stream of
-camp's own.
+camp's own. How each happened decides the lists the cut may put him on
+(`season.InjuredReserve`): `springShare` (30%) came in the spring's
+workouts, so he started camp on Active/PUP; `nonFootballShare` (10%) away
+from football, Active/NFI; the rest at camp itself.
+
+**The cut's reserve lists.** At the cut, before the roster fill, a man camp
+hurt for 4 games or more goes off the 53: to Reserve/PUP or Reserve/NFI
+where his injury allows - out his club's first 4 games, back without a
+designation before its 12th - and otherwise to injured reserve, where at
+most 2 a club (`InjuredReserve.CUTDOWN_RETURNS`, the 2023 amendment) may
+come back by designation and the rest are out for the season. The league's
+clubs put the 2 best who will heal by roster value; the user places his own
+in his cut (`CutdownPause.Cut.reserve`), the staff's places suggested, and
+a place his injury does not allow is not made. Only camp's injuries are
+the cut's: last season's heal over the spring. The fill and the cut to 53
+count the 53, not the lists.
 
 **Camp's decisions (`CampDecisions`).** Then each club acts on what camp
 showed, at most `campMaxMoves` (2) times, on veterans paid at least
@@ -1345,6 +1386,16 @@ less 22. A man with no age is given one from his seasons when the file has
 those, and only otherwise a guess of 24-31 - which, as accrued seasons,
 would make nearly every unaged squad man one of its six veterans.
 
+**Injuries** come from a `status` column and an `injuryWeeks` column. A
+reserve status puts him on that reserve list (§6.1): on his club, paid, off
+the 53, out for `injuryWeeks` games and never fewer than the four-game
+minimum. IR (nfl.com's RES) is injured reserve; RSR is injured reserve
+already designated to return, his window open and one of his club's eight
+spent; PUP is the PUP list; NFI (RSN) the non-football injury list. A game
+status from the week's injury report costs him games without reserve: Out
+and Doubtful one, Questionable none, unless the file gives `injuryWeeks`.
+An unknown status is a warning and he is healthy.
+
 **Determinism holds.** Everything invented during an import comes from the
 seed, so the same file always produces the same players.
 
@@ -1362,7 +1413,8 @@ carries no fullback has none, and the offence lines up two running backs
 where a formation calls for one. Only a position the game cannot play
 without, left with nobody at all, keeps one generated man, and the import
 says so. A club he lists short of 53 keeps generated men where he left it
-short, so it can dress. Past 53 his best extras go to the practice squad as
+short, so it can dress. His men on injured reserve are on his club past
+the 53 and count toward neither the 53 nor a full listing. Past 53 his best extras go to the practice squad as
 far as its places go by the CBA's count (§6.1: sixteen, six of them for
 veterans, three a position), and the rest to the street, which the import
 says. Players on no club are free agents, alongside the
@@ -1450,12 +1502,12 @@ Dense, tabular, readable, dark-mode-first. Think a well-set spreadsheet with goo
 |---|---|
 | **Start** | Every fresh launch opens here, not on the last save: "Continue" for a dynasty still in memory (an offseason half done included), each save slot to load, and "Start a new dynasty". A rotation or a trip to another app keeps the screen the player was on. The hub's "Title screen" link, or back from the hub, returns here with the dynasty kept for Continue; back from here leaves the app |
 | **New dynasty** | From the start screen or any empty save slot. The league generated first, then every club by division to choose from: the preseason outlook (a tier - contender, playoff hopeful, middle of the pack, rebuilding - never a rating), schemes, head coach, market size, cap room. "Surprise me" takes a random club |
-| **Hub** | Week/phase and the next action (play the week, or call the plays yourself, with a line on the difference); needs attention; a season calendar in the regular season (`hubMilestones`): the trade deadline counting down to "last chance" on the week it closes (a tap opens Trades), the club's bye, and the weeks left before the postseason, each pressing in the last two weeks; top news (five lines, no more than two of a kind, one line a man within a kind, the user's club's stories always; "All the news" for the rest); links grouped as Game day, Your club and League; standings snippet. A new dynasty's first hub opens with a welcome card (how a week works, playing vs calling the plays, what needs attention, when trades and the offseason come), shown once per install. Settings (theme, haptics, saves, player editing, tuning, the design gallery, About, the title screen) are their own screen |
+| **Hub** | Week/phase and the next action (play the week, or call the plays yourself, with a line on the difference); needs attention; a season calendar in the regular season (`hubMilestones`): the trade deadline counting down to "last chance" on the week it closes (a tap opens Trades), the club's bye, and the weeks left before the postseason, each pressing in the last two weeks; injured reserve calls - a designated man's last week to be activated, and healed men waiting for a designation, with the designations left (none for men left to the staff); top news (five lines, no more than two of a kind, one line a man within a kind, the user's club's stories always; "All the news" for the rest); links grouped as Game day, Your club and League; standings snippet. A new dynasty's first hub opens with a welcome card (how a week works, playing vs calling the plays, what needs attention, when trades and the offseason come), shown once per install. Settings (theme, haptics, saves, player editing, tuning, the design gallery, About, the title screen) are their own screen |
 | **Advance** | The single most-used control. Advance week / to next event / to end of phase |
 | **Roster** | Sortable table, scouted ratings with error bars, contract, age, scheme fit badge. Below it, the season's defensive report: each defender's reps made (sacks, interceptions, throws covered, runs stopped at the line), times beaten and flags (`StatLine.playsMade`, `timesBeaten`, `defensiveFlags`), worst first, each opening his card Under the roster, the club's practice squad, each man opening his card. Any club's roster can be shown, to scout it: another club's men read as the user's scouts see them from outside (§4.6), Scheme and Fit stay the user's, and its roster is read-only - no depth chart, no export, no moves. |
 | **Depth chart** | Per-package, drag to reorder, auto-sort by scheme fit, snap-share sliders; game day: who sits, hurt or scratched, who is called up, and the user's own scratches and call-ups (§6.1); special teams: each unit's men, and the user's core special teamers (§5.10) |
 | **Game plan** | Coordinator tendency sliders, weekly opponent plan, focus practice |
-| **Player card** | Bio, scouted ratings, revealed traits, career stats, contract, injury history, news. Any man in the league has one, with his fit in the user's schemes; it opens from the roster, every trade view, both free-agent screens and the expiring contracts, over the screen it came from, and reads him as that screen does. Opened from the roster, the user's own man has his roster moves (§6.1): on the 53, release him (it asks first, with the dead money this year and next) or move him to the practice squad - released and signed to it at once, no waivers, and only when the squad has a place for him by the CBA's count; otherwise it says why. On the squad, promote him to the 53 at the prorated minimum, or release him. The career table leads with the season being played, starred, from the stats so far; it joins the career when the year turns over. |
+| **Player card** | Bio, scouted ratings, revealed traits, career stats, contract, injury history, news. Any man in the league has one, with his fit in the user's schemes; it opens from the roster, every trade view, both free-agent screens and the expiring contracts, over the screen it came from, and reads him as that screen does. Opened from the roster, the user's own man has his roster moves (§6.1): on the 53, release him (it asks first, with the dead money this year and next) or move him to the practice squad - released and signed to it at once, no waivers, and only when the squad has a place for him by the CBA's count; otherwise it says why. On the squad, promote him to the 53 at the prorated minimum, or release him. A hurt man, or one on a reserve list, also has his **injury moves** (`InjuredReserve.options`): on the 53, place him on injured reserve; on IR, designate him to return, activate him or rule him out for the season; on PUP or NFI, activate him or rule him out - each with why it can't be done yet, the staff's pick marked, the designations left, and "Let the staff decide" (`Dynasty.staffInjuryCalls`), which hands him to the staff's call by what he is worth. A hurt man's release shows its injury settlement. The career table leads with the season being played, starred, from the stats so far; it joins the career when the year turns over. |
 | **Schedule / Scores** | League-wide, filterable |
 | **Game center** | Drive chart, play-by-play feed, box score, snap counts, narrative recap. Watching a game or calling one, the last play's result sits at the top under the scoreboard (a note between plays, the weather or a timeout, is not a play) and the play history stays at the foot. Under the result it says what each side called, named from the club's playbook as the play-calling screen names it ("LV ran Shotgun Doubles - Double Slants"), and the defender the snap turned on, good or bad, by position, name and club (`sim.PlayReport`): a sack, an interception, a throw he had covered (the receiver lost his route), a run or scramble he stopped for no gain, a flag on him, or a catch of `beatenYards` (20) or more he was beaten on. A snap that turned on no one man - most runs - names nobody. Pass interference flags the man covering the target. A man hurt on the snap is named there too, with his club and how long he is out (`PlayLog.injured`). Calling his own game, the game stops only at his snaps, so under the last play a "Since your last call" list gives what the other club ran in between (a third down, then the punt or the field goal). Once his game is over the screen shows its final score and the rest of the week's progress (`SnapCaller.final` is called for a regular-season game too) until the box score opens. The user can open his depth chart and roster over the game, which waits at his snap: a change to the depth chart - a hurt man's backup moved up, a struggling starter benched - plays from the next snap (`SnapCaller.depthPins`), and stays changed after the game; men hurt in the game are marked and sit whatever the chart says. The roster is to read there: inactives, call-ups and every other move wait for the final whistle. It opens on his defenders' tally for the game so far, worst first, counted from the play-by-play as the box score counts it, so the man he is losing with today is at the top. Each such rep is counted on the defender's stat line (`coverageWins`, `stuffs`, `timesBeaten`, `defensiveFlags`, with sacks and interceptions), and a game's box score lists each club's defenders by reps lost, worst first. The field shows the ball where it stands now, and when it has just changed hands says why and whose it is ("Interception · DEN ball"): the opening kickoff, a kickoff after a score, the second-half kickoff, a punt, a missed or blocked kick, an interception, a lost fumble, a turnover on downs. Each line of the play-by-play is a snap, a punt, a field goal, a kickoff or a note between plays (`PlayLog.kind`), so the field reads a kick from what it was rather than its words. A kickoff is its own line, the receiving club's at the first and ten it leaves (it reads as "Kickoff"): a touchback, or who ran it back and to where. A score as the half or the game runs out, or one that decides overtime, is followed by no kickoff. A punt's line names the man who fielded it - his return, or his fair catch. The field's banner after a kickoff, until the next snap, says why it was kicked; a log saved before kinds were kept is matched against the game's own punt and field-goal lines, since most punt lines never say "punt". |
 | **Standings** | Division/conference/playoff picture with tiebreak explanation |
@@ -1465,11 +1517,11 @@ Dense, tabular, readable, dark-mode-first. Think a well-set spreadsheet with goo
 | **Free agency** | Board, offers, negotiation, day-by-day market. Each man shows the user's read and his fit in the user's schemes, and opens his card. |
 | **Expiring contracts** | Offseason: each expiring man's market and ask, the staff's read of him and his fit in the user's schemes, a recommendation and why, every way to write a re-signing, the two tags, let him go (§7). Each man opens his player card over the list, the calls made so far waiting underneath. |
 | **Draft room** | Big board, your board vs consensus, needs, live picks, trade offers. Tapping a prospect opens his scouting report: college, age, build and type; his overall and his read in the user's scheme with his fit; and the six ratings his position is judged on most, each as the scouts see it. He is drafted from the report. |
-| **Camp** | Offseason: the camp roster with dead money if cut, the street to sign from, suggested cuts and why, the 46–53 bounds (§7) |
+| **Camp** | Offseason: the camp roster with dead money if cut (a hurt man's with his settlement), the street to sign from, suggested cuts and why, the 46–53 bounds (§7). Each man camp hurt has his place at the cut: kept on the 53, PUP or NFI where his injury allows, or injured reserve - with a way back for two at most, or for the season - the staff's place chosen to start and marked; a man on a list is not counted in the 53 |
 | **Trades** | Three views, one at a time: **Calls** (clubs' offers, with a count), **Build a deal** and **Your block**. It opens on Calls when a club has called. Building a deal: the club as one line (Change club opens the list), then *On the table*, which lists every piece both ways (tap one to take it off) with the other club's answer and how far short it is (§8.4). Below that is one roster at a time, yours or theirs, as a table filtered by position (tap a row to add or remove him), with each man's fit in the user's schemes, then the picks. The answer and Make the trade stay pinned at the top while the rosters scroll. Every man in every view opens his player card: hold his row in a roster or on the table, or tap him in a call or on the block. The card opens over the trade, so the deal being built waits underneath. Another club's man reads there as a newcomer would (§4.6), his traits unscouted, with his fit in the user's schemes and in his own club's. Only the user's own men can be restructured or put on the block from it. Open to the deadline and at the draft room before the first pick. |
 | **Edit players** | With player editing on (§10.5): a finder by club, position group and name over the whole league, and an editor with the player's position, true ratings by group and hidden traits. Behind Settings, and *Edit player* on the user's own players' cards. |
 | **Staff** | The general manager and his style, the head coach and his hot seat (advice: nobody fires him but the user), the coordinators with their schemes and tendencies, the position coaches. In the spring window (§4.7), each job opens to let its man go or, when it is open, to hire from the pool, tap a candidate to look closer; a coordinator who would change the scheme says so. The hub offers *Hire and fire your staff first* beside *Start the offseason*, counting the jobs that will be empty when it starts and naming who is leaving |
-| **Free agents (in season)** | The street and other clubs' practice squads to sign from, the user's squad and IR, releases with their dead money, the front office roster toggle (§6.1). Tapping a man offers his moves and his card. A man the user's staff never coached - another club's squad man, or one another club released - reads as a newcomer would (§4.6); one released by the user, or on his squad, reads as his staff knows him. The offseason market reads each man the same way by the club he played for last season. |
+| **Free agents (in season)** | The street and other clubs' practice squads to sign from, the user's squad and reserve lists (each man's list and standing - games missed, his window, out for the season - the designations left, and the one move he needs next: activate or designate), releases with their dead money, the front office roster toggle (§6.1). Tapping a man offers his moves and his card. A man the user's staff never coached - another club's squad man, or one another club released - reads as a newcomer would (§4.6); one released by the user, or on his squad, reads as his staff knows him. The offseason market reads each man the same way by the club he played for last season. |
 | **Contract demands** | Demands from the user's own men: every way to pay, 90%/80% offers, refuse, or let the front office answer (§10.4) |
 | **Transactions** | The league's wire by season, the user's club or everyone, filtered by kind (§4.7, §9.2) |
 | **News** | The season's news so far by week, newest first, all of it or the user's club's (§10.1) |

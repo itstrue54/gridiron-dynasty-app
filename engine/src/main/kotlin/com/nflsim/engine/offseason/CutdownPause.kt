@@ -10,6 +10,7 @@ import com.nflsim.engine.model.Position
 import com.nflsim.engine.model.TeamId
 import com.nflsim.engine.ratings.overall
 import com.nflsim.engine.season.Dynasty
+import com.nflsim.engine.season.InjuredReserve
 
 /**
  * The offseason stopped after the draft and training camp (SPEC 7 phases
@@ -54,14 +55,51 @@ class CutdownPause internal constructor(
     fun value(p: Player): Float = rosterValue(
         p, draft.ctx.scheme(userTeam, p.position), year, league.team(userTeam).gm.winNowVsFuture, league.tuning.ai)
 
-    /** Dead money this year if he is released. */
-    fun deadIfCut(p: Player): Int = p.contract?.deadCap(year)?.thisYear ?: 0
+    /** Dead money this year if he is released: a man camp hurt is owed a settlement besides (InjuredReserve.settlement). */
+    fun deadIfCut(p: Player): Int = (p.contract?.deadCap(year)?.thisYear ?: 0) + settlementIfCut(p)
+
+    /** What releasing him adds for the games camp's injury will cost him; 0 for a healthy man. */
+    fun settlementIfCut(p: Player): Int =
+        InjuredReserve.settlement(p, year, gamesOut = campGames[p.id.v] ?: 0)
+
+    /** The games each of the user's men will miss from camp's injuries. */
+    private val campGames: Map<Int, Int> by lazy {
+        campInjuries.filter { it.team == userTeam.v }.associate { it.player to it.gamesOut }
+    }
 
     val capSpace: Int get() = CapManagement.spaceFor(roster, year, state.deadMoney[userTeam.v] ?: 0,
         carryover = league.team(userTeam).finances.carryover)
 
-    /** The cut the user makes: who goes, and who is signed off the street. */
-    data class Cut(val release: Set<Int> = emptySet(), val sign: Set<Int> = emptySet())
+    /**
+     * The cut the user makes: who goes, who is signed off the street, and
+     * where his camp's hurt men go (season.InjuredReserve): PUP, NFI or
+     * injured reserve, off the 53. A man left out of [reserve] stays on it.
+     */
+    data class Cut(
+        val release: Set<Int> = emptySet(),
+        val sign: Set<Int> = emptySet(),
+        val reserve: Map<Int, com.nflsim.engine.season.InjuredReserve.AtCut> = emptyMap(),
+    )
+
+    /** How each of the user's men was hurt in camp, for the lists the cut may put him on. */
+    val campKinds: Map<Int, TrainingCamp.CampInjury.Kind> by lazy {
+        campInjuries.filter { it.team == userTeam.v }.associate { it.player to it.kind }
+    }
+
+    /**
+     * The user's men hurt in camp, worst first, each with the games camp cost him:
+     * last season's injuries heal over the spring, so they are not the cut's to place.
+     */
+    val hurt: List<Player> get() {
+        val games = campInjuries.filter { it.team == userTeam.v }.associate { it.player to it.gamesOut }
+        return roster.filter { it.id.v in games }.map { it.copy(injuryWeeks = games.getValue(it.id.v)) }
+            .sortedByDescending { it.injuryWeeks }
+    }
+
+    /** Where his staff would put each long injury at the cut. */
+    val staffReserve: Map<Int, com.nflsim.engine.season.InjuredReserve.AtCut> by lazy {
+        com.nflsim.engine.season.InjuredReserve.staffAtCut(hurt, campKinds, ::value)
+    }
 
     /**
      * What the front office would do: sign the best man available at every
@@ -81,14 +119,17 @@ class CutdownPause internal constructor(
                 have[position] = (have[position] ?: 0) + 1
             }
         }
-        // The camp moves first: whoever camp says should go is not counted on.
+        // The camp moves first: whoever camp says should go is not counted on;
+        // nor is a man the staff puts on a reserve list.
         val planned = campPlan.map { it.player.id.v }.toSet()
-        val camp = roster.filter { it.id.v !in planned } + signs.map { it.copy(teamId = userTeam, contract = streetDeal()) }
-        val kept = OffseasonEngine.enforceRosterLimit(league, camp, year, draft.ctx.scheme)
+        val camp = com.nflsim.engine.season.InjuredReserve.placeAtCut(roster.filter { it.id.v !in planned }, staffReserve) +
+            signs.map { it.copy(teamId = userTeam, contract = streetDeal()) }
+        val kept = OffseasonEngine.enforceRosterLimit(league, camp, year, draft.ctx.scheme, campGames)
             .filter { it.teamId == userTeam }.map { it.id.v }.toSet()
         Cut(
             release = roster.map { it.id.v }.filter { it !in kept }.toSet() + planned,
             sign = signs.map { it.id.v }.filter { it in kept }.toSet(),
+            reserve = staffReserve,
         )
     }
 

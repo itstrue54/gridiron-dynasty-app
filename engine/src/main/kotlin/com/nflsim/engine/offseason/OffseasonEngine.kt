@@ -322,9 +322,12 @@ object OffseasonEngine {
         // Last year's practice squads go back on the street with everyone
         // else; clubs choose again after the cut to 53.
         var state = OffseasonState(
-            // Reserve ends with the season: everyone heals over the spring.
+            // Reserve ends with the season: everyone heals over the spring, and
+            // every list, window and designation starts again.
             players = com.nflsim.engine.season.PracticeSquads.dissolve(league.players).map { p ->
-                if (p.status == PlayerStatus.IR) p.copy(status = PlayerStatus.ACTIVE) else p
+                val fresh = if (com.nflsim.engine.season.InjuredReserve.onReserve(p)) p.copy(status = PlayerStatus.ACTIVE) else p
+                if (fresh.reserveGames == 0 && fresh.returnDesignations == 0 && fresh.returnWindow == null && !fresh.seasonEnding) fresh
+                else fresh.copy(reserveGames = 0, returnDesignations = 0, returnWindow = null, seasonEnding = false)
             }.map { p ->
                 val line = season.playerStats[p.id.v]
                 if (line == null) p
@@ -442,6 +445,9 @@ object OffseasonEngine {
             }.associateWith { user }
             state = state.copy(letGo = state.letGo + letGo)
         }
+        // The user's choices and the AI's leave the same men in a different order, and the
+        // market, fill, cut and squads after break ties by it: one order whichever decided.
+        state = state.copy(players = state.players.sortedBy { it.id.v })
         return FreeAgencyPause(
             ctx = ctx, state = state, rng = rng, carousel = pause.carousel, awards = pause.awards,
             previousTeam = pause.previousTeam, deadMoney = pause.deadMoney, releases = pause.releases,
@@ -553,10 +559,12 @@ object OffseasonEngine {
         val auction = state.auction!!
 
         // ---- phase 10: undrafted free agents ------------------------
+        // Camp's long injuries go on their lists first, so the fill sees the holes they leave.
+        state = stepCutdownReserve(ctx, state, cutdown.campInjuries, if (cut == null) null else ctx.dynasty.userTeamId, cut)
         state = stepFillRosters(ctx, state, rng, skip)
         // ---- phase 11: OTAs and camp --------------------------------
         // A roster within 53 is left as it is, so the user's own cut stands.
-        state = stepRosterLimit(ctx, state)
+        state = stepRosterLimit(ctx, state, campHurt)
         state = stepCutdownCompliance(ctx, state, rng)
         state = stepPracticeSquads(ctx, state, rng)
         state = stepResolveUnsigned(ctx, state, rng)
@@ -577,6 +585,7 @@ object OffseasonEngine {
             t.copy(
                 roster = (byTeam[t.id] ?: emptyList()).map { it.id },
                 practiceSquad = state.practiceSquads[t.id].orEmpty(),
+                returnDesignations = 0,
                 depthPins = t.depthPins.keepOnly((byTeam[t.id] ?: emptyList()).map { it.id.v }.toSet()),
                 finances = t.finances.copy(
                     salaryCap = CapManagement.capFor(newYear),
@@ -811,6 +820,49 @@ object OffseasonEngine {
         return state.copy(depthRank = depthRank)
     }
 
+    /**
+     * The cut's reserve lists (season.InjuredReserve): every club's staff puts
+     * camp's long injuries on PUP, NFI or injured reserve - [user]'s club, when
+     * he has made his own cut, as [cut] says. Off the 53 from here on.
+     */
+    private fun stepCutdownReserve(
+        ctx: OffseasonContext,
+        state: OffseasonState,
+        hurt: List<TrainingCamp.CampInjury>,
+        user: TeamId?,
+        cut: CutdownPause.Cut?,
+    ): OffseasonState {
+        val kinds = hurt.associate { it.player to it.kind }
+        // Camp's injuries alone: last season's heal over the spring (the rebuild below), so a
+        // man still counting weeks from one is not hurt at the cut. Judged by what camp cost him.
+        val games = hurt.associate { it.player to it.gamesOut }
+        val byTeam = state.players
+            .filter { it.teamId != null && it.status == PlayerStatus.ACTIVE && it.id.v in games }
+            .map { it.copy(injuryWeeks = games.getValue(it.id.v)) }
+            .groupBy { it.teamId!! }
+        val places = mutableMapOf<Int, com.nflsim.engine.season.InjuredReserve.AtCut>()
+        ctx.league.teams.forEach { team ->
+            val men = byTeam[team.id].orEmpty()
+            if (team.id == user) {
+                val mine = men.associateBy { it.id.v }
+                cut?.reserve?.forEach { (id, at) ->
+                    val p = mine[id] ?: return@forEach
+                    if (com.nflsim.engine.season.InjuredReserve.atCutRefusal(p, kinds[id], at) == null) places[id] = at
+                }
+                return@forEach
+            }
+            places += com.nflsim.engine.season.InjuredReserve.staffAtCut(men, kinds) { p ->
+                rosterValue(p, ctx.scheme(team.id, p.position), ctx.newYear, team.gm.winNowVsFuture, ctx.league.tuning.ai)
+            }
+        }
+        // At most two of injured reserve's may come back, whoever chose them.
+        val back = places.filterValues { it.list == PlayerStatus.IR && it.returnable }.keys
+            .groupBy { id -> state.players.first { it.id.v == id }.teamId }
+            .values.flatMap { it.drop(com.nflsim.engine.season.InjuredReserve.CUTDOWN_RETURNS) }
+        back.forEach { places[it] = places.getValue(it).copy(returnable = false) }
+        return state.copy(players = com.nflsim.engine.season.InjuredReserve.placeAtCut(state.players, places))
+    }
+
     /** SPEC 7 phase 10. Whatever the market left unfilled, at the minimum. */
     private fun stepFillRosters(
         ctx: OffseasonContext,
@@ -839,8 +891,12 @@ object OffseasonEngine {
     private fun stepRosterLimit(
         ctx: OffseasonContext,
         state: OffseasonState,
+        /** Games camp's injuries will cost each man hurt there: cutting one owes a settlement. */
+        hurt: Map<Int, Int> = emptyMap(),
     ): OffseasonState {
-        val after = enforceRosterLimit(ctx.league, state.players, ctx.newYear, ctx.scheme)
+        val after = enforceRosterLimit(ctx.league, state.players, ctx.newYear, ctx.scheme, hurt)
+        fun owed(p: Player) = (p.contract?.deadCap(ctx.newYear)?.thisYear ?: 0) +
+            com.nflsim.engine.season.InjuredReserve.settlement(p, ctx.newYear, gamesOut = hurt[p.id.v] ?: 0)
         // A cut at the 53 is still a release: the unamortised bonus and the
         // guaranteed base follow the player onto the books (SPEC 8.1).
         val before = state.players.filter { it.teamId != null }.associateBy { it.id.v }
@@ -848,13 +904,13 @@ object OffseasonEngine {
         val dead = state.deadMoney.toMutableMap()
         cut.forEach { p ->
             val team = p.teamId!!.v
-            dead[team] = (dead[team] ?: 0) + (p.contract?.deadCap(ctx.newYear)?.thisYear ?: 0)
+            dead[team] = (dead[team] ?: 0) + owed(p)
         }
         return state.copy(
             players = after,
             deadMoney = dead,
             cutdownCount = cut.size,
-            cutdownDeadMoney = cut.sumOf { it.contract?.deadCap(ctx.newYear)?.thisYear ?: 0 },
+            cutdownDeadMoney = cut.sumOf(::owed),
             cutdownFresh = cut.count { it.contract?.signedYear == ctx.newYear },
         )
     }
@@ -1527,18 +1583,27 @@ object OffseasonEngine {
         players: List<Player>,
         year: Int,
         scheme: (TeamId?, Position) -> Scheme,
+        /** Games camp's injuries will cost: a hurt man's settlement counts in his favour, as dead money does. */
+        hurt: Map<Int, Int> = emptyMap(),
     ): List<Player> {
         val byTeam = players.filter { it.teamId != null }.groupBy { it.teamId!! }
         val released = mutableListOf<Player>()
         val kept = mutableListOf<Player>()
 
         league.teams.forEach { team ->
-            val roster = byTeam[team.id] ?: emptyList()
+            // The reserve lists are not the 53: they stay, and the cut is made among the rest.
+            val (reserve, roster) = (byTeam[team.id] ?: emptyList()).partition(com.nflsim.engine.season.InjuredReserve::onReserve)
+            kept += reserve
             if (roster.size <= ROSTER_LIMIT) { kept += roster; return@forEach }
 
             fun keepValue(p: Player) =
                 rosterValue(p, scheme(team.id, p.position), year, team.gm.winNowVsFuture, league.tuning.ai) +
-                (p.contract?.deadCap(year)?.thisYear ?: 0) / 1_000f * league.tuning.ai.cutDeadMoneyWeight
+                ((p.contract?.deadCap(year)?.thisYear ?: 0) +
+                    com.nflsim.engine.season.InjuredReserve.settlement(p, year, gamesOut = hurt[p.id.v] ?: 0)) /
+                1_000f * league.tuning.ai.cutDeadMoneyWeight
+
+            // Of two worth the same, the lower id is kept: the cut must not turn on the order the list is in.
+            val byKeep = compareByDescending<Player> { keepValue(it) }.thenBy { it.id.v }
 
             // Protect the positional minimums first, then keep the best of the
             // rest - otherwise a team cuts its only long snapper to keep a
@@ -1546,14 +1611,14 @@ object OffseasonEngine {
             val protectedIds = mutableSetOf<Int>()
             TeamNeeds.ROSTER_TEMPLATE.forEach { (position, required) ->
                 roster.filter { it.position == position }
-                    .sortedByDescending { keepValue(it) }
+                    .sortedWith(byKeep)
                     .take(required)
                     .forEach { protectedIds += it.id.v }
             }
 
             val core = roster.filter { it.id.v in protectedIds }
             val fringe = roster.filter { it.id.v !in protectedIds }
-                .sortedByDescending { keepValue(it) }
+                .sortedWith(byKeep)
 
             val room = (ROSTER_LIMIT - core.size).coerceAtLeast(0)
             kept += core + fringe.take(room)
@@ -1676,7 +1741,8 @@ object OffseasonEngine {
             order.forEach { teamId ->
                 if (teamId == skip) return@forEach
                 val current = roster.getOrPut(teamId) { mutableListOf() }
-                var have = current.count { it.position == position }
+                // A man on a reserve list does not fill his position: he is not one of the 53.
+                var have = current.count { it.position == position && !com.nflsim.engine.season.InjuredReserve.onReserve(it) }
                 while (have < required) {
                     // A man this club let walk comes back only if he wants to.
                     val candidates = freeAgents.filter { p ->

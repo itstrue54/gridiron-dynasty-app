@@ -369,6 +369,15 @@ data class TuningTable(
          * a club, most of them short, on the same spread as the season's.
          */
         val campRate: Float = 0.02f,
+        /**
+         * Of camp's injuries, the share that happened before camp opened - in
+         * the spring's workouts - so the man starts camp on Active/PUP and can
+         * go to Reserve/PUP at the cut; and the share that happened away from
+         * football, for the NFI list. The rest are camp's own, which only
+         * injured reserve can take (season.InjuredReserve).
+         */
+        val springShare: Float = 0.3f,
+        val nonFootballShare: Float = 0.1f,
     ) {
         fun perSnap(position: com.nflsim.engine.model.Position): Float = when (position) {
             com.nflsim.engine.model.Position.RB, com.nflsim.engine.model.Position.FB -> perSnapBack
@@ -971,6 +980,16 @@ data class TuningTable(
          * rather promote its own, and the man it takes has to go on its 53.
          */
         val poachClearUpgrade: Float = 8f,
+        /**
+         * Injured reserve (season.InjuredReserve). A club spends one of its eight
+         * return designations on a healed man who would play: one at least this
+         * far below the man he would replace at his position, by roster value,
+         * still counts. It holds this many back for the stretch, spending them
+         * freely only in the last [irSpendFreelyWeeks] weeks.
+         */
+        val irDesignateMargin: Float = 4f,
+        val irDesignationsHeldBack: Int = 2,
+        val irSpendFreelyWeeks: Int = 6,
         /**
          * Contract disputes (SPEC 10.1). A man with accrued seasons behind
          * him, good enough to have leverage, whose market has moved this far

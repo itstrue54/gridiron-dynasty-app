@@ -51,6 +51,8 @@ enum class TransactionKind(val verb: String, val short: String) {
     OFF_SQUAD("released from the practice squad", "off the squad"),
     INJURED_RESERVE("placed on injured reserve", "on reserve"),
     ACTIVATED("activated from injured reserve", "activated"),
+    DESIGNATED_TO_RETURN("designated to return from injured reserve", "designated to return"),
+    SEASON_ENDED("ruled out for the season", "out for the season"),
     RETIRED("retired", "retired"),
     RESTRUCTURED("had his contract restructured", "restructured"),
 }

@@ -2615,3 +2615,35 @@ A punt names the man who fielded it, returned or fair caught. The words come fro
 **Decision.** Years reset when a man joins a club from outside, to its squad or its 53. They're kept when he moves between his own club's 53 and squad: sent down (`releaseToPracticeSquad`) or promoted (`sign` of the club's own squad man).
 
 **Consequences.** League clubs promote their own squad men too, and a call-up's familiarity now starts at 0 on joining a squad, so leagues move a little. Four leagues over eight seasons against main: spread of wins after the first season 2.800 against 2.869, talent 72.51 against 72.53, points a game 22.65 against 22.51. No calibration band moves. No save change.
+
+## ADR-0xx — Injured reserve counts games, and a club has eight ways back
+
+**Context.** Every man on injured reserve came back the week he healed, as many as a club liked. The NFL counts a reserve stay in games, not weeks, and since 2022 lets a club bring back eight men a season, each designated to return and given 21 days to be activated.
+
+**Decision.** A man on reserve counts his club's games (`Player.reserveGames`, moved only when his club plays), so a bye does not shorten his stay; healing still runs by the week. A designation opens a window of the designation week and three more, then ends his season if he is still on reserve: a man designated three weeks from healthy gets his chance. League clubs designate a healed man within four points of the man he would replace, holding two designations back until the last six weeks (tuning `ai.irDesignate*`). The user's club needs his designation; a man he leaves to his staff is decided like any club's.
+
+**Consequences.** Three leagues through a season against #30: men back off reserve 3.0, 3.0 and 2.9 a club (2.8-3.3 before), at most 7, so the eight rarely binds; on reserve at week 12, 101, 97 and 96 (99, 93, 89 before). Per-game bands are untouched (GameCalibration plays fresh leagues). Save step 64, version 65: a man already on reserve counts his four games missed, so none is stranded.
+
+## ADR-0xx — Camp's injuries say which list the cut may use
+
+**Context.** The NFL's PUP list takes only a man who started camp on it, hurt before camp opened; one hurt practising at camp can go only on injured reserve, which at the cut ends his season unless he is one of the club's two cutdown designations. The engine's camp injuries all happened at camp, and the spring healed everyone, so nobody could have qualified for PUP.
+
+**Decision.** Each camp injury is drawn as spring (30%, before camp: PUP), non-football (10%: NFI) or camp's own, from the man's own camp stream, so no other draw moves. At the cut a man out 4 games or more goes off the 53: PUP or NFI where allowed, otherwise IR, the best two who will heal returnable. The cut judges camp's injuries alone; last season's weeks still on a man heal in the rebuild after it.
+
+**Consequences.** Two leagues into a second season: 3-4 men on PUP, 0 on NFI and 2-6 on IR at week 1 (0-3 out for the season); every club 52-53 on the 53; back off reserve in that season 103 and 94 (season one 97). No save change: the cut's places live in the pause, the lists in `PlayerStatus`. Tuning gains `injuries.springShare` and `injuries.nonFootballShare`.
+
+## ADR-0xx — A hurt man's release owes an injury settlement
+
+**Context.** Any man could be cut for his dead money alone, hurt or not. The CBA protects an injured player: a club that releases him owes him, and at camp a man waived while hurt reverts to his club's injured reserve unless the two settle.
+
+**Decision.** Releasing a hurt man adds a settlement to the club's dead money: base salary ÷ 18 (the weeks base is paid over) for each game he will still miss, capped at the games left and less any guaranteed base the dead money already counts, so nothing is paid twice. It is charged on the wire (`Transactions.release`), at the cut (the league's clubs count it in a man's favour, as they do dead money) and on the user's cut, where injured reserve is the alternative.
+
+**Consequences.** A settlement is small - a minimum man out three games costs about $140k - so cuts barely change; the cost bites on a well-paid man with a long injury, the case the CBA's protection is for. No calibration band moves. No save change.
+
+## ADR-0xx — The third quarterback is the emergency, not a dressed man
+
+**Context.** Since 2023 a club may name an emergency third quarterback who does not count toward its 47 or 48 and comes in only if both dressed quarterbacks are out of the game. The engine had no such man: a club with three healthy quarterbacks often dressed all three, and with both dressed ones hurt the last of them played on.
+
+**Decision.** A club over its game-day limit sits a quarterback past its two first; he is named the emergency if it dresses two (`GameDay.emergencyQuarterback`, the best fit one left), carried on `GameTeam.emergencyQb`, and put in at quarterback by `DepthChart.rested` only once every dressed quarterback is out. He is on the field, tires and can be hurt like anyone, and his snaps are his club's (`GameSimulator.sideOf`).
+
+**Consequences.** The place a third quarterback took goes to another man. 500 games against #30: all 23 per-game bands pass and none moves past noise (points a game 22.1 to 22.2, yards 350 to 349, home win rate 0.56 to 0.57). The injury draw moves only in the rare game an emergency plays. No save change.

@@ -119,13 +119,14 @@ object Transactions {
         )
     }
 
-    /** Off injured reserve and back on the 53, once he is healthy and there is room. */
+    /** Off his reserve list and back on the 53, once the rules let him (InjuredReserve), he is healthy and there is room. */
     fun activate(league: League, team: TeamId, playerId: PlayerId, week: Int = 0): Outcome {
         val player = league.playersById[playerId]
             ?: return Outcome.Refused("There is no such player.")
         if (player.teamId != team || !RosterMoves.onReserve(player)) {
             return Outcome.Refused("${player.name} is not on this club's injured reserve.")
         }
+        InjuredReserve.activateRefusal(player)?.let { return Outcome.Refused(it) }
         if (player.injuryWeeks > 0) {
             return Outcome.Refused(
                 "${player.name} is still hurt: ${player.injuryWeeks} more " +
@@ -139,9 +140,9 @@ object Transactions {
             Transaction.of(league.year, week, TransactionKind.ACTIVATED, team, player),
 
             league.copy(players = league.players.map {
-                if (it.id == playerId) it.copy(status = PlayerStatus.ACTIVE) else it
+                if (it.id == playerId) InjuredReserve.offList(it) else it
             }),
-            "${player.position.label} ${player.name} comes off injured reserve.",
+            "${player.position.label} ${player.name} comes off ${InjuredReserve.listName(player)}.",
         )
     }
 
@@ -253,7 +254,9 @@ object Transactions {
             return Outcome.Refused("${player.name} does not play for this club.")
         }
         val dead = player.contract?.deadCap(year)
-        val thisYear = dead?.thisYear ?: 0
+        // A hurt man is owed his pay for the games he will still miss (InjuredReserve.settlement).
+        val settled = InjuredReserve.settlement(player, year, InjuredReserve.gamesLeft(week))
+        val thisYear = (dead?.thisYear ?: 0) + settled
         val nextYear = dead?.nextYear ?: 0
         val cut = player.copy(
             teamId = null,
@@ -262,6 +265,7 @@ object Transactions {
         )
         val note = buildString {
             append("${player.position.label} ${player.name} is released")
+            if (settled > 0) append(" with an injury settlement of ${money(settled)}")
             if (thisYear > 0) append(", ${money(thisYear)} dead this year")
             if (nextYear > 0) append(" and ${money(nextYear)} next")
             append(".")

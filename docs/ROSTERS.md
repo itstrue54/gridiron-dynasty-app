@@ -46,6 +46,13 @@ ratings.
   more. Anything you leave out is filled in sensibly.
 - **Optional:** `number`, `age`, `experience` (accrued seasons), `college`,
   `height` ("6-2"), `weight`, `archetype`, `dev`.
+- **Injuries:** `status` puts a player on a reserve list: on his club, paid,
+  not one of the 53. `IR` (nfl.com's `RES`) is injured reserve, back only
+  when his club designates him (8 a season); `RSR` is IR already designated,
+  using one of the 8; `PUP` and `NFI` (`RSN`) come back on their own after
+  his club's first 4 games, once healed. `Out` or `Doubtful` costs him a game,
+  `Questionable` none. `injuryWeeks` says how many games he will miss
+  (at least 4 on reserve).
 - **Experience** decides who is a practice-squad veteran: more than two
   accrued seasons. Leave it out and it is worked out from age, so give
   squad players an age or an experience.

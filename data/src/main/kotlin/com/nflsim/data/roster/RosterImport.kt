@@ -6,6 +6,7 @@ import com.nflsim.engine.model.Archetype
 import com.nflsim.engine.model.HiddenTraits
 import com.nflsim.engine.model.Player
 import com.nflsim.engine.model.PlayerId
+import com.nflsim.engine.model.PlayerStatus
 import com.nflsim.engine.model.Position
 import com.nflsim.engine.model.RatingId
 import com.nflsim.engine.model.Ratings
@@ -171,6 +172,17 @@ object RosterImporter {
                 ?: accrued?.let { year - (22 + it) }
                 ?: (year - (24 + rng.nextInt(8)))
 
+            val statusRaw = get(RosterFormat.Columns.STATUS)
+            val injury = statusRaw?.let { RosterFormat.STATUS_ALIASES[RosterFormat.normalise(it)] }
+            if (statusRaw != null && injury == null) {
+                warnings += RowIssue(rowNumber, nameForReport, "unknown status '$statusRaw', read as healthy")
+            }
+            val weeksOut = get(RosterFormat.Columns.INJURY_WEEKS)?.toIntOrNull()?.coerceIn(0, 52)
+                ?: injury?.weeks ?: 0
+            // Injured reserve is a stay of at least four games, whatever the file says is left of it.
+            val onReserve = injury?.reserve == true
+            val injuryWeeks = if (onReserve) maxOf(weeksOut, com.nflsim.engine.season.RosterMoves.IR_WEEKS) else weeksOut
+
             val template = PlayerGenerator.generate(
                 id = PlayerId(nextId), position = position,
                 targetOverall = rawOverall(position, ratings),
@@ -190,6 +202,10 @@ object RosterImporter {
                 traits = resolveTraits(get, template.traits),
                 teamId = get(RosterFormat.Columns.TEAM)?.let { teamIdFor(it.trim().uppercase()) },
                 accruedSeasons = accrued ?: maxOf(0, (year - birthYear) - 22),
+                status = injury?.list ?: template.status,
+                returnWindow = if (injury?.designated == true) com.nflsim.engine.season.InjuredReserve.WINDOW_WEEKS else null,
+                returnDesignations = if (injury?.designated == true) 1 else 0,
+                injuryWeeks = injuryWeeks,
             )
         }
 
@@ -371,6 +387,7 @@ object RosterImporter {
                 RosterFormat.Columns.BIRTH_YEAR, RosterFormat.Columns.HEIGHT_IN,
                 RosterFormat.Columns.WEIGHT_LB, RosterFormat.Columns.COLLEGE,
                 RosterFormat.Columns.DEV_CURVE, RosterFormat.Columns.ACCRUED,
+                RosterFormat.Columns.STATUS, RosterFormat.Columns.INJURY_WEEKS,
             )
         }
     }

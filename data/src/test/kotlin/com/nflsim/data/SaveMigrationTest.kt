@@ -172,4 +172,25 @@ class SaveMigrationTest {
         assertEquals(original.league.teams.map { it.staff }, loaded.league.teams.map { it.staff })
         assertEquals(original.league.coaches, loaded.league.coaches)
     }
+
+    @Test
+    fun `a man on reserve in a save from before the reserve rules can be designated`() {
+        val d = dynasty()
+        val team = d.userTeamId
+        val man = d.league.roster(team).first { it.position == com.nflsim.engine.model.Position.WR }
+        // Version 64 knew no game count: he went on reserve and that was all it kept.
+        val old = d.copy(league = d.league.copy(players = d.league.players.map {
+            if (it.id == man.id) it.copy(status = com.nflsim.engine.model.PlayerStatus.IR, injuryWeeks = 0) else it
+        }))
+        val raw = cbor.encodeToByteArray(Envelope.serializer(), Envelope(64, old))
+        val out = ByteArrayOutputStream()
+        GZIPOutputStream(out).use { it.write(raw) }
+        val loaded = SaveFile.decode(out.toByteArray())
+        val after = loaded.league.player(man.id)
+        assertEquals(com.nflsim.engine.season.InjuredReserve.MIN_GAMES, after.reserveGames)
+        assertEquals(com.nflsim.engine.season.InjuredReserve.DESIGNATIONS,
+            com.nflsim.engine.season.InjuredReserve.designationsLeft(loaded.league, team))
+        assertTrue(com.nflsim.engine.season.InjuredReserve.designate(loaded.league, team, man.id)
+            is com.nflsim.engine.season.Transactions.Outcome.Done)
+    }
 }

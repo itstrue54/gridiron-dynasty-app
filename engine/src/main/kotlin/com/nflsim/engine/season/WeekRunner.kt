@@ -26,9 +26,11 @@ object WeekRunner {
         league.teams.associate { team ->
             val offence = SchemeCatalog.tuned(team.offenseScheme, tuning)
             val defence = SchemeCatalog.tuned(team.defenseScheme, tuning)
+            val dressed = dressed(league, team, tuning)
+            val emergency = GameDay.emergencyQuarterback(eligible(league.roster(team.id)), dressed, offence)
             team.id to GameTeam(
                 team = team,
-                roster = dressed(league, team, tuning).map { Form.dressed(it, tuning) },
+                roster = dressed.map { Form.dressed(it, tuning) },
                 offScheme = offence,
                 defScheme = defence,
                 aggression = GamePlan.defaultAggression(team.id.v),
@@ -38,6 +40,7 @@ object WeekRunner {
                 offGameplan = league.coaches[team.staff.offCoordinator]?.ratings?.gameplan,
                 defGameplan = league.coaches[team.staff.defCoordinator]?.ratings?.gameplan,
                 stGameplan = league.coaches[team.staff.stCoordinator]?.ratings?.gameplan,
+                emergencyQb = emergency?.let { Form.dressed(it, tuning) },
             )
         }
 
@@ -68,6 +71,7 @@ object WeekRunner {
         tuning: TuningTable,
         userTeam: TeamId? = null,
         weeksLeft: Int = Schedule.WEEKS,
+        staffCalls: Set<Int> = emptySet(),
     ): League {
         val inj = tuning.injuries
         val hurt = results.flatMap { it.injuries }.associate { it.player to it.gamesOut }
@@ -90,10 +94,13 @@ object WeekRunner {
             // Only clubs that played move: a bye week neither builds form nor loses it.
             val form = if (p.teamId in played) Form.next(p, lines[p.id.v], tuning, motivation[p.teamId]) else p.form
             val elevations = p.elevations + if (p.id.v in calledUp) 1 else 0
-            if (weeks == p.injuryWeeks && wear == p.wear && form == p.form && elevations == p.elevations) p
-            else p.copy(injuryWeeks = weeks, wear = wear, form = form, elevations = elevations)
+            // A reserve list's minimum is in games his club plays: a bye is not one.
+            val reserveGames = p.reserveGames + if (RosterMoves.onReserve(p) && p.teamId in played) 1 else 0
+            if (weeks == p.injuryWeeks && wear == p.wear && form == p.form && elevations == p.elevations &&
+                reserveGames == p.reserveGames) p
+            else p.copy(injuryWeeks = weeks, wear = wear, form = form, elevations = elevations, reserveGames = reserveGames)
         }
-        return RosterMoves.afterWeek(league.copy(players = players), tuning, userTeam, weeksLeft)
+        return RosterMoves.afterWeek(league.copy(players = players), tuning, userTeam, weeksLeft, staffCalls)
     }
 
     /**

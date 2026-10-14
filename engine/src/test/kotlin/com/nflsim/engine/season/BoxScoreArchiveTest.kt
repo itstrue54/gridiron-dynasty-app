@@ -75,4 +75,15 @@ class BoxScoreArchiveTest {
         d = DynastyEngine.advance(d)
         assertTrue(d.league.history.games.all { it.plays.isEmpty() }, "play-by-play is the current season's only")
     }
+
+    @Test
+    fun `a man called up off the practice squad is filed with his squad's club`() {
+        val league = LeagueGenerator.generate(2026, 3L)
+        val away = league.teams[1]
+        val callUp = away.practiceSquad.first().v
+        val box = BoxScore(TeamStats(points = 20), TeamStats(points = 17), mapOf(callUp to StatLine(passAttempts = 30)))
+        val g = ArchivedGame.of(2026, 7, league, league.teams[0].id.v, away.id.v, 20, 17, box)
+        assertEquals(setOf(callUp), g.linesFor(away.id.v).keys)
+        assertTrue(g.linesFor(league.teams[0].id.v).isEmpty())
+    }
 }

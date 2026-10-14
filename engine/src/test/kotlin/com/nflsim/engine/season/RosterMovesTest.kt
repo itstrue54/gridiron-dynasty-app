@@ -69,13 +69,27 @@ class RosterMovesTest {
     }
 
     @Test
-    fun `a healed man comes back, and the club cuts to make room`() {
+    fun `a healed man comes back once he has missed his games, and the club cuts to make room`() {
         val (l, id) = hurt(league, other, RosterMoves.IR_WEEKS)
         val onIr = RosterMoves.afterWeek(l, l.tuning, user)
-        val healed = onIr.copy(players = onIr.players.map { if (it.id == id) it.copy(injuryWeeks = 0) else it })
+        // The NFL's four games, then healthy: the club designates him and he is back that week.
+        val healed = onIr.copy(players = onIr.players.map {
+            if (it.id == id) it.copy(injuryWeeks = 0, reserveGames = InjuredReserve.MIN_GAMES) else it
+        })
         val after = RosterMoves.afterWeek(healed, healed.tuning, user)
         assertEquals(PlayerStatus.ACTIVE, after.player(id).status)
+        assertEquals(1, after.team(other).returnDesignations, "one of its eight spent")
         assertEquals(Transactions.ROSTER_LIMIT, RosterMoves.active(after, other).size)
+    }
+
+    @Test
+    fun `a healed man does not come back before he has missed his four games`() {
+        val (l, id) = hurt(league, other, RosterMoves.IR_WEEKS)
+        val onIr = RosterMoves.afterWeek(l, l.tuning, user)
+        val healed = onIr.copy(players = onIr.players.map { if (it.id == id) it.copy(injuryWeeks = 0, reserveGames = 1) else it })
+        val after = RosterMoves.afterWeek(healed, healed.tuning, user)
+        assertEquals(PlayerStatus.IR, after.player(id).status)
+        assertTrue(Transactions.activate(after, other, id) is Transactions.Outcome.Refused)
     }
 
     @Test

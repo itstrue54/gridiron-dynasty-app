@@ -24,8 +24,8 @@ import kotlinx.serialization.json.jsonPrimitive
  *     { "players": [ { "name": "...", "position": "QB", "team": "KC" } ] }   (or a bare array)
  *
  * A player takes the CSV importer's fields under the same names and aliases
- * (name or first/last, position, overall, age, experience, number, college,
- * height, weight, archetype, dev) and ratings either as fields or in a "ratings"
+ * (name or first/last, position, overall, age, experience, status,
+ * injuryWeeks, number, college, height, weight, archetype, dev) and ratings either as fields or in a "ratings"
  * object. It becomes a row for RosterImporter.importTable, so JSON and CSV
  * are one importer with two doors.
  */
@@ -138,6 +138,7 @@ object RosterJson {
     "Positions: QB RB FB WR TE LT LG C RG RT EDGE DT LB CB S K P (DE, OLB, HB, FS, SS and others are understood).",
     "Rating codes (0-99), any subset: spd acc str agi awr prc thp tas tam tad cth srr mrr drr rls rbk pbk tak pow mcv zcv kpw kac, and more - any the game does not know are listed after import.",
     "Up to 53 players per team go on the roster; more go to the practice squad (16 places, at most 6 veterans - more than two seasons of experience - and 3 a position). List 53 or more and nobody is added; list fewer and short positions are filled for you.",
+    "Injuries: status IR (or PUP, NFI) puts a player on injured reserve, off the 53 until healed; Out or Doubtful costs him a game. injuryWeeks says how many games he misses.",
     "Optional per team: gm (a name, and aggression/winNow/loyalty/risk 0-1), offenseScheme and defenseScheme, and staff - headCoach, offensiveCoordinator, defensiveCoordinator, specialTeamsCoordinator, and positionCoaches for QB RB WR TE OL EDGE DT LB CB S ST. A coach can be just a name, or give age, scheme, ratings (development gameplan adjustments discipline motivation evaluation, 0-100), contractYears and tendencies.",
     "Optional: a league block names the league, its title game and its conferences (keyed AFC/NFC); leave it out to keep the game's names.",
     "In the app: title screen -> Start with my own rosters -> pick this file."

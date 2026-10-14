@@ -7,6 +7,7 @@ import com.nflsim.engine.model.PlayerStatus
 import com.nflsim.engine.ratings.overall
 import com.nflsim.engine.season.DynastyEngine
 import com.nflsim.engine.season.PracticeSquads
+import com.nflsim.engine.season.RosterMoves
 import com.nflsim.engine.season.Transactions
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -141,6 +142,87 @@ class LeagueImportTest {
         val old = league.players.single { it.name == "Old Hand" }
         assertEquals(11, old.accruedSeasons)
         assertEquals(33, old.age(2026))
+    }
+
+    /** A full club as [fullClub] gives it, with [hurt] more men listed with [status]. */
+    private fun clubWithHurt(abbrev: String, seed: Long, hurt: Int, status: String, extra: String = ""): String {
+        val club = fullClub(abbrev, seed, emptySet())
+        val injured = (0 until hurt).joinToString(",") {
+            """{"name":"Hurt $abbrev$it","position":"WR","overall":80,"status":"$status"$extra}"""
+        }
+        return club.replace("\"players\":[", "\"players\":[$injured,")
+    }
+
+    @Test
+    fun `his injured reserve is on his club, paid, and off the 53`() {
+        val r = LeagueImport.build("""{"teams":[${clubWithHurt("ARI", 44L, 3, "RES")}]}""", 2026, 7L)
+        val league = assertNotNull(r.league, "${r.errors}")
+        val ari = league.teams.single { it.abbrev == "ARI" }
+        val men = ari.roster.map { league.playersById.getValue(it) }
+        val reserve = men.filter { it.status == PlayerStatus.IR }
+        assertEquals(setOf("Hurt ARI0", "Hurt ARI1", "Hurt ARI2"), reserve.map { it.name }.toSet())
+        assertTrue(reserve.all { it.contract != null && it.teamId == ari.id && it.injuryWeeks >= RosterMoves.IR_WEEKS })
+        assertEquals(Transactions.ROSTER_LIMIT, RosterMoves.active(league, ari.id).size, "the 53 are all healthy")
+        assertTrue(ari.practiceSquad.none { league.playersById.getValue(it).name.startsWith("Hurt") })
+        // His 53 healthy men are his whole roster: the three on reserve did not make him short.
+        assertTrue(men.all { it.name.startsWith("Real") || it.name.startsWith("Hurt") }, "nobody invented")
+        assertTrue(r.notes.any { "3 on reserve lists" in it }, "${r.notes}")
+    }
+
+    @Test
+    fun `an imported man on reserve comes back when he is healed`() {
+        val r = LeagueImport.build(
+            """{"teams":[${clubWithHurt("SEA", 45L, 1, "IR", ""","injuryWeeks":5""")}]}""", 2026, 7L)
+        val league = assertNotNull(r.league, "${r.errors}")
+        val sea = league.teams.single { it.abbrev == "SEA" }
+        val hurt = league.players.single { it.name == "Hurt SEA0" }
+        assertEquals(5, hurt.injuryWeeks)
+        var d = DynastyEngine.start(league, 2026, 7L, sea.id)
+        repeat(7) { d = DynastyEngine.advance(d) }
+        val back = d.league.players.single { it.name == "Hurt SEA0" }
+        assertEquals(0, back.injuryWeeks, "healed")
+        assertTrue(back.id in d.league.team(sea.id).roster, "still his club's")
+    }
+
+    @Test
+    fun `PUP, NFI and designated to return each land on their own list`() {
+        val hurt = listOf(
+            """{"name":"On Pup","position":"LB","overall":80,"status":"PUP"}""",
+            """{"name":"On Nfi","position":"TE","overall":70,"status":"RSN"}""",
+            """{"name":"Coming Back","position":"WR","overall":75,"status":"RSR"}""",
+        ).joinToString(",")
+        val club = fullClub("GB", 46L, emptySet()).replace("\"players\":[", "\"players\":[$hurt,")
+        val r = LeagueImport.build("""{"teams":[$club]}""", 2026, 7L)
+        val league = assertNotNull(r.league, "${r.errors}")
+        fun man(n: String) = league.players.single { it.name == n }
+        assertEquals(PlayerStatus.PUP, man("On Pup").status)
+        assertEquals(PlayerStatus.NFI, man("On Nfi").status)
+        val back = man("Coming Back")
+        assertEquals(PlayerStatus.IR, back.status)
+        assertTrue(com.nflsim.engine.season.InjuredReserve.designated(back), "his window is open")
+        val gb = league.teams.single { it.abbrev == "GB" }
+        assertEquals(1, gb.returnDesignations, "and it is one of the club's eight")
+        assertTrue(listOf("On Pup", "On Nfi", "Coming Back").all { man(it).id in gb.roster })
+        assertEquals(Transactions.ROSTER_LIMIT, RosterMoves.active(league, gb.id).size)
+    }
+
+    @Test
+    fun `a game status is the games the injury costs him this week`() {
+        val r = LeagueImport.build(
+            """{"teams":[{"abbrev":"KC","conference":"AFC","division":"West","players":[
+                {"name":"Out Man","position":"WR","overall":70,"status":"Out"},
+                {"name":"Maybe Man","position":"WR","overall":70,"status":"Questionable"},
+                {"name":"Long Out","position":"WR","overall":70,"status":"Out","injuryWeeks":3},
+                {"name":"Odd Man","position":"WR","overall":70,"status":"Sidelined"}]}]}""",
+            2026, 7L,
+        )
+        val league = assertNotNull(r.league, "${r.errors}")
+        fun man(n: String) = league.players.single { it.name == n }
+        assertEquals(PlayerStatus.ACTIVE to 1, man("Out Man").status to man("Out Man").injuryWeeks)
+        assertEquals(0, man("Maybe Man").injuryWeeks)
+        assertEquals(3, man("Long Out").injuryWeeks)
+        assertEquals(PlayerStatus.ACTIVE to 0, man("Odd Man").status to man("Odd Man").injuryWeeks)
+        assertTrue(r.report!!.warnings.any { "unknown status 'Sidelined'" in it.message })
     }
 
     @Test

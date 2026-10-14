@@ -15,8 +15,15 @@ import com.nflsim.engine.tuning.TuningTable
  */
 object TrainingCamp {
 
-    /** A man hurt in camp: who, his club, and the games he will miss. */
-    data class CampInjury(val player: Int, val team: Int, val gamesOut: Int)
+    /** A man hurt in camp: who, his club, the games he will miss, and how it happened. */
+    data class CampInjury(val player: Int, val team: Int, val gamesOut: Int, val kind: Kind = Kind.CAMP) {
+        /**
+         * Which reserve list the cut may put him on (season.InjuredReserve): hurt
+         * in the spring, he started camp on Active/PUP; away from football, on
+         * Active/NFI; hurt at camp itself, only injured reserve.
+         */
+        enum class Kind { SPRING, CAMP, NON_FOOTBALL }
+    }
 
     /**
      * Who is hurt in camp. Every man on a club's roster - not a free agent,
@@ -35,7 +42,13 @@ object TrainingCamp {
             val own = rng.split("camp|${p.id.v}")
             if (own.nextFloat() >= i.campRate * proneness * resistance) return@map p
             val games = Injury.gamesOut(i, own)
-            hurt += CampInjury(p.id.v, team.v, games)
+            val how = own.nextFloat()
+            val kind = when {
+                how < i.nonFootballShare -> CampInjury.Kind.NON_FOOTBALL
+                how < i.nonFootballShare + i.springShare -> CampInjury.Kind.SPRING
+                else -> CampInjury.Kind.CAMP
+            }
+            hurt += CampInjury(p.id.v, team.v, games, kind)
             p.copy(injuryWeeks = maxOf(p.injuryWeeks, games))
         }
         return after to hurt
