@@ -445,6 +445,9 @@ object OffseasonEngine {
             }.associateWith { user }
             state = state.copy(letGo = state.letGo + letGo)
         }
+        // The user's choices and the AI's leave the same men in a different order, and the
+        // market, fill, cut and squads after break ties by it: one order whichever decided.
+        state = state.copy(players = state.players.sortedBy { it.id.v })
         return FreeAgencyPause(
             ctx = ctx, state = state, rng = rng, carousel = pause.carousel, awards = pause.awards,
             previousTeam = pause.previousTeam, deadMoney = pause.deadMoney, releases = pause.releases,
@@ -1599,20 +1602,23 @@ object OffseasonEngine {
                     com.nflsim.engine.season.InjuredReserve.settlement(p, year, gamesOut = hurt[p.id.v] ?: 0)) /
                 1_000f * league.tuning.ai.cutDeadMoneyWeight
 
+            // Of two worth the same, the lower id is kept: the cut must not turn on the order the list is in.
+            val byKeep = compareByDescending<Player> { keepValue(it) }.thenBy { it.id.v }
+
             // Protect the positional minimums first, then keep the best of the
             // rest - otherwise a team cuts its only long snapper to keep a
             // seventh receiver.
             val protectedIds = mutableSetOf<Int>()
             TeamNeeds.ROSTER_TEMPLATE.forEach { (position, required) ->
                 roster.filter { it.position == position }
-                    .sortedByDescending { keepValue(it) }
+                    .sortedWith(byKeep)
                     .take(required)
                     .forEach { protectedIds += it.id.v }
             }
 
             val core = roster.filter { it.id.v in protectedIds }
             val fringe = roster.filter { it.id.v !in protectedIds }
-                .sortedByDescending { keepValue(it) }
+                .sortedWith(byKeep)
 
             val room = (ROSTER_LIMIT - core.size).coerceAtLeast(0)
             kept += core + fringe.take(room)
