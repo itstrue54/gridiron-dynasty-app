@@ -166,4 +166,20 @@ class RosterMovesTest {
         assertTrue(afterAWeek(delegate = false) < Transactions.ROSTER_LIMIT, "left to the user, the places wait")
         assertEquals(Transactions.ROSTER_LIMIT, afterAWeek(delegate = true), "handed over, they are filled")
     }
+
+    @Test
+    fun `the front office fixes the user's roster on demand, as it would its own`() {
+        // Two of the user's men out long enough for reserve: two open places he has not filled.
+        val men = noStreet.roster(user).filter { it.position == com.nflsim.engine.model.Position.WR }.take(2).map { it.id }.toSet()
+        val l = noStreet.copy(players = noStreet.players.map { if (it.id in men) it.copy(injuryWeeks = RosterMoves.IR_WEEKS + 2) else it })
+        val wired = RosterMoves.afterWeek(l, l.tuning, user)
+        assertEquals(Transactions.ROSTER_LIMIT - 2, RosterMoves.active(wired, user).size, "his places wait for him")
+        val (fixed, moves) = RosterMoves.frontOfficeFix(wired, user, wired.tuning, weeksLeft = 12, wire = 6)
+        assertEquals(Transactions.ROSTER_LIMIT, RosterMoves.active(fixed, user).size, "the front office filled them")
+        // Off its own squad, or another club's when he is clearly better, as any club's front office would.
+        val toThe53 = setOf(com.nflsim.engine.model.TransactionKind.PROMOTED, com.nflsim.engine.model.TransactionKind.SIGNED,
+            com.nflsim.engine.model.TransactionKind.SIGNED_OFF_SQUAD)
+        assertEquals(2, moves.count { it.team == user.v && it.kind in toThe53 })
+        assertTrue(moves.all { it.week == 6 })
+    }
 }

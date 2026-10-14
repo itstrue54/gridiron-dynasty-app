@@ -253,6 +253,8 @@ fun HubScreen(
                         "Healthy and waiting for a designation: " + waiting.joinToString(", ") { "${it.position.label} ${it.name}" } +
                             ". ${ir.designationsLeft(dynasty.league, team.id)} of ${ir.DESIGNATIONS} left.",
                         style = NdTheme.type.body, color = c.chalkDim)
+                    // An open place is the block below's to offer; this one offers only when the 53 is full.
+                    if (open <= 0) FrontOfficeChoice(dynasty, store, scope)
                 }
             }
         }
@@ -273,6 +275,7 @@ fun HubScreen(
                             openSpotsAdvice(open, overCap = capSpace < 0),
                         style = NdTheme.type.body, color = c.chalkDim,
                     )
+                    FrontOfficeChoice(dynasty, store, scope)
                 }
             }
         }
@@ -1359,3 +1362,43 @@ internal fun capMoney(thousands: Int): String =
 /** A practice squad man's name, marked when he holds one of the squad's veteran places. */
 internal fun squadName(p: com.nflsim.engine.model.Player): String =
     if (com.nflsim.engine.season.PracticeSquads.isVeteran(p)) "${p.name} (vet)" else p.name
+
+/**
+ * When injuries leave the user's roster short, or men on reserve need a call:
+ * let the front office fix it now, as the league's clubs do on the wire
+ * (RosterMoves.frontOfficeFix), or hand it every such week (the front office
+ * roster toggle, Dynasty.frontOfficeRoster). The fix asks first, since it may
+ * release a man to make room or clear the cap.
+ */
+@Composable
+private fun FrontOfficeChoice(dynasty: Dynasty, store: DynastyStore, scope: CoroutineScope) {
+    val c = NdTheme.colors
+    var asking by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    if (dynasty.frontOfficeRoster) {
+        Text("Your front office handles injuries every week; it moves again after your next game.",
+            style = NdTheme.type.caption, color = c.chalkDim, modifier = Modifier.padding(top = NdTheme.spacing.s))
+        PrimaryButton("Let the front office fix it now", { asking = true },
+            Modifier.fillMaxWidth().padding(top = NdTheme.spacing.s), enabled = !store.busy)
+    } else {
+        PrimaryButton("Let the front office fix it", { asking = true },
+            Modifier.fillMaxWidth().padding(top = NdTheme.spacing.s), enabled = !store.busy)
+        SecondaryButton("Always let the front office handle injuries",
+            { scope.launch { store.setFrontOfficeRoster(true) } },
+            Modifier.fillMaxWidth().padding(top = NdTheme.spacing.xs), enabled = !store.busy)
+    }
+    if (asking) {
+        com.example.nflsimtext.ui.components.ActionDialog("Let the front office fix the roster?", onDismiss = { asking = false }) {
+            Text(
+                "It does what the league's clubs do when injuries hit: fills the open places where you are thinnest - " +
+                    "your practice squad first, then the street, another club's squad only for a clearly better man - " +
+                    "designates and activates the men on reserve worth it, and tops your squad back up. To make room for a " +
+                    "man coming back, or to clear the cap if you can't field a team, it may release someone.",
+                style = NdTheme.type.body, color = c.chalk,
+            )
+            PrimaryButton("Fix it", { asking = false; scope.launch { store.frontOfficeFix() } },
+                Modifier.fillMaxWidth().padding(top = NdTheme.spacing.s), enabled = !store.busy)
+            SecondaryButton("Never mind", { asking = false }, Modifier.fillMaxWidth().padding(top = NdTheme.spacing.s))
+        }
+    }
+}
+

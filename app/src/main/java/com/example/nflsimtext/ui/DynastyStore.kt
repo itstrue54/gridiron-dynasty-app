@@ -785,6 +785,32 @@ class DynastyStore(private val saveDir: File) {
             else "${gm.name} is your general manager."
         }) { com.nflsim.engine.offseason.Staffing.hireGm(it, gm) }
 
+    /**
+     * The front office fixes the roster now, as the league's clubs do on the
+     * wire (RosterMoves.frontOfficeFix): fills the places injuries opened, makes
+     * its calls on the men on reserve, tops up the squad. Says what it did.
+     */
+    suspend fun frontOfficeFix() {
+        val current = dynasty ?: return
+        busy = true
+        try {
+            val (league, moves) = com.nflsim.engine.season.RosterMoves.frontOfficeFix(
+                current.league, current.userTeamId, current.league.tuning, current.weeksLeft, current.wireWeek)
+            val mine = moves.filter { it.team == current.userTeamId.v }
+            if (mine.isEmpty()) { message = "Your front office sees nothing to fix: the 53 is full and nobody on reserve is ready."; return }
+            val next = current.copy(league = league)
+            dynasty = next
+            persist(next)
+            // The squad top-up is routine; the moves to and from the 53 are what the user wants to read.
+            val told = mine.filter { it.kind != com.nflsim.engine.model.TransactionKind.TO_SQUAD }
+            val squad = mine.size - told.size
+            message = "Your front office: " + told.joinToString("; ") { "${it.position} ${it.name} ${it.kind.verb}" } +
+                (if (squad > 0) (if (told.isEmpty()) "" else ". ") + "$squad signed to the practice squad" else "") + "."
+        } finally {
+            busy = false
+        }
+    }
+
     /** Hands the in-season roster moves to the front office, or takes them back. */
     suspend fun setFrontOfficeRoster(on: Boolean) {
         val current = dynasty ?: return
