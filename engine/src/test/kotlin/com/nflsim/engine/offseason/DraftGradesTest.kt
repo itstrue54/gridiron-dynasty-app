@@ -35,6 +35,27 @@ class DraftGradesTest {
     }
 
     @Test
+    fun `the line calls a pick a reach or value as the grade weighs it`() {
+        // Seven spots early is a reach at the top of the draft, and nothing at its end.
+        assertTrue("a reach" in DraftGrades.grade(10, 17, 0.5f, 0.5f, "RT", ai).why)
+        val late = DraftGrades.grade(203, 210, 0.5f, 0.5f, "EDGE", ai)
+        assertTrue("about where" in late.why, late.why)
+        assertTrue("value" in DraftGrades.grade(40, 20, 0.5f, 0.5f, "CB", ai).why)
+    }
+
+    @Test
+    fun `a club does not stack a position, each man it takes there spends the need`() {
+        val pause = OffseasonEngine.runToDraft(season)
+        val user = pause.ctx.dynasty.userTeamId
+        val all = pause.boardFor(user, pause.gmPicks(user, emptyMap(), all = true))
+        // Across the league, no club drafts four or more at one position.
+        val byClub = all.picks.groupBy { it.team }.mapValues { (_, picks) ->
+            picks.groupingBy { all.drafted.getValue(it.player).position }.eachCount().values.maxOrNull() ?: 0
+        }
+        assertTrue(byClub.values.all { it <= 3 }, "most at one position by a club: ${byClub.values.maxOrNull()}")
+    }
+
+    @Test
     fun `every pick of a draft is graded, against a board that never reads true ratings`() {
         val pause = OffseasonEngine.runToDraft(season)
         val board = pause.boardFor(pause.ctx.dynasty.userTeamId, emptyMap())

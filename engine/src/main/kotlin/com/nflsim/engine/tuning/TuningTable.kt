@@ -1103,6 +1103,12 @@ data class TuningTable(
         val draftNeedWeight: Float = 9f,
         val draftFitWeight: Float = 6f,
         /**
+         * A club's need at a position, times this for each man it has already
+         * drafted there this draft: a club that took a tackle in round one
+         * wants another far less in round two, whatever its roster said in March.
+         */
+        val draftNeedTaken: Float = 0.5f,
+        /**
          * Times a prospect's exposure, setting how well clubs read the board.
          * Above 1 they scout better than the league does and the best players
          * go first; at 0 the board is a lottery.
