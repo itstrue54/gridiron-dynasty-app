@@ -16,7 +16,9 @@ import com.nflsim.engine.tuning.TuningTable
  * inactive. Men hurt but not on reserve are inactive first, since they could
  * not play anyway; the healthy scratches make up the rest.
  *
- * A club scratches the man whose absence costs it least: the deepest at his
+ * A club scratches the man whose absence costs it least: a quarterback past
+ * its two first, since he still comes in as the emergency third if both are
+ * hurt (the 2023 rule, [emergencyQuarterback]); then the deepest at his
  * position for a roster's usual depth there, the lower-rated first. It never
  * scratches a position down below what a game needs - two quarterbacks, a
  * kicker, a punter and a long snapper - nor a lineman when that would cost it
@@ -138,6 +140,20 @@ object GameDay {
         return chosen
     }
 
+    /**
+     * The emergency third quarterback (2023): a club dressing two quarterbacks
+     * may name a third from its 53 who does not dress - he is not one of the
+     * 47 or 48 - and comes in only if both are hurt in the game. The best of
+     * [eligible]'s fit quarterbacks [dressed] leaves out, or null if it does
+     * not dress two.
+     */
+    fun emergencyQuarterback(eligible: List<Player>, dressed: List<Player>, offence: Scheme): Player? {
+        if (dressed.count { it.position == Position.QB } < 2) return null
+        val ids = dressed.map { it.id }.toSet()
+        return eligible.filter { it.position == Position.QB && it.id !in ids && it.injuryWeeks == 0 }
+            .maxByOrNull { overall(it, offence) }
+    }
+
     /** How many a club may dress: 48 with eight linemen among them, 47 without. */
     fun limit(dressed: List<Player>): Int =
         if (dressed.count { it.position.group == PositionGroup.OL } >= LINEMEN) ACTIVES_WITH_LINE else ACTIVES
@@ -180,7 +196,11 @@ object GameDay {
                 .mapIndexed { i, p -> p.id.v to (i + 1).toFloat() / (DEPTH[p.position] ?: 1) }
         }.toMap()
         val kept = keep.map { it.id.v }.toSet()
+        // Quarterbacks past the two who dress: sitting one costs nothing, he is the emergency third.
+        val spareQbs = dressed.filter { it.position == Position.QB }
+            .sortedByDescending { ratings.getValue(it.id.v) }.drop(2).map { it.id.v }.toSet()
         return dressed.filter { it.id.v !in kept && canSit(dressed, it) }
-            .sortedWith(compareByDescending<Player> { depth.getValue(it.id.v) }.thenBy { worth.getValue(it.id.v) })
+            .sortedWith(compareByDescending<Player> { it.id.v in spareQbs }
+                .thenByDescending { depth.getValue(it.id.v) }.thenBy { worth.getValue(it.id.v) })
     }
 }

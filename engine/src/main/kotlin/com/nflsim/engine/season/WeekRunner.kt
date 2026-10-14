@@ -26,9 +26,11 @@ object WeekRunner {
         league.teams.associate { team ->
             val offence = SchemeCatalog.tuned(team.offenseScheme, tuning)
             val defence = SchemeCatalog.tuned(team.defenseScheme, tuning)
+            val dressed = dressed(league, team, tuning)
+            val emergency = GameDay.emergencyQuarterback(eligible(league.roster(team.id)), dressed, offence)
             team.id to GameTeam(
                 team = team,
-                roster = dressed(league, team, tuning).map { Form.dressed(it, tuning) },
+                roster = dressed.map { Form.dressed(it, tuning) },
                 offScheme = offence,
                 defScheme = defence,
                 aggression = GamePlan.defaultAggression(team.id.v),
@@ -38,6 +40,7 @@ object WeekRunner {
                 offGameplan = league.coaches[team.staff.offCoordinator]?.ratings?.gameplan,
                 defGameplan = league.coaches[team.staff.defCoordinator]?.ratings?.gameplan,
                 stGameplan = league.coaches[team.staff.stCoordinator]?.ratings?.gameplan,
+                emergencyQb = emergency?.let { Form.dressed(it, tuning) },
             )
         }
 

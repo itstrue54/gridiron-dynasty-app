@@ -876,7 +876,13 @@ interface Rng {
   the news when another club signs a man off his squad.
 - **Game day** (CBA Article 25, `season.GameDay`). A club dresses 47 of its
   53, or 48 if at least eight of them are offensive linemen; the rest are
-  inactive. Men hurt but not on reserve sit first. The healthy scratches are
+  inactive. Men hurt but not on reserve sit first. Then a quarterback past
+  the two who dress: under the 2023 rule he is the **emergency third
+  quarterback** (`GameDay.emergencyQuarterback`) - on the 53, not one of the
+  47 or 48, and in only if both dressed quarterbacks are hurt in the game
+  (`GameTeam.emergencyQb`, `DepthChart.rested`), so sitting him costs
+  nothing. Without one, the last hurt quarterback plays through it as
+  before. The other healthy scratches are
   the deepest men at their positions for how deep a roster runs there
   (the generator's template), the lower-rated of two as deep. A club never
   scratches below two quarterbacks, a kicker, a punter and a long snapper,

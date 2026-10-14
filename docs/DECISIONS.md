@@ -2639,3 +2639,11 @@ A punt names the man who fielded it, returned or fair caught. The words come fro
 **Decision.** Releasing a hurt man adds a settlement to the club's dead money: base salary ÷ 18 (the weeks base is paid over) for each game he will still miss, capped at the games left and less any guaranteed base the dead money already counts, so nothing is paid twice. It is charged on the wire (`Transactions.release`), at the cut (the league's clubs count it in a man's favour, as they do dead money) and on the user's cut, where injured reserve is the alternative.
 
 **Consequences.** A settlement is small - a minimum man out three games costs about $140k - so cuts barely change; the cost bites on a well-paid man with a long injury, the case the CBA's protection is for. No calibration band moves. No save change.
+
+## ADR-0xx — The third quarterback is the emergency, not a dressed man
+
+**Context.** Since 2023 a club may name an emergency third quarterback who does not count toward its 47 or 48 and comes in only if both dressed quarterbacks are out of the game. The engine had no such man: a club with three healthy quarterbacks often dressed all three, and with both dressed ones hurt the last of them played on.
+
+**Decision.** A club over its game-day limit sits a quarterback past its two first; he is named the emergency if it dresses two (`GameDay.emergencyQuarterback`, the best fit one left), carried on `GameTeam.emergencyQb`, and put in at quarterback by `DepthChart.rested` only once every dressed quarterback is out. He is on the field, tires and can be hurt like anyone, and his snaps are his club's (`GameSimulator.sideOf`).
+
+**Consequences.** The place a third quarterback took goes to another man. 500 games against #30: all 23 per-game bands pass and none moves past noise (points a game 22.1 to 22.2, yards 350 to 349, home win rate 0.56 to 0.57). The injury draw moves only in the rare game an emergency plays. No save change.

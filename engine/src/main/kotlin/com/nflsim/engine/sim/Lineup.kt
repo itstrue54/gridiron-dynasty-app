@@ -41,17 +41,27 @@ class DepthChart private constructor(
      * behind their teammates at the position, and everyone carries his
      * current fatigue into his effective ratings.
      */
-    fun rested(resting: Set<Int>, fatigue: Map<Int, Float>, out: Set<Int> = emptySet()): DepthChart {
+    fun rested(
+        resting: Set<Int>,
+        fatigue: Map<Int, Float>,
+        out: Set<Int> = emptySet(),
+        /** The club's emergency third quarterback, in only once every dressed quarterback is hurt. */
+        emergencyQb: Player? = null,
+    ): DepthChart {
         if (resting.isEmpty() && fatigue.isEmpty() && out.isEmpty()) return this
         fun tired(p: Player) = p.copy(fatigue = (fatigue[p.id.v] ?: 0f).toInt().coerceIn(0, 100))
-        val order = byPosition.mapValues { (_, list) ->
+        val emergency = emergencyQb?.takeIf { it.id.v !in out && at(Position.QB).isNotEmpty() && at(Position.QB).all { q -> q.id.v in out } }
+        val order = byPosition.mapValues { (position, list) ->
             // Players hurt this game are gone - unless nobody is left at the
-            // position, when the last of them plays through it.
-            val healthy = list.filter { it.id.v !in out }.ifEmpty { list }
+            // position, when the last of them plays through it; at quarterback
+            // the emergency third comes in first.
+            val healthy = list.filter { it.id.v !in out }
+                .ifEmpty { if (position == Position.QB && emergency != null) listOf(emergency) else list }
             val (sitting, playing) = healthy.partition { it.id.v in resting }
             (playing + sitting).map(::tired)
         }
-        return DepthChart(order, pins, roster.filterKeys { it !in out }.mapValues { (_, p) -> tired(p) })
+        val men = roster.filterKeys { it !in out } + (emergency?.let { mapOf(it.id.v to it) } ?: emptyMap())
+        return DepthChart(order, pins, men.mapValues { (_, p) -> tired(p) })
     }
 
     fun starter(position: Position): Player? = at(position).firstOrNull()

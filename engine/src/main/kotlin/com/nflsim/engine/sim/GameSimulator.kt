@@ -31,6 +31,12 @@ class GameTeam(
     val offGameplan: Int? = null,
     val defGameplan: Int? = null,
     val stGameplan: Int? = null,
+    /**
+     * The emergency third quarterback (season.GameDay.emergencyQuarterback):
+     * on the 53 but not dressed, he comes in only if both quarterbacks who
+     * are have been hurt in this game. Not one of the 47 or 48.
+     */
+    val emergencyQb: com.nflsim.engine.model.Player? = null,
 ) {
     val offDepth: DepthChart = DepthChart.auto(roster, offScheme, team.depthPins)
     val defDepth: DepthChart = DepthChart.auto(roster, defScheme, team.depthPins)
@@ -39,7 +45,7 @@ class GameTeam(
     /** The same club in the same game, its depth chart re-pinned (a coach's change between snaps). */
     fun withPins(pins: com.nflsim.engine.model.DepthPins): GameTeam = GameTeam(
         team.copy(depthPins = pins), roster, offScheme, defScheme, aggression, staffPlan,
-        adjustments, discipline, offGameplan, defGameplan, stGameplan,
+        adjustments, discipline, offGameplan, defGameplan, stGameplan, emergencyQb,
     )
 
     /** What this club calls from: its game plan, then its staff's tendencies, then its schemes. */
@@ -331,7 +337,8 @@ class GameSimulator(
     }
 
     /** Which side a dressed man plays for in this game. */
-    private fun sideOf(p: Player): Side = if (home.roster.any { it.id == p.id }) Side.HOME else Side.AWAY
+    private fun sideOf(p: Player): Side =
+        if (home.roster.any { it.id == p.id } || home.emergencyQb?.id == p.id) Side.HOME else Side.AWAY
 
     private fun simulateDrive(start: GameState, rng: Rng): GameState {
         var state = start
@@ -599,7 +606,7 @@ class GameSimulator(
         val offTeam = teamFor(offense)
         val defTeam = teamFor(offense.other())
         val playState = state.toPlayState()
-        val offDepth = offTeam.offDepth.rested(resting, fatigue, out)
+        val offDepth = offTeam.offDepth.rested(resting, fatigue, out, emergencyQb = offTeam.emergencyQb)
         val defDepth = defTeam.defDepth.rested(resting, fatigue, out)
 
         // Build a neutral context to get the calls, then rebuild with the
@@ -669,7 +676,8 @@ class GameSimulator(
         val onField = (ctx.offense.onField + ctx.defense.frontSeven + ctx.defense.secondary).map { it.id.v }.toSet()
         offenseSnaps[offTeam.id] = (offenseSnaps[offTeam.id] ?: 0) + 1
         defenseSnaps[defTeam.id] = (defenseSnaps[defTeam.id] ?: 0) + 1
-        for (p in offTeam.roster + defTeam.roster) {
+        // An emergency quarterback who has come in plays, tires and can be hurt like anyone.
+        for (p in offTeam.roster + defTeam.roster + listOfNotNull(offTeam.emergencyQb)) {
             val id = p.id.v
             val now = fatigue[id] ?: 0f
             val next = if (id in onField) {
