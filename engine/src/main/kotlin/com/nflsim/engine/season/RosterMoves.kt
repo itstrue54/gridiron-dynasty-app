@@ -147,6 +147,19 @@ object RosterMoves {
         return league.copy(players = players).logged(*moves.toTypedArray())
     }
 
+    /**
+     * The front office's week for one club, made now: what the league's clubs
+     * do on the wire - its return designations, men back off reserve with the
+     * stopgap cut, salary cleared if it cannot field a team, the open places
+     * filled where it is thinnest and the squad topped up. The user asks for it
+     * from the hub when injuries leave his roster short; [wire] is the game the
+     * moves come before. The moves are the league's transactions past what it had.
+     */
+    fun frontOfficeFix(league: League, team: TeamId, tuning: TuningTable, weeksLeft: Int, wire: Int): Pair<League, List<Transaction>> {
+        val after = manage(league, team, tuning, weeksLeft, wire)
+        return after to after.transactions.drop(league.transactions.size)
+    }
+
     private fun manage(start: League, team: TeamId, tuning: TuningTable, weeksLeft: Int, wire: Int): League {
         var league = start
         val club = league.team(team)
