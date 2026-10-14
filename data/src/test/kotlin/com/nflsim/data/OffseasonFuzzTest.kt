@@ -98,7 +98,9 @@ class OffseasonFuzzTest {
                         (t.roster + t.practiceSquad).forEach { id ->
                             seen.put(id.v, t.abbrev)?.let { other -> problems++; out.append("$tag: player ${id.v} on $other and ${t.abbrev}\n") }
                         }
-                        if (t.roster.size !in 46..53) { problems++; out.append("$tag: ${t.abbrev} has ${t.roster.size} on the roster\n") }
+                        // The 53, as the season counts it: the cut's PUP, NFI and IR men are the club's but not on it.
+                        val fiftyThree = com.nflsim.engine.season.RosterMoves.active(l, t.id).size
+                        if (fiftyThree !in 46..53) { problems++; out.append("$tag: ${t.abbrev} has $fiftyThree on the roster\n") }
                         t.roster.map { l.player(it) }.forEach { p ->
                             if (p.teamId != t.id) { problems++; out.append("$tag: ${p.name} on ${t.abbrev}'s roster but teamId ${p.teamId}\n") }
                             if (p.contract?.isActive(l.year) != true) { problems++; out.append("$tag: ${p.name} (${t.abbrev}) has no contract for ${l.year}\n") }

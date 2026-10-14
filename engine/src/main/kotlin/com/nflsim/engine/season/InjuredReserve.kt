@@ -177,5 +177,66 @@ object InjuredReserve {
         return if (value(p) + ai.irDesignateMargin >= weakest) Call.DESIGNATE else Call.WAIT
     }
 
+    // ---- the cut to 53 ------------------------------------------------
+
+    /**
+     * Men a club may put on injured reserve at the cut to 53 and still bring
+     * back (the 2023 amendment); anyone else it puts there then is out for
+     * the season. Bringing one back still takes a designation.
+     */
+    const val CUTDOWN_RETURNS = 2
+
+    /** Where a man hurt in camp may go at the cut, by how he was hurt (TrainingCamp.CampInjury.Kind). */
+    fun listsAtCut(kind: com.nflsim.engine.offseason.TrainingCamp.CampInjury.Kind?): List<PlayerStatus> = when (kind) {
+        com.nflsim.engine.offseason.TrainingCamp.CampInjury.Kind.SPRING -> listOf(PlayerStatus.PUP, PlayerStatus.IR)
+        com.nflsim.engine.offseason.TrainingCamp.CampInjury.Kind.NON_FOOTBALL -> listOf(PlayerStatus.NFI, PlayerStatus.IR)
+        else -> listOf(PlayerStatus.IR)
+    }
+
+    /** One man's place at the cut: his list, and for injured reserve whether he may come back this season. */
+    data class AtCut(val list: PlayerStatus, val returnable: Boolean = true)
+
+    /**
+     * A club's staff at the cut: a man who will miss at least [MIN_GAMES] goes
+     * on PUP or NFI where he may - it costs him no games he was not missing,
+     * and needs no designation - and otherwise on injured reserve, where the
+     * best [CUTDOWN_RETURNS] who will heal this season, by roster value, may
+     * come back. A man missing fewer stays on the 53.
+     */
+    fun staffAtCut(
+        hurt: List<Player>,
+        kinds: Map<Int, com.nflsim.engine.offseason.TrainingCamp.CampInjury.Kind>,
+        value: (Player) -> Float,
+    ): Map<Int, AtCut> {
+        val out = mutableMapOf<Int, AtCut>()
+        val long = hurt.filter { it.injuryWeeks >= MIN_GAMES }
+        val toIr = mutableListOf<Player>()
+        long.forEach { p ->
+            val list = listsAtCut(kinds[p.id.v]).first()
+            if (list == PlayerStatus.IR) toIr += p else out[p.id.v] = AtCut(list)
+        }
+        val back = toIr.filter { it.injuryWeeks < com.nflsim.engine.sim.Injury.SEASON_ENDING }
+            .sortedByDescending(value).take(CUTDOWN_RETURNS).map { it.id.v }.toSet()
+        toIr.forEach { out[it.id.v] = AtCut(PlayerStatus.IR, returnable = it.id.v in back) }
+        return out
+    }
+
+    /** Why [at] is not a place he may take at the cut, or null if it is. */
+    fun atCutRefusal(p: Player, kind: com.nflsim.engine.offseason.TrainingCamp.CampInjury.Kind?, at: AtCut): String? = when {
+        p.injuryWeeks == 0 -> "${p.name} is not hurt."
+        at.list !in listsAtCut(kind) -> when (at.list) {
+            PlayerStatus.PUP -> "${p.name} was hurt in camp, not before it: only injured reserve can take him."
+            PlayerStatus.NFI -> "${p.name} was hurt playing football: the NFI list is for injuries away from it."
+            else -> "${p.name} cannot go on that list."
+        }
+        else -> null
+    }
+
+    /** The men at the cut as their places put them: on their lists, off the 53, IR's unreturnable out for the season. */
+    fun placeAtCut(players: List<Player>, places: Map<Int, AtCut>): List<Player> = players.map { p ->
+        val at = places[p.id.v] ?: return@map p
+        onList(p, at.list).copy(seasonEnding = at.list == PlayerStatus.IR && !at.returnable)
+    }
+
     private fun games(n: Int) = if (n == 1) "game" else "games"
 }

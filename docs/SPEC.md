@@ -966,7 +966,22 @@ roster risks an injury that costs games, at `campRate` (2%) raised by his
 proneness and lowered by his resistance as on a snap, on the season's
 spread of how long - about one or two a club, most of them a game or two.
 He carries it into the season. Camp's injuries are drawn from a stream of
-camp's own.
+camp's own. How each happened decides the lists the cut may put him on
+(`season.InjuredReserve`): `springShare` (30%) came in the spring's
+workouts, so he started camp on Active/PUP; `nonFootballShare` (10%) away
+from football, Active/NFI; the rest at camp itself.
+
+**The cut's reserve lists.** At the cut, before the roster fill, a man camp
+hurt for 4 games or more goes off the 53: to Reserve/PUP or Reserve/NFI
+where his injury allows - out his club's first 4 games, back without a
+designation before its 12th - and otherwise to injured reserve, where at
+most 2 a club (`InjuredReserve.CUTDOWN_RETURNS`, the 2023 amendment) may
+come back by designation and the rest are out for the season. The league's
+clubs put the 2 best who will heal by roster value; the user places his own
+in his cut (`CutdownPause.Cut.reserve`), the staff's places suggested, and
+a place his injury does not allow is not made. Only camp's injuries are
+the cut's: last season's heal over the spring. The fill and the cut to 53
+count the 53, not the lists.
 
 **Camp's decisions (`CampDecisions`).** Then each club acts on what camp
 showed, at most `campMaxMoves` (2) times, on veterans paid at least

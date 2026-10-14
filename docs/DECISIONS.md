@@ -2623,3 +2623,11 @@ A punt names the man who fielded it, returned or fair caught. The words come fro
 **Decision.** A man on reserve counts his club's games (`Player.reserveGames`, moved only when his club plays), so a bye does not shorten his stay; healing still runs by the week. A designation opens a window of the designation week and three more, then ends his season if he is still on reserve: a man designated three weeks from healthy gets his chance. League clubs designate a healed man within four points of the man he would replace, holding two designations back until the last six weeks (tuning `ai.irDesignate*`). The user's club needs his designation; a man he leaves to his staff is decided like any club's.
 
 **Consequences.** Three leagues through a season against #30: men back off reserve 3.0, 3.0 and 2.9 a club (2.8-3.3 before), at most 7, so the eight rarely binds; on reserve at week 12, 101, 97 and 96 (99, 93, 89 before). Per-game bands are untouched (GameCalibration plays fresh leagues). Save step 64, version 65: a man already on reserve counts his four games missed, so none is stranded.
+
+## ADR-0xx — Camp's injuries say which list the cut may use
+
+**Context.** The NFL's PUP list takes only a man who started camp on it, hurt before camp opened; one hurt practising at camp can go only on injured reserve, which at the cut ends his season unless he is one of the club's two cutdown designations. The engine's camp injuries all happened at camp, and the spring healed everyone, so nobody could have qualified for PUP.
+
+**Decision.** Each camp injury is drawn as spring (30%, before camp: PUP), non-football (10%: NFI) or camp's own, from the man's own camp stream, so no other draw moves. At the cut a man out 4 games or more goes off the 53: PUP or NFI where allowed, otherwise IR, the best two who will heal returnable. The cut judges camp's injuries alone; last season's weeks still on a man heal in the rebuild after it.
+
+**Consequences.** Two leagues into a second season: 3-4 men on PUP, 0 on NFI and 2-6 on IR at week 1 (0-3 out for the season); every club 52-53 on the 53; back off reserve in that season 103 and 94 (season one 97). No save change: the cut's places live in the pause, the lists in `PlayerStatus`. Tuning gains `injuries.springShare` and `injuries.nonFootballShare`.

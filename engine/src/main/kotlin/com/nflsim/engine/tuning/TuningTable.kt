@@ -369,6 +369,15 @@ data class TuningTable(
          * a club, most of them short, on the same spread as the season's.
          */
         val campRate: Float = 0.02f,
+        /**
+         * Of camp's injuries, the share that happened before camp opened - in
+         * the spring's workouts - so the man starts camp on Active/PUP and can
+         * go to Reserve/PUP at the cut; and the share that happened away from
+         * football, for the NFI list. The rest are camp's own, which only
+         * injured reserve can take (season.InjuredReserve).
+         */
+        val springShare: Float = 0.3f,
+        val nonFootballShare: Float = 0.1f,
     ) {
         fun perSnap(position: com.nflsim.engine.model.Position): Float = when (position) {
             com.nflsim.engine.model.Position.RB, com.nflsim.engine.model.Position.FB -> perSnapBack
