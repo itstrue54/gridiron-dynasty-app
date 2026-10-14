@@ -38,11 +38,13 @@ fun TransactionsScreen(dynasty: Dynasty, onBack: () -> Unit = {}) {
     var whose by remember { mutableStateOf(YOURS) }
     var year by remember(years.firstOrNull()) { mutableStateOf(years.firstOrNull()) }
     var kind by remember { mutableStateOf(ALL) }
+    var position by remember { mutableStateOf(com.example.nflsimtext.ui.components.PositionFilter.ALL) }
 
     val shown = wire.filter { line ->
         line.year == year &&
             (whose == LEAGUE || line.team == dynasty.userTeam || line.other == dynasty.userTeam) &&
-            (kind == ALL || line.kind in KINDS.getValue(kind))
+            (kind == ALL || line.kind in KINDS.getValue(kind)) &&
+            com.example.nflsimtext.ui.components.PositionFilter.showsLabel(position, line.position)
     }
     val byWeek = shown.groupBy { it.week }.toSortedMap(compareByDescending { it })
 
@@ -68,6 +70,10 @@ fun TransactionsScreen(dynasty: Dynasty, onBack: () -> Unit = {}) {
                 }
                 FilterChipRow(
                     listOf(ALL) + KINDS.keys, kind, { kind = it },
+                    Modifier.padding(top = NdTheme.spacing.s),
+                )
+                com.example.nflsimtext.ui.components.PositionLabelFilterRow(
+                    wire.filter { it.year == year }.map { it.position }, position, { position = it },
                     Modifier.padding(top = NdTheme.spacing.s),
                 )
             }

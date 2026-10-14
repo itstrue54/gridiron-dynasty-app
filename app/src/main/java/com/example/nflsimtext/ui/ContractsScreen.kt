@@ -55,6 +55,8 @@ fun ContractsScreen(
     // thing off his hands if he asks it to.
     val decisions = remember(pause) { mutableStateMapOf<Int, ContractDecision>() }
     val undecided = pause.expiring.count { it.player.id.v !in decisions }
+    // The expiring men by position; the cap and the calls still count everyone.
+    var position by remember(pause) { mutableStateOf(com.example.nflsimtext.ui.components.PositionFilter.ALL) }
     fun go(choices: Map<Int, ContractDecision>?) {
         scope.launch { store.decideContracts(choices); if (store.freeAgency != null) onDraft() }
     }
@@ -124,7 +126,11 @@ fun ContractsScreen(
             }
         }
 
-        pause.expiring.forEach { e ->
+        item {
+            com.example.nflsimtext.ui.components.PositionFilterRow(pause.expiring.map { it.player }, position, { position = it })
+        }
+
+        pause.expiring.filter { com.example.nflsimtext.ui.components.PositionFilter.shows(position, it.player) }.forEach { e ->
             item {
                 val id = e.player.id.v
                 val rec = recs.getValue(id)

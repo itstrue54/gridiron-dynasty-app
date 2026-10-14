@@ -368,7 +368,7 @@ private const val CAMP_FALLERS = 4
 private const val ALL = "All"
 private const val STREET_SHOWN = 30
 private const val SUGGESTION_REASONS = 8
-private val GROUPS = listOf(ALL) + com.nflsim.engine.model.Position.entries.map { it.group.name }.distinct()
+private val GROUPS = com.example.nflsimtext.ui.components.PositionFilter.CHOICES
 
 /**
  * Where one of camp's hurt men goes at the cut: kept on the 53, or a reserve

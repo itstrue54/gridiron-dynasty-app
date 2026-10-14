@@ -290,4 +290,4 @@ private val OFFER_SHARES = listOf(0.9f to "Under", 1.0f to "Market", 1.15f to "O
 
 private const val ALL = "All"
 private const val SHOWN = 40
-private val GROUPS = listOf(ALL) + com.nflsim.engine.model.Position.entries.map { it.group.name }.distinct()
+private val GROUPS = com.example.nflsimtext.ui.components.PositionFilter.CHOICES

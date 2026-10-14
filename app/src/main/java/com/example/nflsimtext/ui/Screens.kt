@@ -736,19 +736,6 @@ private val ROSTER_ORDER = listOf(
     Position.K, Position.P, Position.LS,
 )
 
-private val ROSTER_FILTERS: List<Pair<String, Set<Position>>> = listOf(
-    "All" to ROSTER_ORDER.toSet(),
-    "QB" to setOf(Position.QB),
-    "RB" to setOf(Position.RB, Position.FB),
-    "WR" to setOf(Position.WR),
-    "TE" to setOf(Position.TE),
-    "OL" to setOf(Position.LT, Position.LG, Position.C, Position.RG, Position.RT),
-    "DL" to setOf(Position.EDGE, Position.DT),
-    "LB" to setOf(Position.LB),
-    "DB" to setOf(Position.CB, Position.S),
-    "ST" to setOf(Position.K, Position.P, Position.LS),
-)
-
 @Composable
 fun RosterScreen(
     dynasty: Dynasty,
@@ -778,11 +765,13 @@ fun RosterScreen(
     val roster = dynasty.league.roster(team.id)
     val squad = team.practiceSquad.mapNotNull { dynasty.league.playersById[it] }
     var choosingClub by remember { mutableStateOf(false) }
-    var filter by remember { mutableStateOf("All") }
+    // One position filter for the screen: the roster, its squad and its defensive report all follow it.
+    var filter by remember { mutableStateOf(com.example.nflsimtext.ui.components.PositionFilter.ALL) }
     var sort by remember { mutableStateOf(SortState(3)) }
 
-    val positions = ROSTER_FILTERS.first { it.first == filter }.second
-    val shown = roster.filter { it.position in positions }.sortedWith(rosterOrder(dynasty, sort))
+    val shown = roster.filter { com.example.nflsimtext.ui.components.PositionFilter.shows(filter, it) }
+        .sortedWith(rosterOrder(dynasty, sort))
+    val squadShown = squad.filter { com.example.nflsimtext.ui.components.PositionFilter.shows(filter, it) }
 
     ScreenList {
         item {
@@ -864,9 +853,7 @@ fun RosterScreen(
             }
         }
         item {
-            com.example.nflsimtext.ui.components.FilterChipRow(
-                ROSTER_FILTERS.map { it.first }, filter, { filter = it },
-            )
+            com.example.nflsimtext.ui.components.PositionFilterRow(roster + squad, filter, { filter = it })
         }
         // What the columns are, before the first time anyone has to guess.
         item {
@@ -936,8 +923,9 @@ fun RosterScreen(
                     style = NdTheme.type.data, color = c.chalk,
                     modifier = Modifier.padding(bottom = NdTheme.spacing.xs),
                 )
-                if (squad.isEmpty()) {
-                    Text("Nobody on the squad.", style = NdTheme.type.body, color = c.chalkDim)
+                if (squadShown.isEmpty()) {
+                    Text(if (squad.isEmpty()) "Nobody on the squad." else "Nobody on the squad at $filter.",
+                        style = NdTheme.type.body, color = c.chalkDim)
                 } else {
                     DataTable(
                         columns = listOf(
@@ -945,7 +933,7 @@ fun RosterScreen(
                             ColumnSpec("Age", 0.6f, numeric = true), ColumnSpec("Ovr", 1.1f, numeric = true, tier = true),
                             ColumnSpec("Fit", 0.6f, numeric = true),
                         ),
-                        rows = squad.sortedWith(compareBy({ ROSTER_ORDER.indexOf(it.position) }, { it.lastName })).map { p ->
+                        rows = squadShown.sortedWith(compareBy({ ROSTER_ORDER.indexOf(it.position) }, { it.lastName })).map { p ->
                             val scheme = if (p.position.isOffense) offense else defense
                             RowData(
                                 listOf(p.position.label, squadName(p), "${p.age(dynasty.year)}",

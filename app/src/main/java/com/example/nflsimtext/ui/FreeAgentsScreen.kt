@@ -79,7 +79,8 @@ fun FreeAgentsScreen(
         PlayerCardScreen(dynasty, id, store, scope, backLabel = "Back to free agents", readAs = lensOf(dynasty, man)) { card = null }
         return
     }
-    fun wanted(p: Player) = position == ALL || p.position.group.name == position
+    // One position filter for the screen: the street, other squads, and the club's own squad, reserve and roster.
+    fun wanted(p: Player) = com.example.nflsimtext.ui.components.PositionFilter.shows(position, p)
 
     val available = Transactions.freeAgents(league)
         .filter(::wanted)
@@ -143,7 +144,7 @@ fun FreeAgentsScreen(
                     Modifier.padding(top = NdTheme.spacing.s),
                 )
                 FilterChipRow(
-                    options = GROUPS,
+                    options = com.example.nflsimtext.ui.components.PositionFilter.CHOICES,
                     selected = position,
                     onSelect = { position = it },
                     Modifier.padding(top = NdTheme.spacing.s),
@@ -177,7 +178,7 @@ fun FreeAgentsScreen(
         item {
             SituationBlock("Your practice squad", meta = "${squad.size} of ${PracticeSquads.SIZE}") {
                 PlayerTable(
-                    squad.sortedByDescending { read(it).point }, dynasty, ::read, ::fit,
+                    squad.filter(::wanted).sortedByDescending { read(it).point }, dynasty, ::read, ::fit,
                     onClick = { chosen = Choice(Kind.SQUAD, it) },
                     nameOf = ::squadName,
                 )
@@ -191,7 +192,7 @@ fun FreeAgentsScreen(
                 val ir = com.nflsim.engine.season.InjuredReserve
                 SituationBlock("Reserve lists", meta = "${reserve.size} off the 53 - " +
                     "${ir.designationsLeft(league, team.id)} of ${ir.DESIGNATIONS} designations left") {
-                    reserve.forEach { man ->
+                    reserve.filter(::wanted).forEach { man ->
                         Text(
                             "${man.position.label} ${man.name}, ${ir.listName(man)} - ${ir.standing(man).lowercase()}" +
                                 if (man.id.v in dynasty.staffInjuryCalls) " (the staff's call)" else "",
@@ -221,7 +222,7 @@ fun FreeAgentsScreen(
         item {
             SituationBlock("Your roster", meta = "Tap to release") {
                 PlayerTable(
-                    roster.sortedBy { read(it).point }, dynasty, ::read, ::fit,
+                    roster.filter(::wanted).sortedBy { read(it).point }, dynasty, ::read, ::fit,
                     cap = true,
                     onClick = { chosen = Choice(Kind.ROSTER, it) },
                 )
@@ -373,6 +374,3 @@ private fun money(thousands: Int): String =
 private const val ALL = "All"
 private const val SHOWN = 25
 
-private val GROUPS = listOf(ALL) + com.nflsim.engine.model.Position.entries
-    .map { it.group.name }
-    .distinct()
