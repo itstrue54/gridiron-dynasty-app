@@ -7,7 +7,11 @@ import kotlinx.serialization.Serializable
 enum class DemandState { NONE, PENDING, REFUSED, SETTLED }
 
 @Serializable
-enum class PlayerStatus { ACTIVE, IR, PUP, SUSPENDED, PRACTICE_SQUAD, FREE_AGENT, RETIRED }
+/**
+ * Where a man stands. IR, PUP and NFI are the reserve lists (season.InjuredReserve): on his club and
+ * paid, but not one of its 53. PUP is a football injury carried from camp, NFI one from away from it.
+ */
+enum class PlayerStatus { ACTIVE, IR, PUP, SUSPENDED, PRACTICE_SQUAD, FREE_AGENT, RETIRED, NFI }
 
 @Serializable
 data class Player(
@@ -41,6 +45,14 @@ data class Player(
     val fatigue: Int = 0,
     /** Games he will still miss through injury; 0 is available. */
     val injuryWeeks: Int = 0,
+    /** His club's games since he went on a reserve list: the NFL's minimums count games, not weeks. */
+    val reserveGames: Int = 0,
+    /** Times this season he has been designated to return from injured reserve (twice at most). */
+    val returnDesignations: Int = 0,
+    /** Weeks left in his practice window, once designated to return; null when he is not. */
+    val returnWindow: Int? = null,
+    /** His season is over: no way back off reserve until the spring. */
+    val seasonEnding: Boolean = false,
     /** This season's wear and tear, 0..100: snaps build it, the week between games eases it. */
     val wear: Int = 0,
     /** 0..100. */

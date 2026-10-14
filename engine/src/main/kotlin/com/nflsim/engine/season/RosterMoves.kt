@@ -25,8 +25,14 @@ import com.nflsim.engine.tuning.TuningTable
  * fill the open place at the position that most needs a body, from their
  * own practice squad first and the street second; top the squad back up;
  * and when a man comes off reserve, cut whoever was keeping his place warm.
- * The user's club is left to make those calls itself, except that a healed
- * man walks back into an empty place.
+ * The user's club is left to make those calls itself, except that a man
+ * the rules let back walks into an empty place, and the men he has left to
+ * his staff are decided as every club decides its own.
+ *
+ * Coming off reserve follows the NFL's rules (InjuredReserve): a man on
+ * injured reserve needs one of his club's eight designations and is back
+ * inside its window or not this season; one on PUP or NFI comes back once
+ * he has missed his four games and is healthy, before the deadline.
  */
 object RosterMoves {
 
@@ -39,29 +45,78 @@ object RosterMoves {
     /** Contracts a club will tear up in a week to be able to field a team. */
     private const val MAX_SALARY_CLEARED = 2
 
-    fun onReserve(p: Player): Boolean = p.status == PlayerStatus.IR
+    fun onReserve(p: Player): Boolean = InjuredReserve.onReserve(p)
 
     /** Everyone who counts against the 53. */
     fun active(league: League, team: TeamId): List<Player> =
         league.roster(team).filterNot(::onReserve)
 
-    /** A man on reserve who is healthy again and waiting for a place. */
-    fun readyToReturn(p: Player): Boolean = onReserve(p) && p.injuryWeeks == 0
+    /** A man on reserve who is healthy again, free by the rules to come back, and waiting for a place. */
+    fun readyToReturn(p: Player): Boolean = InjuredReserve.readyToReturn(p)
 
     fun afterWeek(
         league: League,
         tuning: TuningTable,
         userTeam: TeamId? = null,
         weeksLeft: Int = Schedule.WEEKS,
+        /** The user's men he has left to his staff to decide (Dynasty.staffInjuryCalls). */
+        staffCalls: Set<Int> = emptySet(),
     ): League {
         // The wire dates a move by the game it comes before.
         val wire = Schedule.WEEKS - weeksLeft + 1
         var l = placeOnReserve(league, wire)
         l.teams.forEach { team ->
             l = if (team.id != userTeam) manage(l, team.id, tuning, weeksLeft, wire)
-                else returnWhereRoom(l, team.id, wire)
+                else returnWhereRoom(designations(l, team.id, weeksLeft, wire, only = staffCalls), team.id, wire)
         }
-        return l
+        return closeWindows(l, wire)
+    }
+
+    /**
+     * The club's designations this week, by its staff's call (InjuredReserve.staffCall):
+     * every man on its injured reserve, or for the user's club only the men in [only].
+     */
+    private fun designations(start: League, team: TeamId, weeksLeft: Int, wire: Int, only: Set<Int>? = null): League {
+        var league = start
+        league.roster(team).filter { it.status == PlayerStatus.IR && (only == null || it.id.v in only) }
+            .sortedByDescending { it.injuryWeeks == 0 }
+            .forEach { man ->
+                val now = league.player(man.id)
+                if (InjuredReserve.staffCall(league, team, now, weeksLeft) != InjuredReserve.Call.DESIGNATE) return@forEach
+                val outcome = InjuredReserve.designate(league, team, man.id, week = wire)
+                if (outcome is Transactions.Outcome.Done) league = outcome.league
+            }
+        return league
+    }
+
+    /**
+     * The week's end on the reserve lists, at every club: a designated man's
+     * window closes a week, and one still on reserve when it shuts is out for
+     * the season, as is a man on PUP or NFI past the deadline.
+     */
+    private fun closeWindows(league: League, wire: Int): League {
+        val clubOf = league.teams.flatMap { t -> t.roster.map { it to t.id } }.toMap()
+        val moves = mutableListOf<Transaction>()
+        val players = league.players.map { p ->
+            val club = clubOf[p.id] ?: return@map p
+            when {
+                p.seasonEnding || !onReserve(p) -> p
+                // The window runs the week he is designated and three more: 21 days from the designation.
+                InjuredReserve.designated(p) -> {
+                    val left = p.returnWindow!!
+                    if (left > 0) p.copy(returnWindow = left - 1)
+                    else p.copy(returnWindow = null, seasonEnding = true).also {
+                        moves += Transaction.of(league.year, wire, TransactionKind.SEASON_ENDED, club, p)
+                    }
+                }
+                p.status != PlayerStatus.IR && p.reserveGames >= InjuredReserve.LIST_DEADLINE_GAMES ->
+                    p.copy(seasonEnding = true).also {
+                        moves += Transaction.of(league.year, wire, TransactionKind.SEASON_ENDED, club, p)
+                    }
+                else -> p
+            }
+        }
+        return league.copy(players = players).logged(*moves.toTypedArray())
     }
 
     /**
@@ -86,7 +141,7 @@ object RosterMoves {
             val club = clubOf[it.id]
             if (club != null && it.status == PlayerStatus.ACTIVE && it.injuryWeeks >= IR_WEEKS) {
                 moves += Transaction.of(league.year, wire, TransactionKind.INJURED_RESERVE, club, it)
-                it.copy(status = PlayerStatus.IR)
+                InjuredReserve.onList(it, PlayerStatus.IR)
             } else it
         }
         return league.copy(players = players).logged(*moves.toTypedArray())
@@ -104,7 +159,8 @@ object RosterMoves {
             return outcome is Transactions.Outcome.Done
         }
 
-        // Back off reserve: he takes his place again and the stopgap goes.
+        // Its designations for the week, then back off reserve: he takes his place again and the stopgap goes.
+        league = designations(league, team, weeksLeft, wire)
         league.roster(team).filter(::readyToReturn).forEach { back ->
             val active = active(league, team)
             if (active.size >= Transactions.ROSTER_LIMIT) {

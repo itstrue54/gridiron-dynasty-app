@@ -972,6 +972,16 @@ data class TuningTable(
          */
         val poachClearUpgrade: Float = 8f,
         /**
+         * Injured reserve (season.InjuredReserve). A club spends one of its eight
+         * return designations on a healed man who would play: one at least this
+         * far below the man he would replace at his position, by roster value,
+         * still counts. It holds this many back for the stretch, spending them
+         * freely only in the last [irSpendFreelyWeeks] weeks.
+         */
+        val irDesignateMargin: Float = 4f,
+        val irDesignationsHeldBack: Int = 2,
+        val irSpendFreelyWeeks: Int = 6,
+        /**
          * Contract disputes (SPEC 10.1). A man with accrued seasons behind
          * him, good enough to have leverage, whose market has moved this far
          * past his deal, asks his club to fix it - and keeps asking.

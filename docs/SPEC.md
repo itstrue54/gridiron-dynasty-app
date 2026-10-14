@@ -821,9 +821,21 @@ interface Rng {
 
 ### 6.1 In-season roster
 
-- **Injured reserve.** A man out 4 weeks or more goes on IR at every club:
-  still paid, off the 53, and not dressed unless the club has nobody else at
-  his position. Healed, he comes back when there is a place for him.
+- **Injured reserve** (`season.InjuredReserve`, the CBA as amended in 2022).
+  A man out 4 weeks or more goes on IR at every club: still paid, off the
+  53, and not dressed unless the club has nobody else at his position. He
+  misses at least 4 of his club's games - games, so a bye is not one - and
+  comes back only when his club designates him to return: 8 designations a
+  club a season, at most 2 for one man, each counting. A designated man has
+  the week he is designated and three more (the CBA's 21 days) to be
+  activated, or he is out for the season; a club may also rule him out
+  itself. The league's clubs designate a healed man worth his place -
+  within `ai.irDesignateMargin` of the man he would put out, by roster value
+  - keeping `ai.irDesignationsHeldBack` back until their last
+  `ai.irSpendFreelyWeeks` weeks. The user designates his own, or leaves a man
+  to his staff (`Dynasty.staffInjuryCalls`); a designated man of his walks
+  back into an empty place once healthy. The spring clears every list,
+  window and designation.
 - **Practice squads.** Sixteen per club, no more than six men past two
   accrued seasons, no more than three at a position. A squad player has no
   team on his record: he is a free agent his club trains, so any club may

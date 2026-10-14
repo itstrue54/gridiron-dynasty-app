@@ -2615,3 +2615,11 @@ A punt names the man who fielded it, returned or fair caught. The words come fro
 **Decision.** Years reset when a man joins a club from outside, to its squad or its 53. They're kept when he moves between his own club's 53 and squad: sent down (`releaseToPracticeSquad`) or promoted (`sign` of the club's own squad man).
 
 **Consequences.** League clubs promote their own squad men too, and a call-up's familiarity now starts at 0 on joining a squad, so leagues move a little. Four leagues over eight seasons against main: spread of wins after the first season 2.800 against 2.869, talent 72.51 against 72.53, points a game 22.65 against 22.51. No calibration band moves. No save change.
+
+## ADR-0xx — Injured reserve counts games, and a club has eight ways back
+
+**Context.** Every man on injured reserve came back the week he healed, as many as a club liked. The NFL counts a reserve stay in games, not weeks, and since 2022 lets a club bring back eight men a season, each designated to return and given 21 days to be activated.
+
+**Decision.** A man on reserve counts his club's games (`Player.reserveGames`, moved only when his club plays), so a bye does not shorten his stay; healing still runs by the week. A designation opens a window of the designation week and three more, then ends his season if he is still on reserve: a man designated three weeks from healthy gets his chance. League clubs designate a healed man within four points of the man he would replace, holding two designations back until the last six weeks (tuning `ai.irDesignate*`). The user's club needs his designation; a man he leaves to his staff is decided like any club's.
+
+**Consequences.** Three leagues through a season against #30: men back off reserve 3.0, 3.0 and 2.9 a club (2.8-3.3 before), at most 7, so the eight rarely binds; on reserve at week 12, 101, 97 and 96 (99, 93, 89 before). Per-game bands are untouched (GameCalibration plays fresh leagues). Save step 64, version 65: a man already on reserve counts his four games missed, so none is stranded.

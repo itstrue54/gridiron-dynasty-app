@@ -322,9 +322,12 @@ object OffseasonEngine {
         // Last year's practice squads go back on the street with everyone
         // else; clubs choose again after the cut to 53.
         var state = OffseasonState(
-            // Reserve ends with the season: everyone heals over the spring.
+            // Reserve ends with the season: everyone heals over the spring, and
+            // every list, window and designation starts again.
             players = com.nflsim.engine.season.PracticeSquads.dissolve(league.players).map { p ->
-                if (p.status == PlayerStatus.IR) p.copy(status = PlayerStatus.ACTIVE) else p
+                val fresh = if (com.nflsim.engine.season.InjuredReserve.onReserve(p)) p.copy(status = PlayerStatus.ACTIVE) else p
+                if (fresh.reserveGames == 0 && fresh.returnDesignations == 0 && fresh.returnWindow == null && !fresh.seasonEnding) fresh
+                else fresh.copy(reserveGames = 0, returnDesignations = 0, returnWindow = null, seasonEnding = false)
             }.map { p ->
                 val line = season.playerStats[p.id.v]
                 if (line == null) p
@@ -577,6 +580,7 @@ object OffseasonEngine {
             t.copy(
                 roster = (byTeam[t.id] ?: emptyList()).map { it.id },
                 practiceSquad = state.practiceSquads[t.id].orEmpty(),
+                returnDesignations = 0,
                 depthPins = t.depthPins.keepOnly((byTeam[t.id] ?: emptyList()).map { it.id.v }.toSet()),
                 finances = t.finances.copy(
                     salaryCap = CapManagement.capFor(newYear),

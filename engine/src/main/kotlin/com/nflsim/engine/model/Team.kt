@@ -53,6 +53,8 @@ data class Team(
      * a little about everyone.
      */
     val scoutingFocus: Set<Position> = emptySet(),
+    /** Return designations off injured reserve used this season, of the CBA's eight (season.InjuredReserve). */
+    val returnDesignations: Int = 0,
 ) {
     val name: String get() = "$city $nickname"
 

@@ -119,13 +119,14 @@ object Transactions {
         )
     }
 
-    /** Off injured reserve and back on the 53, once he is healthy and there is room. */
+    /** Off his reserve list and back on the 53, once the rules let him (InjuredReserve), he is healthy and there is room. */
     fun activate(league: League, team: TeamId, playerId: PlayerId, week: Int = 0): Outcome {
         val player = league.playersById[playerId]
             ?: return Outcome.Refused("There is no such player.")
         if (player.teamId != team || !RosterMoves.onReserve(player)) {
             return Outcome.Refused("${player.name} is not on this club's injured reserve.")
         }
+        InjuredReserve.activateRefusal(player)?.let { return Outcome.Refused(it) }
         if (player.injuryWeeks > 0) {
             return Outcome.Refused(
                 "${player.name} is still hurt: ${player.injuryWeeks} more " +
@@ -139,9 +140,9 @@ object Transactions {
             Transaction.of(league.year, week, TransactionKind.ACTIVATED, team, player),
 
             league.copy(players = league.players.map {
-                if (it.id == playerId) it.copy(status = PlayerStatus.ACTIVE) else it
+                if (it.id == playerId) InjuredReserve.offList(it) else it
             }),
-            "${player.position.label} ${player.name} comes off injured reserve.",
+            "${player.position.label} ${player.name} comes off ${InjuredReserve.listName(player)}.",
         )
     }
 

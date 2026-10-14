@@ -57,6 +57,12 @@ data class Dynasty(
      */
     val frontOfficeRoster: Boolean = false,
     /**
+     * The user's injured men he has left to his staff (season.InjuredReserve):
+     * designated, activated or kept on reserve as the league's clubs decide
+     * theirs, from what their ratings make them worth. The rest are his to call.
+     */
+    val staffInjuryCalls: Set<Int> = emptySet(),
+    /**
      * The user's men he has said are available (SPEC 8.4): clubs that could
      * use one call about him before the deadline. Ids; a man who has left
      * the club is no longer on it, whatever the set says ([TradeOffers.block]).
@@ -266,6 +272,7 @@ object DynastyEngine {
             dynasty.league, played, tuning,
             if (dynasty.frontOfficeRoster) null else dynasty.userTeamId,
             weeksLeft = Schedule.WEEKS - week,
+            staffCalls = dynasty.staffInjuryCalls,
         ).let { l ->
             l.copy(history = l.history.archived(*played.map { g ->
                 // Filed against the league as it was when they played.
