@@ -6,6 +6,7 @@ import com.nflsim.engine.model.Division
 import com.nflsim.engine.model.PlayerStatus
 import com.nflsim.engine.ratings.overall
 import com.nflsim.engine.season.DynastyEngine
+import com.nflsim.engine.season.PracticeSquads
 import com.nflsim.engine.season.Transactions
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -97,6 +98,49 @@ class LeagueImportTest {
         var d = DynastyEngine.start(league, 2026, 7L, bal.id)
         repeat(2) { d = DynastyEngine.advance(d) }
         assertEquals(3, d.week)
+    }
+
+    @Test
+    fun `his squad keeps the CBA's six veteran places, and the veterans past them go to the street`() {
+        // 53 for the roster, then 16 extras: ten veterans and six in their first or second year.
+        val donor = LeagueGenerator.generate(2026, 43L)
+        val team = donor.teams.first()
+        val men = (team.roster + team.practiceSquad).map { donor.playersById.getValue(it) }.take(69)
+        val ranked = men.sortedByDescending { overall(it) }
+        val players = ranked.mapIndexed { i, p ->
+            val exp = if (i < 53 || i % 8 < 5) 6 else 1
+            """{"name":"Real PIT$i","position":"${p.position.label}","overall":${overall(p)},"experience":$exp}"""
+        }.joinToString(",")
+        val r = LeagueImport.build("""{"teams":[{"abbrev":"PIT","conference":"AFC","division":"North","players":[$players]}]}""", 2026, 7L)
+        val league = assertNotNull(r.league, "${r.errors}")
+        val byId = league.playersById
+        val pit = league.teams.single { it.abbrev == "PIT" }
+        val squad = pit.practiceSquad.map { byId.getValue(it) }
+        assertTrue(squad.count(PracticeSquads::isVeteran) <= PracticeSquads.VETERANS, squad.map { it.accruedSeasons }.toString())
+        assertTrue(squad.groupBy { it.position }.values.all { it.size <= PracticeSquads.PER_POSITION })
+        // Nobody is lost: a man with no squad place is a free agent.
+        val placed = (pit.roster + pit.practiceSquad).map { byId.getValue(it).name }.toSet()
+        val street = league.players.filter { it.name.startsWith("Real PIT") && it.name !in placed }
+        assertTrue(street.isNotEmpty() && street.all { it.teamId == null && it.status != PlayerStatus.PRACTICE_SQUAD })
+        assertTrue(r.notes.any { "had no practice squad place" in it }, "${r.notes}")
+    }
+
+    @Test
+    fun `experience in the file is his accrued seasons, and his age when the file has none`() {
+        val r = LeagueImport.build(
+            """{"teams":[{"abbrev":"KC","conference":"AFC","division":"West","players":[
+                {"name":"Second Year","position":"WR","overall":60,"experience":1},
+                {"name":"Old Hand","position":"WR","overall":60,"age":33,"experience":11}]}]}""",
+            2026, 7L,
+        )
+        val league = assertNotNull(r.league, "${r.errors}")
+        val second = league.players.single { it.name == "Second Year" }
+        assertEquals(1, second.accruedSeasons)
+        assertEquals(23, second.age(2026), "his age from his seasons, not a guess")
+        assertTrue(!PracticeSquads.isVeteran(second))
+        val old = league.players.single { it.name == "Old Hand" }
+        assertEquals(11, old.accruedSeasons)
+        assertEquals(33, old.age(2026))
     }
 
     @Test
