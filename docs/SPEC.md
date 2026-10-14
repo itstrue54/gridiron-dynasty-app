@@ -1387,9 +1387,11 @@ those, and only otherwise a guess of 24-31 - which, as accrued seasons,
 would make nearly every unaged squad man one of its six veterans.
 
 **Injuries** come from a `status` column and an `injuryWeeks` column. A
-reserve status - IR, PUP, NFI, or nfl.com's roster codes RES, RSR and RSN -
-puts him on injured reserve (§6.1): on his club, paid, off the 53, out for
-`injuryWeeks` games and never fewer than the four-game minimum. A game
+reserve status puts him on that reserve list (§6.1): on his club, paid, off
+the 53, out for `injuryWeeks` games and never fewer than the four-game
+minimum. IR (nfl.com's RES) is injured reserve; RSR is injured reserve
+already designated to return, his window open and one of his club's eight
+spent; PUP is the PUP list; NFI (RSN) the non-football injury list. A game
 status from the week's injury report costs him games without reserve: Out
 and Doubtful one, Questionable none, unless the file gives `injuryWeeks`.
 An unknown status is a warning and he is healthy.

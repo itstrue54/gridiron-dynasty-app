@@ -166,7 +166,7 @@ class LeagueImportTest {
         assertTrue(ari.practiceSquad.none { league.playersById.getValue(it).name.startsWith("Hurt") })
         // His 53 healthy men are his whole roster: the three on reserve did not make him short.
         assertTrue(men.all { it.name.startsWith("Real") || it.name.startsWith("Hurt") }, "nobody invented")
-        assertTrue(r.notes.any { "3 on injured reserve" in it }, "${r.notes}")
+        assertTrue(r.notes.any { "3 on reserve lists" in it }, "${r.notes}")
     }
 
     @Test
@@ -182,6 +182,28 @@ class LeagueImportTest {
         val back = d.league.players.single { it.name == "Hurt SEA0" }
         assertEquals(0, back.injuryWeeks, "healed")
         assertTrue(back.id in d.league.team(sea.id).roster, "still his club's")
+    }
+
+    @Test
+    fun `PUP, NFI and designated to return each land on their own list`() {
+        val hurt = listOf(
+            """{"name":"On Pup","position":"LB","overall":80,"status":"PUP"}""",
+            """{"name":"On Nfi","position":"TE","overall":70,"status":"RSN"}""",
+            """{"name":"Coming Back","position":"WR","overall":75,"status":"RSR"}""",
+        ).joinToString(",")
+        val club = fullClub("GB", 46L, emptySet()).replace("\"players\":[", "\"players\":[$hurt,")
+        val r = LeagueImport.build("""{"teams":[$club]}""", 2026, 7L)
+        val league = assertNotNull(r.league, "${r.errors}")
+        fun man(n: String) = league.players.single { it.name == n }
+        assertEquals(PlayerStatus.PUP, man("On Pup").status)
+        assertEquals(PlayerStatus.NFI, man("On Nfi").status)
+        val back = man("Coming Back")
+        assertEquals(PlayerStatus.IR, back.status)
+        assertTrue(com.nflsim.engine.season.InjuredReserve.designated(back), "his window is open")
+        val gb = league.teams.single { it.abbrev == "GB" }
+        assertEquals(1, gb.returnDesignations, "and it is one of the club's eight")
+        assertTrue(listOf("On Pup", "On Nfi", "Coming Back").all { man(it).id in gb.roster })
+        assertEquals(Transactions.ROSTER_LIMIT, RosterMoves.active(league, gb.id).size)
     }
 
     @Test

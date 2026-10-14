@@ -79,18 +79,30 @@ object RosterFormat {
      * A status, as rosters and injury reports write it: the reserve lists (nfl.com's RES, RSR, RSN and
      * PUP among them) put him on injured reserve; a game status says what the injury costs him this week.
      */
-    enum class Injury(val reserve: Boolean, val weeks: Int) {
-        RESERVE(true, com.nflsim.engine.season.RosterMoves.IR_WEEKS),
-        OUT(false, 1),
-        DOUBTFUL(false, 1),
-        QUESTIONABLE(false, 0),
-        HEALTHY(false, 0),
+    enum class Injury(
+        /** The reserve list he goes on, or null for a man on the 53. */
+        val list: com.nflsim.engine.model.PlayerStatus?,
+        val weeks: Int,
+        /** Already designated to return off injured reserve, his window open (nfl.com's RSR). */
+        val designated: Boolean = false,
+    ) {
+        RESERVE(com.nflsim.engine.model.PlayerStatus.IR, com.nflsim.engine.season.RosterMoves.IR_WEEKS),
+        DESIGNATED(com.nflsim.engine.model.PlayerStatus.IR, com.nflsim.engine.season.RosterMoves.IR_WEEKS, designated = true),
+        PUP(com.nflsim.engine.model.PlayerStatus.PUP, com.nflsim.engine.season.RosterMoves.IR_WEEKS),
+        NFI(com.nflsim.engine.model.PlayerStatus.NFI, com.nflsim.engine.season.RosterMoves.IR_WEEKS),
+        OUT(null, 1),
+        DOUBTFUL(null, 1),
+        QUESTIONABLE(null, 0),
+        HEALTHY(null, 0),
+        ;
+        val reserve: Boolean get() = list != null
     }
 
     val STATUS_ALIASES: Map<String, Injury> = buildMap {
-        listOf("ir", "injuredreserve", "reserve", "reserveinjured", "res", "rsr", "designatedtoreturn",
-            "ir-r", "irr", "pup", "physicallyunabletoperform", "reservepup", "nfi", "rsn",
-            "nonfootballinjury", "reservenfi").forEach { put(normalise(it), Injury.RESERVE) }
+        listOf("ir", "injuredreserve", "reserve", "reserveinjured", "res").forEach { put(normalise(it), Injury.RESERVE) }
+        listOf("rsr", "designatedtoreturn", "ir-r", "irr", "irdtr").forEach { put(normalise(it), Injury.DESIGNATED) }
+        listOf("pup", "physicallyunabletoperform", "reservepup").forEach { put(normalise(it), Injury.PUP) }
+        listOf("nfi", "rsn", "nonfootballinjury", "reservenfi", "nonfootballillness").forEach { put(normalise(it), Injury.NFI) }
         put("out", Injury.OUT); put("doubtful", Injury.DOUBTFUL); put("questionable", Injury.QUESTIONABLE)
         listOf("active", "act", "healthy", "practicesquad", "ps", "dev").forEach { put(it, Injury.HEALTHY) }
     }

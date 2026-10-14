@@ -104,7 +104,7 @@ object LeagueImport {
             val all = imported[team.id].orEmpty()
             if (all.isEmpty()) { notes += "${team.abbrev}: no players in the file, kept the generated roster"; return@map team }
             // Injured reserve: his, paid, and off the 53 until healed (RosterMoves) - never a place on it or the squad.
-            val (hurt, mine) = all.partition { it.status == PlayerStatus.IR }
+            val (hurt, mine) = all.partition(com.nflsim.engine.season.InjuredReserve::onReserve)
             val reserve = hurt.map { it.copy(teamId = team.id, contract = Contract.of(2, Contract.MIN_BASE_SALARY * 2, year)) }
             val generated = team.roster.mapNotNull { byId[it] }
             val onRoster = mutableListOf<Player>()
@@ -160,8 +160,10 @@ object LeagueImport {
             (keep + squad + reserve).forEach { byId[it.id] = it }
             notes += "${team.abbrev}: ${all.size} players from the file" +
                 (if (over.isNotEmpty()) ", ${squad.size} to the practice squad" else "") +
-                if (reserve.isNotEmpty()) ", ${reserve.size} on injured reserve" else ""
-            team.copy(roster = (keep + reserve).map { it.id }, practiceSquad = squadIds)
+                if (reserve.isNotEmpty()) ", ${reserve.size} on reserve lists" else ""
+            // A man the file has designated to return has spent one of his club's eight.
+            team.copy(roster = (keep + reserve).map { it.id }, practiceSquad = squadIds,
+                returnDesignations = reserve.count { it.returnDesignations > 0 })
         }
         // Players named to no club in the file are free agents.
         result.players.filter { it.teamId == null }.forEach { free += it.copy(status = PlayerStatus.ACTIVE, contract = null) }

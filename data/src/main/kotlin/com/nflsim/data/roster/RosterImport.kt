@@ -202,7 +202,9 @@ object RosterImporter {
                 traits = resolveTraits(get, template.traits),
                 teamId = get(RosterFormat.Columns.TEAM)?.let { teamIdFor(it.trim().uppercase()) },
                 accruedSeasons = accrued ?: maxOf(0, (year - birthYear) - 22),
-                status = if (onReserve) PlayerStatus.IR else template.status,
+                status = injury?.list ?: template.status,
+                returnWindow = if (injury?.designated == true) com.nflsim.engine.season.InjuredReserve.WINDOW_WEEKS else null,
+                returnDesignations = if (injury?.designated == true) 1 else 0,
                 injuryWeeks = injuryWeeks,
             )
         }
