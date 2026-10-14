@@ -657,8 +657,8 @@ private fun seasonsFor(player: Player, dynasty: Dynasty): List<com.nflsim.engine
 }
 
 /** The year as a table prints it: a star on the season still being played. */
-private fun yearText(s: com.nflsim.engine.model.CareerSeason, player: Player, dynasty: Dynasty): String =
-    if (s.year == dynasty.year && player.careerStats.seasons.none { it.year == s.year }) "${s.year}*" else yearText(s, player, dynasty)
+internal fun yearText(s: com.nflsim.engine.model.CareerSeason, player: Player, dynasty: Dynasty): String =
+    if (s.year == dynasty.year && player.careerStats.seasons.none { it.year == s.year }) "${s.year}*" else "${s.year}"
 
 /** A career table, shaped to the position: a guard has no stat line. */
 private class CareerSheet(val columns: List<ColumnSpec>, val rows: List<RowData>)
