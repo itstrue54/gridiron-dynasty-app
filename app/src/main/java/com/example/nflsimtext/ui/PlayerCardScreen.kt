@@ -389,6 +389,9 @@ fun PlayerCardScreen(
         if (rosterMoves && store != null && scope != null) {
             val onSquad = player.id in team.practiceSquad
             val on53 = player.teamId == dynasty.userTeamId
+            val injury = if (on53) com.nflsim.engine.season.InjuredReserve.options(
+                dynasty.league, dynasty.userTeamId, player, dynasty.weeksLeft) else emptyList()
+            if (injury.isNotEmpty()) item { InjuryMoves(dynasty, player, injury, store, scope) }
             if (onSquad || on53) item {
                 RosterMoves(dynasty, player, onSquad, store, scope, onGone = onBack)
             }
@@ -398,6 +401,71 @@ fun PlayerCardScreen(
             SecondaryButton("Edit player", { onEdit(player.id.v) })
         }
         item { SecondaryButton(backLabel, onBack) }
+    }
+}
+
+/**
+ * What the club can do with a hurt man, or one on a reserve list
+ * (season.InjuredReserve): each move the rules know, open or with why not,
+ * the staff's pick marked - and leaving him to the staff, who decide him as
+ * the league's clubs decide theirs, by what his ratings make him worth.
+ */
+@Composable
+private fun InjuryMoves(
+    dynasty: Dynasty,
+    player: Player,
+    options: List<com.nflsim.engine.season.InjuredReserve.Option>,
+    store: DynastyStore,
+    scope: kotlinx.coroutines.CoroutineScope,
+) {
+    val c = NdTheme.colors
+    val ir = com.nflsim.engine.season.InjuredReserve
+    val staffs = player.id.v in dynasty.staffInjuryCalls || dynasty.frontOfficeRoster
+    val left = ir.designationsLeft(dynasty.league, dynasty.userTeamId)
+    SituationBlock("Injury", meta = if (ir.onReserve(player)) ir.listName(player).replaceFirstChar { it.uppercase() } else "On the 53") {
+        Text(ir.standing(player) + ".", style = NdTheme.type.body, color = c.chalk)
+        Text("Return designations: $left of ${ir.DESIGNATIONS} left this season.",
+            style = NdTheme.type.caption, color = c.chalkDim, modifier = Modifier.padding(top = NdTheme.spacing.xs))
+        if (staffs) {
+            Text(if (dynasty.frontOfficeRoster) "Your front office has your roster: the staff decide him."
+                else "The staff decide him: designated, activated or kept on reserve by what he is worth.",
+                style = NdTheme.type.caption, color = c.chalkDim, modifier = Modifier.padding(top = NdTheme.spacing.s))
+        }
+        options.forEach { o ->
+            val pick = if (o.suggested) " (staff's pick)" else ""
+            when (o.move) {
+                com.nflsim.engine.season.InjuredReserve.Move.STAFF -> if (!dynasty.frontOfficeRoster) SecondaryButton(
+                    if (staffs) "Take the call back" else "Let the staff decide",
+                    { scope.launch { store.setStaffInjuryCall(player.id.v, !staffs) } },
+                    Modifier.padding(top = NdTheme.spacing.s), enabled = !store.busy)
+                else -> {
+                    val label = when (o.move) {
+                        com.nflsim.engine.season.InjuredReserve.Move.PLACE_ON_IR -> "Place on injured reserve"
+                        com.nflsim.engine.season.InjuredReserve.Move.DESIGNATE -> "Designate to return"
+                        com.nflsim.engine.season.InjuredReserve.Move.ACTIVATE -> "Activate to the 53"
+                        else -> "Rule him out for the season"
+                    } + pick
+                    val action: suspend () -> Unit = when (o.move) {
+                        com.nflsim.engine.season.InjuredReserve.Move.PLACE_ON_IR -> { { store.placeOnReserve(player.id.v) } }
+                        com.nflsim.engine.season.InjuredReserve.Move.DESIGNATE -> { { store.designateToReturn(player.id.v) } }
+                        com.nflsim.engine.season.InjuredReserve.Move.ACTIVATE -> { { store.activateFromReserve(player.id.v) } }
+                        else -> { { store.endSeason(player.id.v) } }
+                    }
+                    if (o.suggested) PrimaryButton(label, { scope.launch { action() } },
+                        Modifier.padding(top = NdTheme.spacing.s), enabled = o.refusal == null && !store.busy && !staffs)
+                    else SecondaryButton(label, { scope.launch { action() } },
+                        Modifier.padding(top = NdTheme.spacing.s), enabled = o.refusal == null && !store.busy && !staffs)
+                    o.refusal?.let {
+                        Text(it, style = NdTheme.type.caption, color = c.chalkDim)
+                    }
+                }
+            }
+        }
+        Text(when {
+            !ir.onReserve(player) -> "Kept on the 53 he sits until healthy. Injured reserve frees his place; he misses at least ${ir.MIN_GAMES} games and needs one of the ${ir.DESIGNATIONS} designations to come back."
+            player.status == com.nflsim.engine.model.PlayerStatus.IR -> "A designated man has ${ir.WINDOW_WEEKS} weeks after the designation week to be activated, or his season is over."
+            else -> "Off the PUP and NFI lists he needs no designation, but he must be activated before game ${ir.LIST_DEADLINE_GAMES}."
+        }, style = NdTheme.type.caption, color = c.chalkDim, modifier = Modifier.padding(top = NdTheme.spacing.s))
     }
 }
 
@@ -423,9 +491,10 @@ private fun RosterMoves(
     val league = dynasty.league
     val team = dynasty.team
     var asking by remember(player.id) { mutableStateOf<Pending?>(null) }
+    val reserve = com.nflsim.engine.season.InjuredReserve.onReserve(player)
     SituationBlock("Roster moves", meta = if (onSquad) {
         if (com.nflsim.engine.season.PracticeSquads.isVeteran(player)) "Practice squad, veteran place" else "Practice squad"
-    } else "On the 53") {
+    } else if (reserve) "On ${com.nflsim.engine.season.InjuredReserve.listName(player)}" else "On the 53") {
         if (onSquad) {
             val price = com.nflsim.engine.season.Transactions.price(dynasty.weeksLeft)
             val full = team.roster.size >= com.nflsim.engine.season.Transactions.ROSTER_LIMIT
@@ -442,25 +511,29 @@ private fun RosterMoves(
                     "Release him", { store.releaseFromPracticeSquad(player.id.v) }, leaves = true)
             }, Modifier.padding(top = NdTheme.spacing.s), enabled = !store.busy)
         } else {
-            val dead = player.contract?.deadCap(dynasty.year)
+            val owed = player.contract?.deadCap(dynasty.year)
+            // A hurt man is owed his pay for the games he will still miss (InjuredReserve.settlement).
+            val settled = com.nflsim.engine.season.InjuredReserve.settlement(player, dynasty.year,
+                com.nflsim.engine.season.InjuredReserve.gamesLeft(dynasty.wireWeek))
+            val dead = owed?.let { it.copy(thisYear = it.thisYear + settled) }
             val cost = when {
                 dead == null || (dead.thisYear == 0 && dead.nextYear == 0) -> "Nothing is owed."
                 dead.nextYear > 0 -> "${money(dead.thisYear)} stays on this year's cap and ${money(dead.nextYear)} on next year's."
                 else -> "${money(dead.thisYear)} stays on this year's cap."
-            }
+            } + if (settled > 0) " That includes an injury settlement of ${money(settled)}: he is hurt." else ""
             val refusal = com.nflsim.engine.season.Transactions.squadRefusal(league, team.id, player.id)
             Text("Releasing him: $cost", style = NdTheme.type.caption, color = c.chalkDim)
             SecondaryButton("Release him", {
                 asking = Pending("Release ${player.name}?", "$cost He goes to the street, and any club can sign him.",
                     "Release him", { store.releasePlayer(player.id.v) }, leaves = true)
             }, Modifier.padding(top = NdTheme.spacing.s), enabled = !store.busy)
-            if (refusal == null) {
+            if (refusal == null && !reserve) {
                 SecondaryButton("Move him to the practice squad", {
                     asking = Pending("Move ${player.name} to the practice squad?",
                         "He comes off the 53 and its cap. $cost He trains with the squad, and you can promote him again.",
                         "Move him", { store.releaseToPracticeSquad(player.id.v) }, leaves = false)
                 }, Modifier.padding(top = NdTheme.spacing.s), enabled = !store.busy)
-            } else {
+            } else if (refusal != null) {
                 Text("Practice squad: $refusal", style = NdTheme.type.caption, color = c.chalkDim,
                     modifier = Modifier.padding(top = NdTheme.spacing.s))
             }

@@ -62,9 +62,14 @@ fun CutdownScreen(
     val release = remember(pause.year, pause.userTeam) { mutableStateListOf<Int>() }
     val sign = remember(pause.year, pause.userTeam) { mutableStateListOf<Int>() }
     release.retainAll(pause.roster.map { it.id.v }.toSet())
+    // Camp's hurt men and their lists (season.InjuredReserve), the staff's places to start.
+    val places = remember(pause.year, pause.userTeam) {
+        androidx.compose.runtime.mutableStateMapOf<Int, com.nflsim.engine.season.InjuredReserve.AtCut>().apply { putAll(pause.staffReserve) }
+    }
     var position by remember { mutableStateOf(ALL) }
 
-    val count = pause.roster.size - release.size + sign.size
+    val listed = places.keys.count { it !in release }
+    val count = pause.roster.size - release.size - listed + sign.size
     val dead = pause.roster.filter { it.id.v in release }.sumOf { pause.deadIfCut(it) }
     val freed = pause.roster.filter { it.id.v in release }.sumOf { it.capHit(pause.year) - pause.deadIfCut(it) }
     val room = pause.capSpace + freed - sign.size * com.nflsim.engine.model.Contract.MIN_BASE_SALARY
@@ -136,7 +141,13 @@ fun CutdownScreen(
                                 style = NdTheme.type.body, color = c.chalk,
                                 modifier = Modifier.padding(start = NdTheme.spacing.s))
                         }
+                        if (p.id.v !in release) CutListChoice(p, hurt.getValue(p.id.v).kind, places, pause.staffReserve[p.id.v])
                     }
+                    Text("A man on a list is off the 53. PUP (hurt before camp) and NFI (hurt away from football) " +
+                        "miss the first ${com.nflsim.engine.season.InjuredReserve.MIN_GAMES} games and come back on their own; " +
+                        "injured reserve now is out for the season, except ${com.nflsim.engine.season.InjuredReserve.CUTDOWN_RETURNS} " +
+                        "who may be designated to return. Cutting a hurt man owes him a settlement.",
+                        style = NdTheme.type.caption, color = c.chalkDim, modifier = Modifier.padding(top = NdTheme.spacing.s))
                 } else {
                     Text("Nobody hurt in camp.", style = NdTheme.type.caption, color = c.chalkDim,
                         modifier = Modifier.padding(top = NdTheme.spacing.s))
@@ -206,7 +217,8 @@ fun CutdownScreen(
                 situation = if (legal) Situation.NORMAL else Situation.RED_ZONE,
             ) {
                 Text(
-                    "$count on the roster: ${release.size} cut, ${sign.size} signed. ${dealMoney(room)} of cap " +
+                    "$count on the roster: ${release.size} cut, ${sign.size} signed" +
+                        (if (listed > 0) ", $listed on reserve lists" else "") + ". ${dealMoney(room)} of cap " +
                         "room after" + if (dead > 0) ", with ${dealMoney(dead)} of dead money." else ".",
                     style = NdTheme.type.data, color = c.chalk,
                 )
@@ -227,7 +239,7 @@ fun CutdownScreen(
                         count < CutdownPause.GAME_DAY -> "${CutdownPause.GAME_DAY - count} short of the fewest a club dresses"
                         else -> "Set the $count and finish the offseason"
                     },
-                    { done(CutdownPause.Cut(release.toSet(), sign.toSet())) },
+                    { done(CutdownPause.Cut(release.toSet(), sign.toSet(), places.filterKeys { it !in release }.toMap())) },
                     Modifier.fillMaxWidth().padding(top = NdTheme.spacing.s),
                     enabled = legal && !store.busy,
                 )
@@ -357,3 +369,44 @@ private const val ALL = "All"
 private const val STREET_SHOWN = 30
 private const val SUGGESTION_REASONS = 8
 private val GROUPS = listOf(ALL) + com.nflsim.engine.model.Position.entries.map { it.group.name }.distinct()
+
+/**
+ * Where one of camp's hurt men goes at the cut: kept on the 53, or a reserve
+ * list his injury allows (InjuredReserve.listsAtCut) - injured reserve with a
+ * way back for at most two, or for the season. The staff's place is marked.
+ */
+@Composable
+private fun CutListChoice(
+    p: Player,
+    kind: com.nflsim.engine.offseason.TrainingCamp.CampInjury.Kind,
+    places: MutableMap<Int, AtCut>,
+    staff: AtCut?,
+) {
+    val returnsTaken = places.count { (id, at) -> id != p.id.v && at.list == PlayerStatus.IR && at.returnable }
+    val choices: List<Pair<AtCut?, String>> = buildList {
+        add(null to "Keep on the 53")
+        InjuredReserve.listsAtCut(kind).forEach { list ->
+            when (list) {
+                PlayerStatus.PUP -> add(AtCut(PlayerStatus.PUP) to "PUP list")
+                PlayerStatus.NFI -> add(AtCut(PlayerStatus.NFI) to "NFI list")
+                else -> {
+                    if (returnsTaken < InjuredReserve.CUTDOWN_RETURNS) add(AtCut(PlayerStatus.IR, returnable = true) to "Injured reserve, may return")
+                    add(AtCut(PlayerStatus.IR, returnable = false) to "Injured reserve, out for the season")
+                }
+            }
+        }
+    }
+    Column(Modifier.padding(start = NdTheme.spacing.l)) {
+        choices.forEach { (at, label) ->
+            val chosen = places[p.id.v] == at
+            val text = label + if (at == staff) " (staff's pick)" else ""
+            val pick = { if (at == null) places.remove(p.id.v) else places[p.id.v] = at }
+            if (chosen) PrimaryButton(text, { pick() }, Modifier.padding(top = NdTheme.spacing.xs))
+            else SecondaryButton(text, { pick() }, Modifier.padding(top = NdTheme.spacing.xs))
+        }
+    }
+}
+
+private typealias AtCut = com.nflsim.engine.season.InjuredReserve.AtCut
+private typealias PlayerStatus = com.nflsim.engine.model.PlayerStatus
+private typealias InjuredReserve = com.nflsim.engine.season.InjuredReserve

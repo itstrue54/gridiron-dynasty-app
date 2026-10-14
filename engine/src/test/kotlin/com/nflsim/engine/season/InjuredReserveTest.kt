@@ -166,4 +166,21 @@ class InjuredReserveTest {
         assertEquals(InjuredReserve.Call.WAIT, InjuredReserve.staffCall(l, other, waiting, weeksLeft = 12), "held back")
         assertEquals(InjuredReserve.Call.DESIGNATE, InjuredReserve.staffCall(l, other, waiting, weeksLeft = 2), "spent late")
     }
+
+    @Test
+    fun `the options say what may be done with him, why not, and the staff's pick`() {
+        val (hurtL, hurtIds) = league.let { l ->
+            val wr = l.roster(user).first { it.position == Position.WR }
+            l.copy(players = l.players.map { if (it.id == wr.id) it.copy(injuryWeeks = 6) else it }) to listOf(wr.id)
+        }
+        val onFiftyThree = InjuredReserve.options(hurtL, user, hurtL.player(hurtIds.single()), weeksLeft = 10)
+        assertEquals(listOf(InjuredReserve.Move.PLACE_ON_IR, InjuredReserve.Move.STAFF), onFiftyThree.map { it.move })
+        assertTrue(onFiftyThree.first().suggested, "out six games: the staff would put him on reserve")
+
+        val (l, ids) = onList(league, user, games = InjuredReserve.MIN_GAMES)
+        val opts = InjuredReserve.options(l, user, l.player(ids.single()), weeksLeft = 10).associateBy { it.move }
+        assertNull(opts.getValue(InjuredReserve.Move.DESIGNATE).refusal)
+        assertTrue("designated" in opts.getValue(InjuredReserve.Move.ACTIVATE).refusal!!)
+        assertTrue(InjuredReserve.options(league, user, league.roster(user).first { it.injuryWeeks == 0 }, 10).isEmpty())
+    }
 }

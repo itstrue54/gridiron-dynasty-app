@@ -620,6 +620,36 @@ class DynastyStore(private val saveDir: File) {
             league, team, com.nflsim.engine.model.PlayerId(playerId), week = wireWeek())
     }
 
+    /** Designates a man on injured reserve to return: his window opens, one of the club's eight is spent. */
+    suspend fun designateToReturn(playerId: Int) = transact { league, team ->
+        com.nflsim.engine.season.InjuredReserve.designate(
+            league, team, com.nflsim.engine.model.PlayerId(playerId), week = wireWeek())
+    }
+
+    /** Rules a man on a reserve list out for the season. */
+    suspend fun endSeason(playerId: Int) = transact { league, team ->
+        com.nflsim.engine.season.InjuredReserve.endSeason(
+            league, team, com.nflsim.engine.model.PlayerId(playerId), week = wireWeek())
+    }
+
+    /** Puts a hurt man on injured reserve, off the 53. */
+    suspend fun placeOnReserve(playerId: Int) = transact { league, team ->
+        com.nflsim.engine.season.InjuredReserve.place(
+            league, team, com.nflsim.engine.model.PlayerId(playerId), week = wireWeek())
+    }
+
+    /** Leaves a hurt man to the staff, who decide him as the league's clubs decide theirs, or takes him back. */
+    suspend fun setStaffInjuryCall(playerId: Int, on: Boolean) {
+        val current = dynasty ?: return
+        val calls = if (on) current.staffInjuryCalls + playerId else current.staffInjuryCalls - playerId
+        val next = current.copy(staffInjuryCalls = calls)
+        dynasty = next
+        persist(next)
+        val name = current.league.playersById[com.nflsim.engine.model.PlayerId(playerId)]?.name ?: "He"
+        message = if (on) "$name is the staff's call: they designate and activate him by what he is worth."
+            else "$name is your call again."
+    }
+
     /** Releases a player, charging the dead money his contract says. */
     suspend fun releasePlayer(playerId: Int) = transact { league, team ->
         com.nflsim.engine.season.Transactions.release(

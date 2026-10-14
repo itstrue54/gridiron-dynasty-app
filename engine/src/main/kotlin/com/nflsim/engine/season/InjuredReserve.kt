@@ -177,6 +177,52 @@ object InjuredReserve {
         return if (value(p) + ai.irDesignateMargin >= weakest) Call.DESIGNATE else Call.WAIT
     }
 
+    // ---- the user's calls ---------------------------------------------
+
+    /** What a club can do with one of its hurt men, or one on a reserve list. */
+    enum class Move { PLACE_ON_IR, DESIGNATE, ACTIVATE, END_SEASON, STAFF }
+
+    /** One move open to the club: what it is, why it can't be made now (null if it can), and whether the staff would. */
+    data class Option(val move: Move, val refusal: String?, val suggested: Boolean)
+
+    /**
+     * Every move the rules know for [p], each with its refusal and the staff's
+     * pick marked: a hurt man on the 53 may go on injured reserve; a man on IR
+     * may be designated, activated or ruled out; one on PUP or NFI activated
+     * or ruled out; and any of them left to the staff. Empty for a healthy
+     * man on the 53, or one not the club's.
+     */
+    fun options(league: League, team: TeamId, p: Player, weeksLeft: Int): List<Option> {
+        if (p.teamId != team || p.id !in league.team(team).roster) return emptyList()
+        if (!onReserve(p)) {
+            if (p.injuryWeeks == 0) return emptyList()
+            return listOf(
+                Option(Move.PLACE_ON_IR, null, suggested = p.injuryWeeks >= MIN_GAMES),
+                Option(Move.STAFF, null, suggested = false),
+            )
+        }
+        val call = staffCall(league, team, p, weeksLeft)
+        val activate = activateRefusal(p)
+            ?: (if (p.injuryWeeks > 0) "${p.name} is still hurt: ${p.injuryWeeks} more ${games(p.injuryWeeks)}." else null)
+            ?: (if (RosterMoves.active(league, team).size >= Transactions.ROSTER_LIMIT) "The 53 is full: release somebody first." else null)
+        val out = mutableListOf<Option>()
+        if (p.status == PlayerStatus.IR) out += Option(Move.DESIGNATE, designateRefusal(league, team, p), call == Call.DESIGNATE)
+        out += Option(Move.ACTIVATE, activate, call == Call.ACTIVATE)
+        out += Option(Move.END_SEASON, if (p.seasonEnding) "${p.name} is already out for the season." else null, suggested = false)
+        out += Option(Move.STAFF, null, suggested = false)
+        return out
+    }
+
+    /** Where he stands on his list, as a line of text: games missed, his window, or his season over. */
+    fun standing(p: Player): String = when {
+        !onReserve(p) -> if (p.injuryWeeks > 0) "Hurt: out ${p.injuryWeeks} more ${games(p.injuryWeeks)}" else "Healthy"
+        p.seasonEnding -> "Out for the season"
+        designated(p) -> "Designated to return: ${p.returnWindow} more ${if (p.returnWindow == 1) "week" else "weeks"} to activate him"
+        p.reserveGames < MIN_GAMES -> "Missed ${p.reserveGames} of the $MIN_GAMES games he must"
+        p.status == PlayerStatus.IR -> "Missed his $MIN_GAMES games: designate him to bring him back"
+        else -> "Missed his $MIN_GAMES games: activate him when healthy, before game $LIST_DEADLINE_GAMES"
+    } + if (onReserve(p) && p.injuryWeeks > 0 && !p.seasonEnding) ", hurt ${p.injuryWeeks} more ${games(p.injuryWeeks)}" else ""
+
     // ---- the cut to 53 ------------------------------------------------
 
     /**
