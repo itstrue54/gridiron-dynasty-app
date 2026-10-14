@@ -2671,3 +2671,11 @@ A punt names the man who fielded it, returned or fair caught. The words come fro
 **Decision.** Grades read the class as the league's boards do: one department of average strength (`ai.draftGradeConsensusDept`) watching the whole class through the lens, as viewer 0, nobody's club. A pick's score is (pick + 16) / (rank + 16), moved by need and fit, in bands to a letter; every pick is graded inside `DraftRunner.run`, where each club's needs and scheme already are. Grading draws no random numbers and changes no pick.
 
 **Consequences.** A grade can be wrong in the way real ones are: a man every board missed grades as a reach and may be a star. Tuning gains five `ai.draftGrade*` fields; save step 66, version 67, nothing to move.
+
+## ADR-0xx — A club's draft need is spent as it drafts
+
+**Context.** A club's draft needs were assessed once, from its roster before the draft, and never moved. A club short at tackle stayed short at tackle all seven rounds: tested on a device, the GM took four right tackles and a left tackle with seven picks, every one "filling a need at RT". The league's clubs drafted the same way; the GM's pick only made it visible.
+
+**Decision.** Each man a club takes at a position multiplies its need there by `ai.draftNeedTaken` (0.5) for the rest of the draft, in its picks, its round-one trades up and its grades. Re-assessing the roster with the rookie was considered and not taken: a rookie below the starter he joins changes nothing in `TeamNeeds.assess`, so the stacking stays.
+
+**Consequences.** No club drafts four or more at one position (`DraftGradesTest`). Four leagues over eight seasons against main 63eb379: spread of wins after the first season 2.921 against 2.887, rostered talent 72.37 against 72.45, points a game 22.67 against 22.66. No calibration band moves. Tuning gains `ai.draftNeedTaken`; save step 67, version 68.

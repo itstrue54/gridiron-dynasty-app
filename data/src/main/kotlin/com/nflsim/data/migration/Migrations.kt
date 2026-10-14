@@ -132,6 +132,8 @@ object Migrations {
         Step(65, "head coaches know one side of the ball better than the other (SPEC 4.7); nothing to move") { it },
         // The tuning table's AI gains the draft grades' weights and bands, defaulted on read.
         Step(66, "every draft pick is graded (SPEC 8.5); nothing to move") { it },
+        // The tuning table's AI gains draftNeedTaken, defaulted on read.
+        Step(67, "a club's draft need is spent with each man it takes there (SPEC 8.5); nothing to move") { it },
     )
 
     /**

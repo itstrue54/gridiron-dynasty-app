@@ -25,13 +25,16 @@ object DraftGrades {
         val need: Float,
         val fit: Float,
         val position: String,
+        /** Where the boards had him against where he went, smoothed as the score is: above 1 is value. */
+        val value: Float = 1f,
     ) {
         /** Why, in a line: value or reach, the need, the fit. */
         val why: String get() = buildList {
+            // The words read the value as the grade does: seven spots early is a reach at pick 10, not at pick 200.
             add(
                 when {
-                    consensusRank + 2 < overallPick -> "Ranked ${ordinal(consensusRank)} on the league's boards, taken ${ordinal(overallPick)}: value"
-                    consensusRank > overallPick + 2 -> "Ranked ${ordinal(consensusRank)} on the league's boards, taken ${ordinal(overallPick)}: a reach"
+                    value >= 1f + WORDING_MARGIN -> "Ranked ${ordinal(consensusRank)} on the league's boards, taken ${ordinal(overallPick)}: value"
+                    value <= 1f - WORDING_MARGIN -> "Ranked ${ordinal(consensusRank)} on the league's boards, taken ${ordinal(overallPick)}: a reach"
                     else -> "Taken about where the league's boards had him (${ordinal(consensusRank)})"
                 },
             )
@@ -62,7 +65,7 @@ object DraftGrades {
         val k = ai.draftGradeSmoothing
         val value = (overallPick + k) / (rank + k)
         val score = value * (1f + ai.draftGradeNeedWeight * (need - 0.5f) + ai.draftGradeFitWeight * (fit - 0.5f))
-        return Grade(letter(score, ai), score, overallPick, rank, need, fit, position)
+        return Grade(letter(score, ai), score, overallPick, rank, need, fit, position, value)
     }
 
     /** A class's grade: its picks' scores, the earlier ones counting for more, as a letter. */
@@ -77,6 +80,9 @@ object DraftGrades {
 
     private fun letter(score: Float, ai: TuningTable.Ai): String =
         ai.draftGradeBands.zip(LETTERS).firstOrNull { (bar, _) -> score >= bar }?.second ?: "F"
+
+    /** How far from even a pick's value must be for its line to call it value or a reach. */
+    private const val WORDING_MARGIN = 0.1f
 
     /** The viewer the league's boards read the class as: nobody's own club. */
     private const val CONSENSUS_VIEWER = 0

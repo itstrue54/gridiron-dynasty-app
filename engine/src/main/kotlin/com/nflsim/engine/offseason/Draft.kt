@@ -177,6 +177,15 @@ object DraftRunner {
         // The league's board, for grading each pick as it is made.
         val consensus = DraftGrades.consensus(prospects, ai, scoutingTuning)
         val grades = mutableMapOf<Int, DraftGrades.Grade>()
+        // What each club needs going in, and how many it has taken at each position since:
+        // a need is spent a little with every man drafted to fill it (ai.draftNeedTaken).
+        val needsGoingIn = mutableMapOf<TeamId, Map<Position, Float>>()
+        val taken = mutableMapOf<TeamId, MutableMap<Position, Int>>()
+        fun needsNow(t: TeamId): Map<Position, Float> {
+            val base = needsGoingIn.getOrPut(t) { needsFor(t) }
+            val mine = taken[t] ?: return base
+            return base.mapValues { (pos, need) -> need * Math.pow(ai.draftNeedTaken.toDouble(), (mine[pos] ?: 0).toDouble()).toFloat() }
+        }
 
         val board = slots.toMutableList()
         val movedUp = mutableSetOf<TeamId>()
@@ -193,8 +202,8 @@ object DraftRunner {
             // club moving down comes away with more. One move up per club.
             if (round == 1) {
                 val best = available.maxBy { overall(it) }
-                if ((needsFor(team)[best.position] ?: ai.draftMissingNeed) <= ai.draftPassNeed) {
-                    val needOf = { t: TeamId -> needsFor(t)[best.position] ?: 0f }
+                if ((needsNow(team)[best.position] ?: ai.draftMissingNeed) <= ai.draftPassNeed) {
+                    val needOf = { t: TeamId -> needsNow(t)[best.position] ?: 0f }
                     val buyer = (i + 1 until minOf(board.size, i + 1 + ai.draftTradeUpRange))
                         .filter { j ->
                             val t = board[j].second
@@ -216,7 +225,7 @@ object DraftRunner {
             }
 
             val scheme = schemeFor(team)
-            val needs = needsFor(team)
+            val needs = needsNow(team)
 
             // Every club reads the board through its own scouting (SPEC 4.6):
             // what it thinks a prospect is worth, not what he is. The miss is
@@ -252,6 +261,7 @@ object DraftRunner {
             )
             drafted[signed.id.v] = signed
             picks += DraftPick(round, overallPick, team.v, signed.id.v)
+            taken.getOrPut(team) { mutableMapOf() }.merge(choice.position, 1, Int::plus)
             grades[overallPick] = DraftGrades.grade(
                 overallPick, consensus[choice.id.v] ?: prospects.size, needs[choice.position] ?: 0.4f,
                 schemeFit(choice, scheme), choice.position.label, ai)

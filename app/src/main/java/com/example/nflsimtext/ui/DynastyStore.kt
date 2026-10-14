@@ -811,6 +811,15 @@ class DynastyStore(private val saveDir: File) {
      * wire (RosterMoves.frontOfficeFix): fills the places injuries opened, makes
      * its calls on the men on reserve, tops up the squad. Says what it did.
      */
+    /**
+     * What the front office did when last asked to fix the roster, and the week
+     * it was asked in, for the hub to say: the hub shows it that week only.
+     */
+    var frontOfficeReport by mutableStateOf<Pair<Int, String>?>(null)
+        private set
+
+    fun dismissFrontOfficeReport() { frontOfficeReport = null }
+
     suspend fun frontOfficeFix() {
         val current = dynasty ?: return
         busy = true
@@ -818,7 +827,11 @@ class DynastyStore(private val saveDir: File) {
             val (league, moves) = com.nflsim.engine.season.RosterMoves.frontOfficeFix(
                 current.league, current.userTeamId, current.league.tuning, current.weeksLeft, current.wireWeek)
             val mine = moves.filter { it.team == current.userTeamId.v }
-            if (mine.isEmpty()) { message = "Your front office sees nothing to fix: the 53 is full and nobody on reserve is ready."; return }
+            if (mine.isEmpty()) {
+                message = "Your front office sees nothing to fix: the 53 is full and nobody on reserve is ready."
+                frontOfficeReport = current.week to message!!
+                return
+            }
             val next = current.copy(league = league)
             dynasty = next
             persist(next)
@@ -827,6 +840,7 @@ class DynastyStore(private val saveDir: File) {
             val squad = mine.size - told.size
             message = "Your front office: " + told.joinToString("; ") { "${it.position} ${it.name} ${it.kind.verb}" } +
                 (if (squad > 0) (if (told.isEmpty()) "" else ". ") + "$squad signed to the practice squad" else "") + "."
+            frontOfficeReport = next.week to message!!
         } finally {
             busy = false
         }

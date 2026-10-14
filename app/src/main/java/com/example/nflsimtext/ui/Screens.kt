@@ -234,6 +234,15 @@ fun HubScreen(
         // the user's are left open until the user fills them.
         val open = com.nflsim.engine.season.Transactions.ROSTER_LIMIT -
             com.nflsim.engine.season.RosterMoves.active(dynasty.league, team.id).size
+        // What the front office just did, when the user asked it to fix the roster: said here, where he asked.
+        store.frontOfficeReport?.takeIf { it.first == dynasty.week && dynasty.phase == DynastyPhase.REGULAR_SEASON }?.let { (_, report) ->
+            item {
+                SituationBlock("Front office", situation = Situation.THIRD_DOWN) {
+                    Text(report, style = NdTheme.type.body, color = c.chalk)
+                    SecondaryButton("Clear", { store.dismissFrontOfficeReport() }, Modifier.padding(top = NdTheme.spacing.s))
+                }
+            }
+        }
         // A designated man whose window shuts this week, or a healed man the user has to designate:
         // the rules end his season if nobody acts, so the hub says so.
         val ir = com.nflsim.engine.season.InjuredReserve

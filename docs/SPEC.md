@@ -881,7 +881,8 @@ interface Rng {
   office fix it" - the league's logic for his club once, now
   (`RosterMoves.frontOfficeFix`), after a confirmation that says it may
   release a man to make room or clear the cap, and a note of every move it
-  made - and "Always let the front office handle injuries", the same toggle.
+  made - and "Always let the front office handle injuries", the same toggle. What
+  the fix did is said on the hub, under "Front office", that week.
 - **Game day** (CBA Article 25, `season.GameDay`). A club dresses 47 of its
   53, or 48 if at least eight of them are offensive linemen; the rest are
   inactive. Men hurt but not on reserve sit first. Then a quarterback past
@@ -1304,8 +1305,16 @@ had him against where he went, (pick + smoothing) / (rank + smoothing) with
 by `ai.draftGradeNeedWeight` and `ai.draftGradeFitWeight` per point the club's
 need at his position and his fit to its scheme are from 0.5; `ai.draftGradeBands`
 turn the score into a letter. Each grade says why in a line - value or a reach
-against his rank, a need filled or a deep position, his fit. A club's class
+against his rank, read on the same smoothed value as the score (a tenth either
+side of even), so seven spots early is a reach at pick 10 and nothing at 200 -
+a need filled or a deep position, his fit. A club's class
 grade weights its picks by 1 / (pick + smoothing), so its early picks count most.
+
+**A need is spent as it is filled.** A club comes to the draft with its needs
+as its roster sets them (`TeamNeeds.assess`), and each man it takes at a
+position multiplies its need there by `ai.draftNeedTaken` (0.5) for the rest
+of the draft - in its picks, its trades up and its grades - so a club that
+took a tackle in round one is no longer shopping for tackles in round two.
 
 **The GM's pick** (`DraftPause.gmPicks`). The user can hand his pick on the
 clock, or every pick he has left, to his GM, who makes it as the league's
