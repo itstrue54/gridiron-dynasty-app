@@ -2631,3 +2631,11 @@ A punt names the man who fielded it, returned or fair caught. The words come fro
 **Decision.** Each camp injury is drawn as spring (30%, before camp: PUP), non-football (10%: NFI) or camp's own, from the man's own camp stream, so no other draw moves. At the cut a man out 4 games or more goes off the 53: PUP or NFI where allowed, otherwise IR, the best two who will heal returnable. The cut judges camp's injuries alone; last season's weeks still on a man heal in the rebuild after it.
 
 **Consequences.** Two leagues into a second season: 3-4 men on PUP, 0 on NFI and 2-6 on IR at week 1 (0-3 out for the season); every club 52-53 on the 53; back off reserve in that season 103 and 94 (season one 97). No save change: the cut's places live in the pause, the lists in `PlayerStatus`. Tuning gains `injuries.springShare` and `injuries.nonFootballShare`.
+
+## ADR-0xx — A hurt man's release owes an injury settlement
+
+**Context.** Any man could be cut for his dead money alone, hurt or not. The CBA protects an injured player: a club that releases him owes him, and at camp a man waived while hurt reverts to his club's injured reserve unless the two settle.
+
+**Decision.** Releasing a hurt man adds a settlement to the club's dead money: base salary ÷ 18 (the weeks base is paid over) for each game he will still miss, capped at the games left and less any guaranteed base the dead money already counts, so nothing is paid twice. It is charged on the wire (`Transactions.release`), at the cut (the league's clubs count it in a man's favour, as they do dead money) and on the user's cut, where injured reserve is the alternative.
+
+**Consequences.** A settlement is small - a minimum man out three games costs about $140k - so cuts barely change; the cost bites on a well-paid man with a long injury, the case the CBA's protection is for. No calibration band moves. No save change.

@@ -561,7 +561,7 @@ object OffseasonEngine {
         state = stepFillRosters(ctx, state, rng, skip)
         // ---- phase 11: OTAs and camp --------------------------------
         // A roster within 53 is left as it is, so the user's own cut stands.
-        state = stepRosterLimit(ctx, state)
+        state = stepRosterLimit(ctx, state, campHurt)
         state = stepCutdownCompliance(ctx, state, rng)
         state = stepPracticeSquads(ctx, state, rng)
         state = stepResolveUnsigned(ctx, state, rng)
@@ -888,8 +888,12 @@ object OffseasonEngine {
     private fun stepRosterLimit(
         ctx: OffseasonContext,
         state: OffseasonState,
+        /** Games camp's injuries will cost each man hurt there: cutting one owes a settlement. */
+        hurt: Map<Int, Int> = emptyMap(),
     ): OffseasonState {
-        val after = enforceRosterLimit(ctx.league, state.players, ctx.newYear, ctx.scheme)
+        val after = enforceRosterLimit(ctx.league, state.players, ctx.newYear, ctx.scheme, hurt)
+        fun owed(p: Player) = (p.contract?.deadCap(ctx.newYear)?.thisYear ?: 0) +
+            com.nflsim.engine.season.InjuredReserve.settlement(p, ctx.newYear, gamesOut = hurt[p.id.v] ?: 0)
         // A cut at the 53 is still a release: the unamortised bonus and the
         // guaranteed base follow the player onto the books (SPEC 8.1).
         val before = state.players.filter { it.teamId != null }.associateBy { it.id.v }
@@ -897,13 +901,13 @@ object OffseasonEngine {
         val dead = state.deadMoney.toMutableMap()
         cut.forEach { p ->
             val team = p.teamId!!.v
-            dead[team] = (dead[team] ?: 0) + (p.contract?.deadCap(ctx.newYear)?.thisYear ?: 0)
+            dead[team] = (dead[team] ?: 0) + owed(p)
         }
         return state.copy(
             players = after,
             deadMoney = dead,
             cutdownCount = cut.size,
-            cutdownDeadMoney = cut.sumOf { it.contract?.deadCap(ctx.newYear)?.thisYear ?: 0 },
+            cutdownDeadMoney = cut.sumOf(::owed),
             cutdownFresh = cut.count { it.contract?.signedYear == ctx.newYear },
         )
     }
@@ -1576,6 +1580,8 @@ object OffseasonEngine {
         players: List<Player>,
         year: Int,
         scheme: (TeamId?, Position) -> Scheme,
+        /** Games camp's injuries will cost: a hurt man's settlement counts in his favour, as dead money does. */
+        hurt: Map<Int, Int> = emptyMap(),
     ): List<Player> {
         val byTeam = players.filter { it.teamId != null }.groupBy { it.teamId!! }
         val released = mutableListOf<Player>()
@@ -1589,7 +1595,9 @@ object OffseasonEngine {
 
             fun keepValue(p: Player) =
                 rosterValue(p, scheme(team.id, p.position), year, team.gm.winNowVsFuture, league.tuning.ai) +
-                (p.contract?.deadCap(year)?.thisYear ?: 0) / 1_000f * league.tuning.ai.cutDeadMoneyWeight
+                ((p.contract?.deadCap(year)?.thisYear ?: 0) +
+                    com.nflsim.engine.season.InjuredReserve.settlement(p, year, gamesOut = hurt[p.id.v] ?: 0)) /
+                1_000f * league.tuning.ai.cutDeadMoneyWeight
 
             // Protect the positional minimums first, then keep the best of the
             // rest - otherwise a team cuts its only long snapper to keep a

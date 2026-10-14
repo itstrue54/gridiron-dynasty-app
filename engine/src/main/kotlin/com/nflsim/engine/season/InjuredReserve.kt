@@ -238,5 +238,28 @@ object InjuredReserve {
         onList(p, at.list).copy(seasonEnding = at.list == PlayerStatus.IR && !at.returnable)
     }
 
+    // ---- releasing a hurt man ------------------------------------------
+
+    /**
+     * An injury settlement: what releasing a hurt man adds to his club's dead
+     * money - his pay for the games he will still miss, of [gamesLeft], beyond
+     * what his guarantee already owes. A club cannot cut a man for being hurt
+     * and owe him nothing; at camp the alternative is injured reserve
+     * (waived/injured, reverting to his club). Base salary is paid over the
+     * season's [Schedule.WEEKS] weeks.
+     */
+    fun settlement(p: Player, year: Int, gamesLeft: Int = Schedule.GAMES_PER_TEAM, gamesOut: Int = p.injuryWeeks): Int {
+        val c = p.contract ?: return 0
+        if (gamesOut <= 0 || !c.isActive(year)) return 0
+        val base = c.baseSalary.getOrElse(c.yearIndex(year)) { 0 }
+        val guaranteed = minOf(c.guaranteedRemaining(year), base)
+        val owed = base / Schedule.WEEKS * minOf(gamesOut, gamesLeft.coerceAtLeast(0))
+        return minOf(owed, base - guaranteed).coerceAtLeast(0)
+    }
+
+    /** Games left in the regular season from the wire's [week] (1-based); a week of 0 is the whole season. */
+    fun gamesLeft(week: Int): Int =
+        if (week <= 0) Schedule.GAMES_PER_TEAM else (Schedule.GAMES_PER_TEAM - (week - 1)).coerceAtLeast(0)
+
     private fun games(n: Int) = if (n == 1) "game" else "games"
 }

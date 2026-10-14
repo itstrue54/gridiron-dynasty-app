@@ -10,6 +10,7 @@ import com.nflsim.engine.model.Position
 import com.nflsim.engine.model.TeamId
 import com.nflsim.engine.ratings.overall
 import com.nflsim.engine.season.Dynasty
+import com.nflsim.engine.season.InjuredReserve
 
 /**
  * The offseason stopped after the draft and training camp (SPEC 7 phases
@@ -54,8 +55,17 @@ class CutdownPause internal constructor(
     fun value(p: Player): Float = rosterValue(
         p, draft.ctx.scheme(userTeam, p.position), year, league.team(userTeam).gm.winNowVsFuture, league.tuning.ai)
 
-    /** Dead money this year if he is released. */
-    fun deadIfCut(p: Player): Int = p.contract?.deadCap(year)?.thisYear ?: 0
+    /** Dead money this year if he is released: a man camp hurt is owed a settlement besides (InjuredReserve.settlement). */
+    fun deadIfCut(p: Player): Int = (p.contract?.deadCap(year)?.thisYear ?: 0) + settlementIfCut(p)
+
+    /** What releasing him adds for the games camp's injury will cost him; 0 for a healthy man. */
+    fun settlementIfCut(p: Player): Int =
+        InjuredReserve.settlement(p, year, gamesOut = campGames[p.id.v] ?: 0)
+
+    /** The games each of the user's men will miss from camp's injuries. */
+    private val campGames: Map<Int, Int> by lazy {
+        campInjuries.filter { it.team == userTeam.v }.associate { it.player to it.gamesOut }
+    }
 
     val capSpace: Int get() = CapManagement.spaceFor(roster, year, state.deadMoney[userTeam.v] ?: 0,
         carryover = league.team(userTeam).finances.carryover)
@@ -114,7 +124,7 @@ class CutdownPause internal constructor(
         val planned = campPlan.map { it.player.id.v }.toSet()
         val camp = com.nflsim.engine.season.InjuredReserve.placeAtCut(roster.filter { it.id.v !in planned }, staffReserve) +
             signs.map { it.copy(teamId = userTeam, contract = streetDeal()) }
-        val kept = OffseasonEngine.enforceRosterLimit(league, camp, year, draft.ctx.scheme)
+        val kept = OffseasonEngine.enforceRosterLimit(league, camp, year, draft.ctx.scheme, campGames)
             .filter { it.teamId == userTeam }.map { it.id.v }.toSet()
         Cut(
             release = roster.map { it.id.v }.filter { it !in kept }.toSet() + planned,

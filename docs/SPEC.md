@@ -836,6 +836,14 @@ interface Rng {
   to his staff (`Dynasty.staffInjuryCalls`); a designated man of his walks
   back into an empty place once healthy. The spring clears every list,
   window and designation.
+- **Releasing a hurt man** (`InjuredReserve.settlement`). A club that cuts a
+  man while he is hurt owes him an injury settlement on top of his dead
+  money: his base salary's weekly pay (over the season's 18 weeks) for each
+  game he will still miss, up to the games left and less what his guarantee
+  already owes. It applies on the wire, at the cut to 53 - where the
+  league's clubs count it in a hurt man's favour, as dead money - and to the
+  user's own cut. At camp the alternative is injured reserve (waived/injured,
+  reverting to his club), which the cut offers.
 - **Practice squads.** Sixteen per club, no more than six men past two
   accrued seasons, no more than three at a position. A squad player has no
   team on his record: he is a free agent his club trains, so any club may

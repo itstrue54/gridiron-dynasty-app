@@ -254,7 +254,9 @@ object Transactions {
             return Outcome.Refused("${player.name} does not play for this club.")
         }
         val dead = player.contract?.deadCap(year)
-        val thisYear = dead?.thisYear ?: 0
+        // A hurt man is owed his pay for the games he will still miss (InjuredReserve.settlement).
+        val settled = InjuredReserve.settlement(player, year, InjuredReserve.gamesLeft(week))
+        val thisYear = (dead?.thisYear ?: 0) + settled
         val nextYear = dead?.nextYear ?: 0
         val cut = player.copy(
             teamId = null,
@@ -263,6 +265,7 @@ object Transactions {
         )
         val note = buildString {
             append("${player.position.label} ${player.name} is released")
+            if (settled > 0) append(" with an injury settlement of ${money(settled)}")
             if (thisYear > 0) append(", ${money(thisYear)} dead this year")
             if (nextYear > 0) append(" and ${money(nextYear)} next")
             append(".")
