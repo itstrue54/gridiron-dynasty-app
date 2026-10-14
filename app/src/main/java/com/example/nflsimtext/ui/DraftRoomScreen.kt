@@ -159,24 +159,37 @@ fun DraftRoomScreen(
                 }
             }
             item {
-                PrimaryButton(
-                    "Let the scouts pick",
-                    // The top of the whole board, whatever position is showing.
-                    { room.board.available.maxByOrNull { lens(it).view(overall(it)).point }?.let { scope.launch { store.draftPlayer(it.id.v) } } },
-                    Modifier.fillMaxWidth(),
-                    enabled = !store.busy && board.isNotEmpty(),
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(NdTheme.spacing.s)) {
+                    // The GM drafts as the league's GMs do: the board as his scouts read it, the club's needs, its scheme.
+                    PrimaryButton(
+                        "Let the GM pick",
+                        { scope.launch { store.gmPick() } },
+                        Modifier.fillMaxWidth(),
+                        enabled = !store.busy && room.board.available.isNotEmpty(),
+                    )
+                    SecondaryButton(
+                        "Let the GM make the rest",
+                        { scope.launch { store.gmPick(all = true) } },
+                        Modifier.fillMaxWidth(),
+                        enabled = !store.busy && room.board.available.isNotEmpty(),
+                    )
+                }
             }
         }
 
         if (room.picks.isNotEmpty()) {
             item {
-                SituationBlock("Your picks", meta = "${room.picks.size} made") {
+                // The class's grade once every pick is in; until then, each pick's.
+                val mine = room.picks.keys.mapNotNull { room.board.grades[it] }
+                val classGrade = if (clock == null) com.nflsim.engine.offseason.DraftGrades.classGrade(mine, dynasty.league.tuning.ai) else null
+                SituationBlock("Your picks", meta = classGrade?.let { "Class grade $it" } ?: "${room.picks.size} made") {
                     val drafted = room.pause.prospectsById
                     room.picks.entries.sortedBy { it.key }.forEach { (overallPick, id) ->
                         val p = drafted[id]
+                        val grade = room.board.grades[overallPick]
                         Row(
-                            Modifier.fillMaxWidth().padding(vertical = NdTheme.spacing.xs),
+                            Modifier.fillMaxWidth().padding(top = NdTheme.spacing.xs),
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                         ) {
                             Text(
                                 "$overallPick",
@@ -186,10 +199,19 @@ fun DraftRoomScreen(
                             Text(
                                 if (p == null) "a prospect" else "${p.position.label} ${p.name}",
                                 style = NdTheme.type.data, color = c.chalk,
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier.weight(1f),
                             )
+                            grade?.let { StatusTag(it.letter, gradeTone(it.letter)) }
+                        }
+                        grade?.let {
+                            Text(it.why, style = NdTheme.type.caption, color = c.chalkDim,
+                                modifier = Modifier.padding(start = NdTheme.spacing.l, bottom = NdTheme.spacing.xs))
                         }
                     }
+                    if (classGrade != null) Text(
+                        "Your class: $classGrade, weighing the early picks most - value against where the league's boards had " +
+                            "each man, with credit for needs filled and fits to your schemes.",
+                        style = NdTheme.type.caption, color = c.chalkDim, modifier = Modifier.padding(top = NdTheme.spacing.s))
                 }
             }
         }
@@ -213,8 +235,9 @@ fun DraftRoomScreen(
                                 "${club?.abbrev ?: "?"} took " +
                                     (p?.let { "${it.position.label} ${it.name}" } ?: "a prospect"),
                                 style = NdTheme.type.data, color = c.chalk,
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier.weight(1f),
                             )
+                            room.board.grades[pick.overallPick]?.let { StatusTag(it.letter, gradeTone(it.letter)) }
                         }
                     }
                 }
@@ -229,13 +252,6 @@ fun DraftRoomScreen(
                     }
                     PrimaryButton(
                         "On to camp and the cut to 53",
-                        { scope.launch { store.goToCamp(); if (store.cutdown != null) onFinished() } },
-                        Modifier.fillMaxWidth(),
-                        enabled = !store.busy,
-                    )
-                } else {
-                    SecondaryButton(
-                        "Let the scouts run the rest of the draft",
                         { scope.launch { store.goToCamp(); if (store.cutdown != null) onFinished() } },
                         Modifier.fillMaxWidth(),
                         enabled = !store.busy,
@@ -311,3 +327,10 @@ private const val RECENT_PICKS = 12
 
 /** The draft board's filter for every position at once. */
 private const val ALL = "All"
+
+/** A grade's colour: an A is good news, a D or F is not. */
+private fun gradeTone(letter: String): TagTone = when (letter.first()) {
+    'A' -> TagTone.INFO
+    'D', 'F' -> TagTone.URGENT
+    else -> TagTone.NEUTRAL
+}

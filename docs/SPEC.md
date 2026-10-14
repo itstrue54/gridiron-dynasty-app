@@ -936,7 +936,7 @@ Then `PRESEASON → REGULAR_SEASON`.
 
 **The user's club decides its own offseason.** Every decision below is the
 user's first, with the league's own logic available on request - "Let the
-front office decide", "bid", "fill and cut", "Let the scouts pick" -
+front office decide", "bid", "fill and cut", "Let the GM pick" -
 running his club exactly as it runs every other. The offseason stops at
 each decision (`ContractsPause`, `FreeAgencyPause`, the draft room's
 `DraftPause`, `CutdownPause`); the pauses live in memory and are not saved
@@ -1289,6 +1289,24 @@ Value function combining a draft-pick chart (make it a tunable table, not Jimmy 
 - Each prospect gets a `scoutingBias` and a "small school / big program" exposure factor that sets starting confidence.
 - **Hook for the college sim:** `interface DraftClassSource { fun generate(year: Int, rng: Rng): List<Prospect> }`. v1 ships `SyntheticDraftClassSource`. The college sim later provides `CollegeSimDraftClassSource` with real college stats and 3–4 years of scouting history. This one interface is why the college project is a plugin, not a rewrite.
 
+**Draft grades** (`offseason.DraftGrades`). Every pick is graded as it is
+made, A+ to F, as the morning-after columns grade them: on what the league
+could see, never on what a prospect truly is. The league's boards are the
+class read by a department of `ai.draftGradeConsensusDept` watching it whole
+(nobody's own club, through the scouting lens); a pick's value is where they
+had him against where he went, (pick + smoothing) / (rank + smoothing) with
+`ai.draftGradeSmoothing` so a few spots in round one are not a disaster, moved
+by `ai.draftGradeNeedWeight` and `ai.draftGradeFitWeight` per point the club's
+need at his position and his fit to its scheme are from 0.5; `ai.draftGradeBands`
+turn the score into a letter. Each grade says why in a line - value or a reach
+against his rank, a need filled or a deep position, his fit. A club's class
+grade weights its picks by 1 / (pick + smoothing), so its early picks count most.
+
+**The GM's pick** (`DraftPause.gmPicks`). The user can hand his pick on the
+clock, or every pick he has left, to his GM, who makes it as the league's
+clubs do theirs: the board as the club's scouts read it, its needs, its
+scheme. The draft room stays open on the picks and their grades.
+
 **Board depth is the point (ADR-005).** The class must be far larger than the
 draft: ~507 prospects for 224 picks, so teams take the top third rather than
 two thirds of the board. Selection, not the rating curve, is where a league's
@@ -1519,7 +1537,7 @@ Dense, tabular, readable, dark-mode-first. Think a well-set spreadsheet with goo
 | **Finances** | Cap table, dead money, future years, restructure/cut tool with live cap impact |
 | **Free agency** | Board, offers, negotiation, day-by-day market. Each man shows the user's read and his fit in the user's schemes, and opens his card. |
 | **Expiring contracts** | Offseason: each expiring man's market and ask, the staff's read of him and his fit in the user's schemes, a recommendation and why, every way to write a re-signing, the two tags, let him go (§7). Each man opens his player card over the list, the calls made so far waiting underneath. |
-| **Draft room** | Big board, your board vs consensus, needs, live picks, trade offers. The board filters by position (All, or any position left on it); filtered to WR or CB it adds each man's slot rating as the scouts read it. Tapping a prospect opens his scouting report: college, age, build and type; his overall and his read in the user's scheme with his fit; and the six ratings his position is judged on most, each as the scouts see it. He is drafted from the report. |
+| **Draft room** | Big board, your board vs consensus, needs, live picks, trade offers. The board filters by position (All, or any position left on it); filtered to WR or CB it adds each man's slot rating as the scouts read it. "Let the GM pick" makes the pick on the clock, "Let the GM make the rest" every pick left (§8.5). Every pick in the live list carries its grade, the user's own with the line that explains it, and once his picks are in, his class grade. Tapping a prospect opens his scouting report: college, age, build and type; his overall and his read in the user's scheme with his fit; and the six ratings his position is judged on most, each as the scouts see it. He is drafted from the report. |
 | **Camp** | Offseason: the camp roster with dead money if cut (a hurt man's with his settlement), the street to sign from, suggested cuts and why, the 46–53 bounds (§7). Each man camp hurt has his place at the cut: kept on the 53, PUP or NFI where his injury allows, or injured reserve - with a way back for two at most, or for the season - the staff's place chosen to start and marked; a man on a list is not counted in the 53 |
 | **Trades** | Three views, one at a time: **Calls** (clubs' offers, with a count), **Build a deal** and **Your block**. It opens on Calls when a club has called. Building a deal: the club as one line (Change club opens the list), then *On the table*, which lists every piece both ways (tap one to take it off) with the other club's answer and how far short it is (§8.4). Below that is one roster at a time, yours or theirs, as a table filtered by position (tap a row to add or remove him), with each man's fit in the user's schemes, then the picks. The answer and Make the trade stay pinned at the top while the rosters scroll. Every man in every view opens his player card: hold his row in a roster or on the table, or tap him in a call or on the block. The card opens over the trade, so the deal being built waits underneath. Another club's man reads there as a newcomer would (§4.6), his traits unscouted, with his fit in the user's schemes and in his own club's. Only the user's own men can be restructured or put on the block from it. Open to the deadline and at the draft room before the first pick. |
 | **Edit players** | With player editing on (§10.5): a finder by club, position group and name over the whole league, and an editor with the player's position, true ratings by group and hidden traits. Behind Settings, and *Edit player* on the user's own players' cards. |

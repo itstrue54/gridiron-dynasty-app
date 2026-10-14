@@ -435,6 +435,27 @@ class DynastyStore(private val saveDir: File) {
         }
     }
 
+    /**
+     * The GM makes the club's pick on the clock the way the league's GMs draft,
+     * or with [all] every pick it has left; the draft room stays open on the
+     * picks and their grades.
+     */
+    suspend fun gmPick(all: Boolean = false) {
+        val current = dynasty ?: return
+        val room = draftRoom ?: return
+        if (room.onTheClock == null) return
+        busy = true
+        try {
+            val next = withContext(Dispatchers.Default) {
+                val picks = room.pause.gmPicks(current.userTeamId, room.picks, all)
+                DraftRoom(room.pause, picks, room.pause.boardFor(current.userTeamId, picks))
+            }
+            draftRoom = next
+        } finally {
+            busy = false
+        }
+    }
+
     /** Takes a player with the club's current pick and runs on to its next. */
     suspend fun draftPlayer(playerId: Int) {
         val current = dynasty ?: return

@@ -130,6 +130,8 @@ object Migrations {
         Step(64, "injured reserve follows the NFL's rules: games missed, eight designations (SPEC 6.1)", ::armReserveRules),
         // An old coach decodes with no stored knowledge, which reads as his default: his game plan on his own side, less on the other.
         Step(65, "head coaches know one side of the ball better than the other (SPEC 4.7); nothing to move") { it },
+        // The tuning table's AI gains the draft grades' weights and bands, defaulted on read.
+        Step(66, "every draft pick is graded (SPEC 8.5); nothing to move") { it },
     )
 
     /**

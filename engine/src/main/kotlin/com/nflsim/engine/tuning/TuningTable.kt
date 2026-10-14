@@ -1108,6 +1108,20 @@ data class TuningTable(
          * go first; at 0 the board is a lottery.
          */
         val draftScoutingConfidence: Float = 1f,
+        /**
+         * Draft grades (offseason.DraftGrades): a pick's value is where the
+         * league's boards had him against where he went, smoothed by
+         * [draftGradeSmoothing] so a few spots early in round one are not a
+         * disaster; a need filled and a scheme fit each move it by their
+         * weight per point away from 0.5. The league's boards read the class
+         * as a department of [draftGradeConsensusDept] watching it whole would.
+         * [draftGradeBands] are the scores for A+ down to D; below the last is F.
+         */
+        val draftGradeSmoothing: Float = 16f,
+        val draftGradeNeedWeight: Float = 0.3f,
+        val draftGradeFitWeight: Float = 0.3f,
+        val draftGradeConsensusDept: Int = 50,
+        val draftGradeBands: List<Float> = listOf(1.40f, 1.20f, 1.08f, 0.98f, 0.90f, 0.82f, 0.74f, 0.66f, 0.58f, 0.48f),
         /** Draft day: how badly a club must need the best player left, and how many picks back it looks, to move up. */
         val draftTradeUpNeed: Float = 0.6f,
         val draftTradeUpRange: Int = 12,
