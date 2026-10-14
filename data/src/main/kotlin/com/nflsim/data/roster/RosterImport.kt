@@ -163,8 +163,12 @@ object RosterImporter {
             }
 
             val age = get(RosterFormat.Columns.AGE)?.toIntOrNull()
+            val accrued = get(RosterFormat.Columns.ACCRUED)?.toIntOrNull()?.coerceIn(0, 25)
+            // An unknown age is guessed from his seasons when the file gives them: a man in his second
+            // year is not 30, and a guess that is decides whether he takes a squad's veteran place.
             val birthYear = get(RosterFormat.Columns.BIRTH_YEAR)?.toIntOrNull()
                 ?: age?.let { year - it }
+                ?: accrued?.let { year - (22 + it) }
                 ?: (year - (24 + rng.nextInt(8)))
 
             val template = PlayerGenerator.generate(
@@ -185,7 +189,7 @@ object RosterImporter {
                 ratings = ratings,
                 traits = resolveTraits(get, template.traits),
                 teamId = get(RosterFormat.Columns.TEAM)?.let { teamIdFor(it.trim().uppercase()) },
-                accruedSeasons = maxOf(0, (year - birthYear) - 22),
+                accruedSeasons = accrued ?: maxOf(0, (year - birthYear) - 22),
             )
         }
 
@@ -366,7 +370,7 @@ object RosterImporter {
                 RosterFormat.Columns.JERSEY, RosterFormat.Columns.AGE,
                 RosterFormat.Columns.BIRTH_YEAR, RosterFormat.Columns.HEIGHT_IN,
                 RosterFormat.Columns.WEIGHT_LB, RosterFormat.Columns.COLLEGE,
-                RosterFormat.Columns.DEV_CURVE,
+                RosterFormat.Columns.DEV_CURVE, RosterFormat.Columns.ACCRUED,
             )
         }
     }

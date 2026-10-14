@@ -129,17 +129,29 @@ object LeagueImport {
                 onRoster += kept
                 unreplaced.filterNot { it in kept }.forEach { dropped += it.id.v }
             }
-            // Past 53, the least of his extras go to the practice squad, then to the street.
+            // Past 53, the best of his extras go to the practice squad as the CBA counts its places - six
+            // veterans, a full squad - and the rest to the street.
             val ranked = onRoster.sortedByDescending { overall(it) }
             val keep = ranked.take(Transactions.ROSTER_LIMIT)
             val over = ranked.drop(Transactions.ROSTER_LIMIT)
-            val squad = over.take(PracticeSquads.SIZE).map { it.copy(teamId = null, status = PlayerStatus.PRACTICE_SQUAD, contract = null) }
-            free += over.drop(PracticeSquads.SIZE).map { it.copy(teamId = null, contract = null) }
-            // The generated squad makes way for his.
+            val squad = mutableListOf<Player>()
+            over.forEach { p ->
+                if (PracticeSquads.hasRoom(squad, p)) squad += p.copy(teamId = null, status = PlayerStatus.PRACTICE_SQUAD, contract = null)
+                else free += p.copy(teamId = null, contract = null)
+            }
+            val street = over.size - squad.size
+            if (street > 0) notes += "${team.abbrev}: $street of his extras had no practice squad place " +
+                "(${PracticeSquads.SIZE} places, ${PracticeSquads.VETERANS} for veterans, ${PracticeSquads.PER_POSITION} a position) and are free agents"
+            // The generated squad makes way for his, and fills only the places his men leave.
             val squadIds = when {
                 complete -> squad.map { it.id }
                 squad.isEmpty() -> team.practiceSquad
-                else -> (squad.map { it.id } + team.practiceSquad.filterNot { it.v in dropped }).take(PracticeSquads.SIZE)
+                else -> {
+                    val held = squad.toMutableList()
+                    team.practiceSquad.filterNot { it.v in dropped }.mapNotNull { byId[it] }
+                        .forEach { if (PracticeSquads.hasRoom(held, it)) held += it }
+                    held.map { it.id }
+                }
             }
             team.practiceSquad.filterNot { it in squadIds }.forEach { dropped += it.v }
             (keep + squad).forEach { byId[it.id] = it }

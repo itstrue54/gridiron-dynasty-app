@@ -31,6 +31,8 @@ object RosterFormat {
         val WEIGHT_LB = setOf("weight", "weightlb", "weightlbs", "wt")
         val COLLEGE = setOf("college", "school", "university")
         val DEV_CURVE = setOf("dev", "devtrait", "development", "devcurve")
+        /** Seasons in the league; what the practice squad's veteran places count (CBA Article 33). */
+        val ACCRUED = setOf("accruedseasons", "accrued", "experience", "exp", "yearsexp", "yearspro")
     }
 
     /**

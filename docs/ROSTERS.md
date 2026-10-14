@@ -44,10 +44,14 @@ ratings.
   or give `ratings` codes (0-99) for exact numbers: `spd acc str agi awr prc
   thp tas tam tad cth srr mrr drr rls rbk pbk tak pow mcv zcv kpw kac` and
   more. Anything you leave out is filled in sensibly.
-- **Optional:** `number`, `age`, `college`, `height` ("6-2"), `weight`,
-  `archetype`, `dev`.
-- **Roster size:** up to 53 per club go on the roster, the next 16 on the
-  practice squad. List 53 or more and that is the club's real roster: the
+- **Optional:** `number`, `age`, `experience` (accrued seasons), `college`,
+  `height` ("6-2"), `weight`, `archetype`, `dev`.
+- **Experience** decides who is a practice-squad veteran: more than two
+  accrued seasons. Leave it out and it is worked out from age, so give
+  squad players an age or an experience.
+- **Roster size:** up to 53 per club go on the roster, the next best on the
+  practice squad - 16 places, no more than 6 veterans and 3 at a position,
+  as the NFL counts them; anyone past that is a free agent. List 53 or more and that is the club's real roster: the
   game adds nobody (no fullback if you list none). List fewer and the
   positions you leave short are filled with made-up players so the club
   can take the field.

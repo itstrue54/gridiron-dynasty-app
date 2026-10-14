@@ -1339,6 +1339,12 @@ An unrecognised position is an error, not a guess. Unknown columns are listed,
 never silently dropped. Every import returns an `ImportReport` and the UI must
 show it.
 
+**Accrued seasons** come from an `experience` column (`exp`, `accrued`,
+`yearsExp` and the like) when the file has one; otherwise they are his age
+less 22. A man with no age is given one from his seasons when the file has
+those, and only otherwise a guess of 24-31 - which, as accrued seasons,
+would make nearly every unaged squad man one of its six veterans.
+
 **Determinism holds.** Everything invented during an import comes from the
 seed, so the same file always produces the same players.
 
@@ -1356,8 +1362,10 @@ carries no fullback has none, and the offence lines up two running backs
 where a formation calls for one. Only a position the game cannot play
 without, left with nobody at all, keeps one generated man, and the import
 says so. A club he lists short of 53 keeps generated men where he left it
-short, so it can dress. Past 53 his extras go to the practice squad, and
-past that to the street. Players on no club are free agents, alongside the
+short, so it can dress. Past 53 his best extras go to the practice squad as
+far as its places go by the CBA's count (§6.1: sixteen, six of them for
+veterans, three a position), and the rest to the street, which the import
+says. Players on no club are free agents, alongside the
 street every new league is generated with (§6.1).
 
 **Front offices and staffs** (`StaffJson`, `StaffImport`). A club in the
