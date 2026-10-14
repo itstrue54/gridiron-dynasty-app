@@ -2647,3 +2647,11 @@ A punt names the man who fielded it, returned or fair caught. The words come fro
 **Decision.** A club over its game-day limit sits a quarterback past its two first; he is named the emergency if it dresses two (`GameDay.emergencyQuarterback`, the best fit one left), carried on `GameTeam.emergencyQb`, and put in at quarterback by `DepthChart.rested` only once every dressed quarterback is out. He is on the field, tires and can be hurt like anyone, and his snaps are his club's (`GameSimulator.sideOf`).
 
 **Consequences.** The place a third quarterback took goes to another man. 500 games against #30: all 23 per-game bands pass and none moves past noise (points a game 22.1 to 22.2, yards 350 to 349, home win rate 0.56 to 0.57). The injury draw moves only in the rare game an emergency plays. No save change.
+
+## ADR-0xx — A head coach knows one side of the ball better than the other
+
+**Context.** A head coach could run either side's scheme, but nothing on the field cared which: his game plan rating was unused (his coordinators' job) and a defensive head coach ran an offence as well as an offensive one did.
+
+**Decision.** A coach has `offenseKnowledge` and `defenseKnowledge`, both optional. Null reads as his game plan on his own scheme's side and 30 points less on the other, so no existing coach needs rewriting. A side's game plan is the coordinator's rating moved by half of the head coach's knowledge of that side over the league's head coaches' average. Measuring against the league's heads, not a fixed number, is what keeps the league's scoring where it was calibrated: generated head coaches all come from the offence, and a fixed baseline would have cut every defence by the same gap. Each spring he learns the weak side, 4 points a year, up to 5 short of his own.
+
+**Consequences.** Eight leagues against the same seeds with the share at 0: points a game 22.20 against 21.99, spread of wins 3.25 against 3.20. No calibration band moves. Tuning gains four `staff.knowledge*` fields; save step 65, version 66, with nothing to move.

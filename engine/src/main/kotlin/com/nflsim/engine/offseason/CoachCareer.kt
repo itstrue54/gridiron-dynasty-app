@@ -42,11 +42,11 @@ object CoachCareer {
         val own = rng.split("career|${c.id.v}|${c.age}")
         fun move(r: Int) = (r + change + own.gaussian(0f, t.careerNoise)).roundToInt().coerceIn(0, 100)
         val r = c.ratings
-        return c.copy(
+        return SchemeKnowledge.learn(c.copy(
             age = c.age + 1,
             ratings = CoachRatings(move(r.development), move(r.gameplan), move(r.adjustments),
                 move(r.discipline), move(r.motivation), move(r.evaluation)),
-        )
+        ), t, own.split("knowledge"))
     }
 
     /** Where he is in his career, in words, for the Staff screen. */

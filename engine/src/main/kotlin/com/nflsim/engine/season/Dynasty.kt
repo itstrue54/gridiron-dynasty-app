@@ -185,8 +185,8 @@ object DynastyEngine {
                 staffPlan = com.nflsim.engine.gen.Tendencies.of(team.staff, league.coaches),
                 adjustments = league.coaches[team.staff.headCoach]?.ratings?.adjustments ?: 50,
                 discipline = league.coaches[team.staff.headCoach]?.ratings?.discipline,
-                offGameplan = league.coaches[team.staff.offCoordinator]?.ratings?.gameplan,
-                defGameplan = league.coaches[team.staff.defCoordinator]?.ratings?.gameplan,
+                offGameplan = com.nflsim.engine.offseason.SchemeKnowledge.plan(league, team, offense = true),
+                defGameplan = com.nflsim.engine.offseason.SchemeKnowledge.plan(league, team, offense = false),
                 stGameplan = league.coaches[team.staff.stCoordinator]?.ratings?.gameplan,
             )
         }

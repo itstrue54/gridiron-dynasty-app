@@ -310,6 +310,8 @@ whole play as calibrated and only the gap between two clubs shows:
 | motivation | head coach | How fast a slump fades (§10.1's form): `motivationSlump` (0.5) of its weekly decay faster per 100 over the mean, as much slower under it. A hot streak fades the same either way |
 | evaluation | head coach | His eye for talent, added to the scouting department everywhere the club reads how well it knows a player (`Scouting.department`): `evaluationScouting` (0.5) points a point over the mean |
 
+| scheme knowledge | head coach | How well he knows each side of the ball (`offenseKnowledge`, `defenseKnowledge`, 0-100). He knows his own scheme's side as well as his game plan rating and the other `knowledgeGap` (30) less. A side's game plan on the field is its coordinator's rating moved by `knowledgeShare` (0.5) of the head coach's knowledge of that side over the league's head coaches' average (`SchemeKnowledge.plan`), so a defensive head coach needs a strong offensive coordinator, and the reverse. Measured against the league's head coaches, a league of identical head coaches plays as calibrated. Every spring he learns the side he did not come up with, `knowledgeGrowth` (4) points a year, until he is `knowledgeCapGap` (5) short of his own. The Staff screen reads him as offensive- or defensive-minded and shows both |
+
 A head coach's game plan is his coordinators' job, and a position coach's
 only rating that matters is development. An empty chair is a league-average
 coach.

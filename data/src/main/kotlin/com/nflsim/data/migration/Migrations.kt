@@ -128,6 +128,8 @@ object Migrations {
         // The tuning table's AI gains camp's thresholds, defaulted on read.
         Step(63, "clubs cut and trade at camp on what it showed (SPEC 7); nothing to move") { it },
         Step(64, "injured reserve follows the NFL's rules: games missed, eight designations (SPEC 6.1)", ::armReserveRules),
+        // An old coach decodes with no stored knowledge, which reads as his default: his game plan on his own side, less on the other.
+        Step(65, "head coaches know one side of the ball better than the other (SPEC 4.7); nothing to move") { it },
     )
 
     /**

@@ -158,9 +158,16 @@ class TradeDeskTest {
 
     @Test
     fun `a pick traded at the draft room is drafted by its new owner`() {
-        var d = dynasty
-        while (d.phase != DynastyPhase.OFFSEASON) d = DynastyEngine.advance(d)
-        val pause = OffseasonEngine.runToContracts(d).decide(null)
+        // The front office plays the user's club here and may trade its own
+        // first away; the test is about a first that is still ours, so it
+        // takes the first of these leagues where the club kept it.
+        val (d, pause) = (listOf(21L) + (22L..30L)).firstNotNullOf { seed ->
+            val league = LeagueGenerator.generate(2026, seed)
+            var d = DynastyEngine.start(league, 2026, seed, league.teams.first().id).let { DynastyEngine.advance(it) }
+            while (d.phase != DynastyPhase.OFFSEASON) d = DynastyEngine.advance(d)
+            val pause = OffseasonEngine.runToContracts(d).decide(null)
+            (d to pause).takeIf { pause.tradeBook.picks.any { it.owner == d.userTeam && it.year == pause.year && it.round == 1 } }
+        }
         val tb = pause.tradeBook
         val first = tb.picks.first { it.owner == d.userTeam && it.year == pause.year && it.round == 1 }
         // Our first-rounder for plenty of their later picks: a club that likes
