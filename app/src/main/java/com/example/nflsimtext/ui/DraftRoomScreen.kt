@@ -17,6 +17,7 @@ import com.example.nflsimtext.ui.components.PrimaryButton
 import com.example.nflsimtext.ui.components.RowData
 import com.example.nflsimtext.ui.components.SecondaryButton
 import com.example.nflsimtext.ui.components.Situation
+import com.example.nflsimtext.ui.components.FilterChipRow
 import com.example.nflsimtext.ui.components.SituationBlock
 import com.example.nflsimtext.ui.components.StatusTag
 import com.example.nflsimtext.ui.components.TagTone
@@ -72,9 +73,17 @@ fun DraftRoomScreen(
     val clock = room.onTheClock
     // The prospect whose scouting report is open, before anyone is drafted.
     var report by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Int?>(null) }
-    val board = room.board.available
+    // The board by position: All, or one position's men, still best first by the scouts' read.
+    var position by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(ALL) }
+    val positions = listOf(ALL) + com.nflsim.engine.model.Position.entries
+        .filter { pos -> room.board.available.any { it.position == pos } }.map { it.label }
+    if (position !in positions) position = ALL
+    val wanted = room.board.available.filter { position == ALL || it.position.label == position }
+    val board = wanted
         .sortedByDescending { lens(it).view(overall(it)).point }
         .take(BOARD_DEPTH)
+    // Receivers and corners, on their own: what each would be in the slot, as the scouts read it.
+    val slotView = position == com.nflsim.engine.model.Position.WR.label || position == com.nflsim.engine.model.Position.CB.label
 
     ScreenList {
         // How the user's free-agency offers went, when he made them.
@@ -119,23 +128,24 @@ fun DraftRoomScreen(
                 SituationBlock(
                     "On the board",
                     situation = Situation.THIRD_DOWN,
-                    meta = "${room.board.available.size} left",
+                    meta = if (position == ALL) "${room.board.available.size} left" else "${wanted.size} at $position",
                 ) {
+                    FilterChipRow(positions, position, { position = it }, Modifier.padding(bottom = NdTheme.spacing.s))
                     DataTable(
                         columns = listOf(
                             ColumnSpec("Pos", 1.0f),
                             ColumnSpec("Prospect", 2.2f),
                             ColumnSpec("Ovr", 1.1f, numeric = true, tier = true),
+                        ) + (if (slotView) listOf(ColumnSpec("Slot", 1.1f, numeric = true, tier = true)) else emptyList()) +
                             ColumnSpec("Fit", 0.6f, numeric = true),
-                        ),
                         rows = board.map { p ->
                             RowData(
                                 listOf(
                                     p.position.label,
                                     p.name,
                                     lens(p).view(overall(p)).text,
+                                ) + (if (slotView) listOf(com.nflsim.engine.ratings.slotOverall(p)?.let { lens(p).view(it).text } ?: "") else emptyList()) +
                                     SchemeFitGrade.letter(schemeFit(p, scheme(p))),
-                                ),
                                 onClick = { report = p.id.v },
                             )
                         },
@@ -151,7 +161,8 @@ fun DraftRoomScreen(
             item {
                 PrimaryButton(
                     "Let the scouts pick",
-                    { board.firstOrNull()?.let { scope.launch { store.draftPlayer(it.id.v) } } },
+                    // The top of the whole board, whatever position is showing.
+                    { room.board.available.maxByOrNull { lens(it).view(overall(it)).point }?.let { scope.launch { store.draftPlayer(it.id.v) } } },
                     Modifier.fillMaxWidth(),
                     enabled = !store.busy && board.isNotEmpty(),
                 )
@@ -297,3 +308,6 @@ private const val BOARD_DEPTH = 20
 
 /** How many picks of the league's draft to list. */
 private const val RECENT_PICKS = 12
+
+/** The draft board's filter for every position at once. */
+private const val ALL = "All"
