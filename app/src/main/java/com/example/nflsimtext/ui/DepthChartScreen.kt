@@ -173,7 +173,10 @@ fun DepthChartScreen(
         }
         SPOTS.forEach { spot ->
             val chart = chartFor(spot.position)
-            val list = chart.forPackage(spot.keys.first(), spot.position)
+            // Receivers and corners three deep or more: the order the game plays them in, the third the slot.
+            val slotted = spot.count >= 3 && com.nflsim.engine.ratings.OverallWeights.forSlot(spot.position) != null
+            val list = if (slotted) chart.withSlot(spot.keys.first(), spot.position, chart.at(spot.position).size, schemeFor(spot.position))
+                else chart.forPackage(spot.keys.first(), spot.position)
             if (list.size <= 1) return@forEach
             val pinned = spot.keys.firstNotNullOfOrNull { pins.packages[it]?.get(spot.position) }.orEmpty()
             val key = "pkg-${spot.label}"
@@ -194,8 +197,13 @@ fun DepthChartScreen(
                     onAuto = if (pinned.isEmpty()) null else ({ save(write(null)) }),
                 ) {
                     shown.indices.forEach { i ->
+                        // The slot shows what he is inside, not his overall.
+                        val inSlot = slotted && i == 2
                         PlayerRow(
-                            i, shown[i], overall(shown[i], schemeFor(spot.position)), shown[i].id.v in pinned,
+                            i, shown[i],
+                            if (inSlot) com.nflsim.engine.ratings.slotOverall(shown[i], schemeFor(spot.position)) ?: 0
+                                else overall(shown[i], schemeFor(spot.position)),
+                            shown[i].id.v in pinned, slot = inSlot,
                             canUp = i > 0, canDown = i < shown.size - 1, inPackage = i < spot.count,
                             fit = SchemeFitGrade.letter(schemeFit(shown[i], schemeFor(spot.position))),
                             hurt = shown[i].id.v in hurtNow,
@@ -558,6 +566,8 @@ private fun PlayerRow(
     inPackage: Boolean = true,
     fit: String = "",
     hurt: Boolean = false,
+    /** The package's slot man: his rating is his slot rating. */
+    slot: Boolean = false,
     onUp: () -> Unit,
     onDown: () -> Unit,
 ) {
@@ -576,6 +586,7 @@ private fun PlayerRow(
             modifier = Modifier.weight(1f),
         )
         if (hurt) StatusTag("Hurt", TagTone.URGENT, Modifier.padding(end = NdTheme.spacing.xs))
+        if (slot) StatusTag("Slot", TagTone.INFO, Modifier.padding(end = NdTheme.spacing.xs))
         if (pinned) StatusTag("Pinned", TagTone.INFO, Modifier.padding(end = NdTheme.spacing.xs))
         RatingValue(ovr, Modifier.width(30.dp))
         TextButton(

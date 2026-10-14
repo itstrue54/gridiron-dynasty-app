@@ -165,6 +165,31 @@ fun PlayerCardScreen(
             }
         }
 
+        // A receiver or a corner inside, in three-receiver sets and the nickel: a rating of its own.
+        com.nflsim.engine.ratings.slotOverall(player, scheme)?.let { slot ->
+            item {
+                val inSlot = lens.view(slot)
+                val outside = lens.view(overall(player, scheme))
+                SituationBlock("In the slot", meta = if (player.position == Position.WR) "Slot receiver" else "Slot corner") {
+                    AttributeBar(
+                        "Slot rating", inSlot.point,
+                        band = if (inSlot.exact) null else inSlot.low..inSlot.high, text = inSlot.text,
+                    )
+                    Text(
+                        (if (player.position == Position.WR) "Inside he lives on short routes, quickness and hands in traffic. "
+                            else "Inside he covers in space, changes direction and tackles in the run game. ") +
+                            when {
+                                inSlot.point >= outside.point + 3 -> "He is better there than outside."
+                                inSlot.point <= outside.point - 3 -> "He is better outside."
+                                else -> "He plays about the same inside or out."
+                            },
+                        style = NdTheme.type.body, color = c.chalkDim,
+                        modifier = Modifier.padding(top = NdTheme.spacing.xs),
+                    )
+                }
+            }
+        }
+
         item {
             SituationBlock("Scheme fit", meta = if (own) scheme.name else "Your ${scheme.name}") {
                 val inScheme = lens.view(overall(player, scheme))

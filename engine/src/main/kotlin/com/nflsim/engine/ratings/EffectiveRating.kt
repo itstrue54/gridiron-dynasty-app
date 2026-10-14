@@ -92,6 +92,25 @@ fun overall(player: Player, scheme: Scheme? = null): Int {
     return (sum / weightTotal).roundToInt().coerceIn(1, 99)
 }
 
+/**
+ * A receiver's or a corner's overall in the slot (OverallWeights.forSlot), on
+ * the same scale as his overall and adjusted for [scheme] the same way; null
+ * at any other position. The depth chart puts the best of it inside in three-
+ * receiver sets and the nickel.
+ */
+fun slotOverall(player: Player, scheme: Scheme? = null): Int? {
+    val weights = OverallWeights.forSlot(player.position) ?: return null
+    val ctx = scheme?.let { RatingContext.forPlayer(player, it) }
+    var sum = 0f
+    var weightTotal = 0f
+    for ((ratingId, weight) in weights) {
+        val value = if (ctx != null) effectiveRating(player, ratingId, ctx) else player.ratings[ratingId]
+        sum += value * weight
+        weightTotal += weight
+    }
+    return (sum / weightTotal).roundToInt().coerceIn(1, 99)
+}
+
 /** How well this player suits a scheme, 0.0 to 1.0. Used by AI GMs and the UI. */
 fun schemeFit(player: Player, scheme: Scheme): Float =
     scheme.fitFor(player.position, player.archetype)

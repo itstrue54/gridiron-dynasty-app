@@ -115,4 +115,29 @@ object OverallWeights {
 
     fun forPosition(position: Position): Map<RatingId, Float> =
         byPosition[position] ?: error("no overall weights defined for $position")
+
+    /**
+     * The slot: a receiver inside, against a nickel, lives on short routes,
+     * quickness off the line and hands in traffic more than on long speed; a
+     * corner inside covers him in space, changes direction and tackles in
+     * the run game more than he presses at the line.
+     */
+    private val SLOT_WR = mapOf(
+        ROUTE_SHORT to .17f, CATCHING to .15f, AGILITY to .12f, ACCELERATION to .11f,
+        CATCH_IN_TRAFFIC to .11f, ROUTE_MID to .10f, RELEASE to .08f, AWARENESS to .06f,
+        SPEED to .06f, ELUSIVENESS to .04f,
+    )
+
+    private val SLOT_CB = mapOf(
+        MAN_COVERAGE to .18f, ZONE_COVERAGE to .16f, AGILITY to .14f, ACCELERATION to .12f,
+        PLAY_RECOGNITION to .12f, SPEED to .08f, TACKLE to .08f, AWARENESS to .06f,
+        PURSUIT to .03f, CATCHING to .03f,
+    )
+
+    /** The slot's weights for a receiver or a corner; null at any other position. */
+    fun forSlot(position: Position): Map<RatingId, Float>? = when (position) {
+        Position.WR -> SLOT_WR
+        Position.CB -> SLOT_CB
+        else -> null
+    }
 }

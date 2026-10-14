@@ -133,6 +133,8 @@ object DraftRunner {
         val available: List<Player> = emptyList(),
         /** The slot the draft stopped on, if it stopped. */
         val stoppedAt: Int? = null,
+        /** Every pick's grade (DraftGrades), by overall number. */
+        val grades: Map<Int, DraftGrades.Grade> = emptyMap(),
     )
 
     fun run(
@@ -172,6 +174,9 @@ object DraftRunner {
         val available = prospects.toMutableList()
         val picks = mutableListOf<DraftPick>()
         val drafted = mutableMapOf<Int, Player>()
+        // The league's board, for grading each pick as it is made.
+        val consensus = DraftGrades.consensus(prospects, ai, scoutingTuning)
+        val grades = mutableMapOf<Int, DraftGrades.Grade>()
 
         val board = slots.toMutableList()
         val movedUp = mutableSetOf<TeamId>()
@@ -219,7 +224,7 @@ object DraftRunner {
             // the club sits on the clock, so a board is consistent rather than
             // noisy - a club that is high on a man stays high on him.
             if (stopBefore != null && stopBefore(overallPick, team)) {
-                return Result(picks, drafted, emptyList(), available.toList(), overallPick)
+                return Result(picks, drafted, emptyList(), available.toList(), overallPick, grades)
             }
 
             val (dept, focus) = scouting(team)
@@ -247,9 +252,12 @@ object DraftRunner {
             )
             drafted[signed.id.v] = signed
             picks += DraftPick(round, overallPick, team.v, signed.id.v)
+            grades[overallPick] = DraftGrades.grade(
+                overallPick, consensus[choice.id.v] ?: prospects.size, needs[choice.position] ?: 0.4f,
+                schemeFit(choice, scheme), choice.position.label, ai)
             overallPick++
         }
-        return Result(picks, drafted, available.toList())
+        return Result(picks, drafted, available.toList(), grades = grades)
     }
 
     /**

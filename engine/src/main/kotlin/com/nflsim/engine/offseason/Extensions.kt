@@ -56,7 +56,11 @@ object Extensions {
             .toMutableMap()
         val free = players.filter { it.teamId == null }.toMutableList()
         val signings = mutableListOf<Signing>()
-        val needBar = TeamNeeds.bar(roster, league.tuning.needs) { id, pos -> scheme(id, pos) }
+        // The league's bar for need, from rosters as they stood before anyone re-signed: a
+        // user who decided his own men first has them back already, and the AI deciding
+        // for him would not yet - the bar every other club is judged by must not turn on which.
+        val beforeSigning = roster.mapValues { (_, men) -> men.filterNot { it.contract?.signedYear == year } }
+        val needBar = TeamNeeds.bar(beforeSigning, league.tuning.needs) { id, pos -> scheme(id, pos) }
         val t = league.tuning.ai
 
         league.teams.forEach { team ->

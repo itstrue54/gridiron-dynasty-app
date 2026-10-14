@@ -32,6 +32,23 @@ class DepthChart private constructor(
         return top + chart.filter { it.id !in topIds }
     }
 
+    /**
+     * The [count] receivers or corners at [position] the package [key] puts on
+     * the field, in order: the two outside, then the slot, then the rest. With
+     * the package pinned, the club's order stands - its third man is its slot.
+     * Without, the two best by overall go outside and the best in the slot of
+     * those left (slotOverall) goes inside: a slot specialist plays there over
+     * a better all-round receiver who would otherwise be the third.
+     */
+    fun withSlot(key: String, position: Position, count: Int, scheme: Scheme): List<Player> {
+        if (count < 3 || pins.packages[key]?.get(position).orEmpty().isNotEmpty()) return forPackage(key, position).take(count)
+        val chart = at(position)
+        val outside = chart.take(2)
+        val slot = chart.drop(2).maxByOrNull { com.nflsim.engine.ratings.slotOverall(it, scheme) ?: 0 }
+            ?: return chart.take(count)
+        return (outside + slot + chart.drop(2).filter { it.id != slot.id }).take(count)
+    }
+
     /** Returners the club pinned, if they are still on the roster. */
     val kickReturner: Player? get() = pins.kickReturner?.let { roster[it] }
     val puntReturner: Player? get() = pins.puntReturner?.let { roster[it] }
@@ -115,7 +132,7 @@ data class OffenseUnit(
                     ?: error("no quarterback on the roster"),
                 backs = backs.ifEmpty { depth.at(Position.RB).take(1) },
                 tightEnds = depth.forPackage(key, Position.TE).take(personnel.tightEnds),
-                receivers = depth.forPackage(key, Position.WR).take(personnel.receivers),
+                receivers = depth.withSlot(key, Position.WR, personnel.receivers, scheme),
                 line = listOf(Position.LT, Position.LG, Position.C, Position.RG, Position.RT)
                     .mapNotNull { depth.starter(it) },
                 scheme = scheme,
@@ -155,7 +172,7 @@ data class DefenseUnit(
                 edges = depth.forPackage(key, Position.EDGE).take(edgeCount),
                 interior = depth.forPackage(key, Position.DT).take(interiorCount),
                 linebackers = depth.forPackage(key, Position.LB).take(lbCount),
-                corners = depth.forPackage(key, Position.CB).take(cbCount),
+                corners = depth.withSlot(key, Position.CB, cbCount, scheme),
                 safeties = depth.forPackage(key, Position.S).take(sCount),
                 scheme = scheme,
             )

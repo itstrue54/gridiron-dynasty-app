@@ -1191,6 +1191,25 @@ object OffseasonEngine {
                 stopBefore = { overall, onTheClock -> onTheClock == team && overall !in userPicks },
             ).second
 
+        /**
+         * The GM's pick for [team]: its slot on the clock made the way the
+         * league's GMs draft - the board as its scouts read it, its needs and
+         * its scheme - or, with [all], every pick it has left. [userPicks]
+         * with those added, each the man the GM took.
+         */
+        fun gmPicks(team: TeamId, userPicks: Map<Int, Int>, all: Boolean = false): Map<Int, Int> {
+            val current = boardFor(team, userPicks).stoppedAt ?: return userPicks
+            val run = stepDraft(
+                ctx, state, rng, userPicks,
+                // Stop at this club's next undecided slot past the one it is handing over, unless it hands them all.
+                stopBefore = { overall, onTheClock ->
+                    onTheClock == team && overall !in userPicks && !all && overall != current
+                },
+            ).second
+            val made = run.picks.filter { it.team == team.v && it.overallPick !in userPicks && (all || it.overallPick == current) }
+            return userPicks + made.associate { it.overallPick to it.player }
+        }
+
         /** The draft run to the end, and then the rest of the offseason. */
         fun finish(userPicks: Map<Int, Int> = emptyMap()): Pair<Dynasty, OffseasonReport> =
             finishFromDraft(this, userPicks)

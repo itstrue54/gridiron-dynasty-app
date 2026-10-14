@@ -2655,3 +2655,19 @@ A punt names the man who fielded it, returned or fair caught. The words come fro
 **Decision.** A coach has `offenseKnowledge` and `defenseKnowledge`, both optional. Null reads as his game plan on his own scheme's side and 30 points less on the other, so no existing coach needs rewriting. A side's game plan is the coordinator's rating moved by half of the head coach's knowledge of that side over the league's head coaches' average. Measuring against the league's heads, not a fixed number, is what keeps the league's scoring where it was calibrated: generated head coaches all come from the offence, and a fixed baseline would have cut every defence by the same gap. Each spring he learns the weak side, 4 points a year, up to 5 short of his own.
 
 **Consequences.** Eight leagues against the same seeds with the share at 0: points a game 22.20 against 21.99, spread of wins 3.25 against 3.20. No calibration band moves. Tuning gains four `staff.knowledge*` fields; save step 65, version 66, with nothing to move.
+
+## ADR-0xx — The slot is a spot on the depth chart, not a position
+
+**Context.** A slot receiver and a slot corner play a different game from the men outside, and the engine had them only as archetypes (Slot, Slot CB) that moved scheme fit. Who played inside was simply the third man on the chart by overall.
+
+**Decision.** The slot is a role, not a roster position: players stay WR and CB, as NFL rosters list them, so roster sizes, contracts, the draft and imports are untouched. Every receiver and corner has a slot rating (`slotOverall`) from slot weights next to his position's. In packages three receivers or three corners deep, the two best by overall play outside and the best of the rest by slot rating plays inside (`DepthChart.withSlot`); a club's pinned order stands. Slot weights live with the position weights in `OverallWeights`, where every overall's weights are.
+
+**Consequences.** A slot specialist now plays inside over a better all-round third man. 500 games against main 9d61ad4: all 23 bands pass, points a game 22.4 to 22.2, yards per carry 4.47 to 4.43, passing touchdowns 1.51 to 1.49. No save change: a pinned package order already says who is third.
+
+## ADR-0xx — A pick is graded on what the league could see
+
+**Context.** The user wanted grades after each pick. Grading against a prospect's true ratings would tell the user what his scouts cannot, which breaks the scouting lens (SPEC 4.6): a C on the man he loved would reveal the miss before a snap.
+
+**Decision.** Grades read the class as the league's boards do: one department of average strength (`ai.draftGradeConsensusDept`) watching the whole class through the lens, as viewer 0, nobody's club. A pick's score is (pick + 16) / (rank + 16), moved by need and fit, in bands to a letter; every pick is graded inside `DraftRunner.run`, where each club's needs and scheme already are. Grading draws no random numbers and changes no pick.
+
+**Consequences.** A grade can be wrong in the way real ones are: a man every board missed grades as a reach and may be a star. Tuning gains five `ai.draftGrade*` fields; save step 66, version 67, nothing to move.
