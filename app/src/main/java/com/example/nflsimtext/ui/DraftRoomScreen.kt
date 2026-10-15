@@ -218,9 +218,15 @@ fun DraftRoomScreen(
         val recent = room.board.picks
             .filter { pick -> room.pause.prospectsById[pick.player]?.let { com.example.nflsimtext.ui.components.PositionFilter.shows(position, it) } ?: true }
             .takeLast(RECENT_PICKS).reversed()
-        if (recent.isNotEmpty()) {
+        if (room.board.picks.isNotEmpty()) {
             item {
                 SituationBlock("Off the board", meta = "Newest first") {
+                    // Once the draft is done the board, and its filter, are gone; the picks carry their own.
+                    if (clock == null) {
+                        com.example.nflsimtext.ui.components.PositionFilterRow(
+                            room.board.picks.mapNotNull { room.pause.prospectsById[it.player] }, position, { position = it },
+                            Modifier.padding(bottom = NdTheme.spacing.s))
+                    }
                     recent.forEach { pick ->
                         val club = dynasty.league.teams.firstOrNull { it.id.v == pick.team }
                         val p = room.pause.prospectsById[pick.player]
