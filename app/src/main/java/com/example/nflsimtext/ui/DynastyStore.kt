@@ -186,7 +186,8 @@ class DynastyStore(private val saveDir: File) {
             val fresh = withContext(Dispatchers.Default) {
                 val team = teamAbbrev
                     ?.let { a -> league.teams.firstOrNull { it.abbrev == a } }
-                    ?: league.teams.random()
+                    // "Surprise me": a club drawn from the seed, so a seed always replays the same dynasty.
+                    ?: league.teams.random(kotlin.random.Random(seed))
                 DynastyEngine.start(league, YEAR, seed, TeamId(team.id.v)).copy(editPlayers = editPlayers)
             }
             dynasty = fresh

@@ -34,11 +34,11 @@ class RosterMovesTest {
         store.releaseFromPracticeSquad(squadMan.id.v)
         assertTrue(squadMan.id !in store.dynasty!!.team.practiceSquad)
 
-        // A young man of the squad man's position, so the squad's count by position has room for him.
+        // A young man the squad has room for: under the veteran cap and the count by position.
         val d1 = store.dynasty!!
+        val squad = d1.team.practiceSquad.map { d1.league.player(it) }
         val young = d1.league.roster(d1.userTeamId)
-            .firstOrNull { !PracticeSquads.isVeteran(it) && it.injuryWeeks == 0 && it.position == squadMan.position }
-            ?: d1.league.roster(d1.userTeamId).first { !PracticeSquads.isVeteran(it) && it.injuryWeeks == 0 }
+            .first { !PracticeSquads.isVeteran(it) && it.injuryWeeks == 0 && PracticeSquads.hasRoom(squad, it) }
         store.releaseToPracticeSquad(young.id.v)
         val d2 = store.dynasty!!
         assertTrue(store.message!!, young.id in d2.team.practiceSquad)
