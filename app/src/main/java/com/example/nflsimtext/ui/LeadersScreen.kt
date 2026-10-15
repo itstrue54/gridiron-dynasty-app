@@ -58,7 +58,14 @@ fun LeadersScreen(
     // A man who has retired since has no card to open.
     val onPlayer = { id: Int -> if (dynasty.league.playersById.containsKey(com.nflsim.engine.model.PlayerId(id))) card = id }
     var category by remember { mutableStateOf(LEADER_CATEGORIES.first().first) }
-    val entries = LEADER_CATEGORIES.first { it.first == category }.second(dynasty.league, dynasty.playerStats, SHOWN)
+    var position by remember { mutableStateOf(com.example.nflsimtext.ui.components.PositionFilter.ALL) }
+    // The whole category, so a position's leaders are its best fifteen rather than the few in the league's.
+    val everyone = LEADER_CATEGORIES.first { it.first == category }.second(dynasty.league, dynasty.playerStats, Int.MAX_VALUE)
+    val men = everyone.mapNotNull { dynasty.league.playersById[it.player] }
+    val entries = everyone.filter { e ->
+        position == com.example.nflsimtext.ui.components.PositionFilter.ALL ||
+            dynasty.league.playersById[e.player]?.let { com.example.nflsimtext.ui.components.PositionFilter.shows(position, it) } == true
+    }.take(SHOWN)
     ScreenList {
         item {
             Column {
@@ -70,8 +77,9 @@ fun LeadersScreen(
             }
         }
         item { FilterChipRow(LEADER_CATEGORIES.map { it.first }, category, { category = it }) }
+        item { com.example.nflsimtext.ui.components.PositionFilterRow(men, position, { position = it }) }
         item {
-            SituationBlock(category, meta = "Top $SHOWN") {
+            SituationBlock(category, meta = if (position == com.example.nflsimtext.ui.components.PositionFilter.ALL) "Top $SHOWN" else "Top $SHOWN at $position") {
                 if (entries.isEmpty()) {
                     Text("Nobody has a number here yet. Play a week.", style = NdTheme.type.body, color = c.chalkDim)
                 } else {

@@ -29,6 +29,7 @@ import com.nflsim.engine.season.Dynasty
 fun HistoryScreen(dynasty: Dynasty, onBack: () -> Unit = {}) {
     val c = NdTheme.colors
     val history = dynasty.league.history
+    var position by remember { mutableStateOf(com.example.nflsimtext.ui.components.PositionFilter.ALL) }
     if (history.seasons.isEmpty()) {
         Column(Modifier.fillMaxSize().padding(NdTheme.spacing.xl)) {
             // A season joins the record when the year turns over, not when its
@@ -76,9 +77,15 @@ fun HistoryScreen(dynasty: Dynasty, onBack: () -> Unit = {}) {
             }
         }
 
-        if (history.hallOfFame.isNotEmpty()) {
+        // One position filter for the league's men: the hall of fame and the careers finished.
+        if (history.hallOfFame.isNotEmpty() || history.retired.isNotEmpty()) item {
+            com.example.nflsimtext.ui.components.PositionLabelFilterRow(
+                history.hallOfFame.map { it.position } + history.retired.map { it.position }, position, { position = it })
+        }
+        val famers = history.hallOfFame.filter { com.example.nflsimtext.ui.components.PositionFilter.showsLabel(position, it.position) }
+        if (famers.isNotEmpty()) {
             item {
-                SituationBlock("Hall of fame", meta = "${history.hallOfFame.size} in") {
+                SituationBlock("Hall of fame", meta = "${famers.size} in") {
                     DataTable(
                         columns = listOf(
                             ColumnSpec("Pos", 0.8f),
@@ -87,7 +94,7 @@ fun HistoryScreen(dynasty: Dynasty, onBack: () -> Unit = {}) {
                             ColumnSpec("Yrs", 0.7f, numeric = true),
                             ColumnSpec("Career", 1.2f, numeric = true),
                         ),
-                        rows = history.hallOfFame
+                        rows = famers
                             .sortedByDescending { it.inducted }
                             .map { man ->
                                 RowData(listOf(
@@ -191,7 +198,8 @@ fun HistoryScreen(dynasty: Dynasty, onBack: () -> Unit = {}) {
             }
         }
 
-        val retired = history.retired.sortedByDescending { it.career.total { s -> s.passYards + s.rushYards + s.receivingYards } }
+        val retired = history.retired.filter { com.example.nflsimtext.ui.components.PositionFilter.showsLabel(position, it.position) }
+            .sortedByDescending { it.career.total { s -> s.passYards + s.rushYards + s.receivingYards } }
         if (retired.isNotEmpty()) {
             item {
                 SituationBlock("Finished", meta = "${history.retired.size} careers") {

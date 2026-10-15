@@ -462,7 +462,7 @@ private fun <T> List<T>.toggle(x: T): List<T> = if (x in this) this - x else thi
 private const val ALL = "ALL"
 /** What holding a man's row does, as a screen reader says it. */
 private const val CARD = "open his card"
-private val GROUPS = listOf(ALL) + com.nflsim.engine.model.PositionGroup.entries.map { it.name }
+private val GROUPS = com.example.nflsimtext.ui.components.PositionFilter.CHOICES
 
 private fun money(thousands: Int): String =
     if (thousands >= 1_000) "$%.1fM".format(thousands / 1_000.0) else "$%dk".format(thousands)

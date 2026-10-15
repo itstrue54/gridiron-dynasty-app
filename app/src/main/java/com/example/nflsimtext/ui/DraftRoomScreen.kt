@@ -74,16 +74,14 @@ fun DraftRoomScreen(
     // The prospect whose scouting report is open, before anyone is drafted.
     var report by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Int?>(null) }
     // The board by position: All, or one position's men, still best first by the scouts' read.
+    // The board by position group, as every list of players is; the same filter narrows the picks made.
     var position by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(ALL) }
-    val positions = listOf(ALL) + com.nflsim.engine.model.Position.entries
-        .filter { pos -> room.board.available.any { it.position == pos } }.map { it.label }
-    if (position !in positions) position = ALL
-    val wanted = room.board.available.filter { position == ALL || it.position.label == position }
+    val wanted = room.board.available.filter { com.example.nflsimtext.ui.components.PositionFilter.shows(position, it) }
     val board = wanted
         .sortedByDescending { lens(it).view(overall(it)).point }
         .take(BOARD_DEPTH)
     // Receivers and corners, on their own: what each would be in the slot, as the scouts read it.
-    val slotView = position == com.nflsim.engine.model.Position.WR.label || position == com.nflsim.engine.model.Position.CB.label
+    val slotView = position == com.nflsim.engine.model.PositionGroup.WR.name || position == com.nflsim.engine.model.PositionGroup.CB.name
 
     ScreenList {
         // How the user's free-agency offers went, when he made them.
@@ -130,7 +128,8 @@ fun DraftRoomScreen(
                     situation = Situation.THIRD_DOWN,
                     meta = if (position == ALL) "${room.board.available.size} left" else "${wanted.size} at $position",
                 ) {
-                    FilterChipRow(positions, position, { position = it }, Modifier.padding(bottom = NdTheme.spacing.s))
+                    com.example.nflsimtext.ui.components.PositionFilterRow(room.board.available, position, { position = it },
+                        Modifier.padding(bottom = NdTheme.spacing.s))
                     DataTable(
                         columns = listOf(
                             ColumnSpec("Pos", 1.0f),
@@ -216,7 +215,9 @@ fun DraftRoomScreen(
             }
         }
 
-        val recent = room.board.picks.takeLast(RECENT_PICKS).reversed()
+        val recent = room.board.picks
+            .filter { pick -> room.pause.prospectsById[pick.player]?.let { com.example.nflsimtext.ui.components.PositionFilter.shows(position, it) } ?: true }
+            .takeLast(RECENT_PICKS).reversed()
         if (recent.isNotEmpty()) {
             item {
                 SituationBlock("Off the board", meta = "Newest first") {

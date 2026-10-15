@@ -38,6 +38,7 @@ fun DemandsScreen(
     val c = NdTheme.colors
     val asks = ContractDisputes.pending(dynasty.league, dynasty.userTeamId, dynasty.playerStats)
     val space = com.nflsim.engine.season.Transactions.spaceFor(dynasty.league, dynasty.userTeamId)
+    var position by remember { mutableStateOf(com.example.nflsimtext.ui.components.PositionFilter.ALL) }
 
     ScreenList {
         item {
@@ -64,7 +65,11 @@ fun DemandsScreen(
             }
         }
 
-        asks.forEach { ask ->
+        if (asks.isNotEmpty()) item {
+            com.example.nflsimtext.ui.components.PositionFilterRow(asks.map { it.player }, position, { position = it })
+        }
+
+        asks.filter { com.example.nflsimtext.ui.components.PositionFilter.shows(position, it.player) }.forEach { ask ->
             item {
                 val advice = ContractDisputes.advise(dynasty.league, dynasty.userTeamId, ask)
                 val deals = ContractDisputes.deals(dynasty.league, ask)
