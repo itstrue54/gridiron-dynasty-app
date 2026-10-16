@@ -255,8 +255,11 @@ fun PlayerCardScreen(
             item {
                 SituationBlock(
                     "Career",
-                    meta = (if (player.careerStats.years == 1) "1 season" else "${player.careerStats.years} seasons") +
-                        if (thisSeason) " + ${dynasty.year} so far" else "",
+                    meta = when {
+                        player.careerStats.years == 0 -> "${dynasty.year} so far"
+                        else -> (if (player.careerStats.years == 1) "1 season" else "${player.careerStats.years} seasons") +
+                            if (thisSeason) " + ${dynasty.year} so far" else ""
+                    },
                 ) {
                     val sheet = careerSheet(player, dynasty)
                     val kicks = specialTeamsSheet(player, dynasty)

@@ -146,6 +146,8 @@ fun HubScreen(
     store: DynastyStore,
     scope: CoroutineScope,
     onNavigate: (Tab) -> Unit = {},
+    /** The postseason is over without him calling it: the screen to go to is the app's to pick. */
+    onPostseason: (Dynasty) -> Unit = {},
 ) {
     val c = NdTheme.colors
     val team = dynasty.team
@@ -350,9 +352,16 @@ fun HubScreen(
                             }
                         } else {
                             scope.launch {
+                                val wasPlayoffs = dynasty.phase == DynastyPhase.PLAYOFFS
                                 store.advance()
-                                // Straight to the game the club just played.
-                                if (store.dynasty?.playedLastWeek() == true) onNavigate(Tab.GAME)
+                                val now = store.dynasty
+                                when {
+                                    now == null -> Unit
+                                    // The postseason's games are not the week's: his last one, or nothing to show.
+                                    wasPlayoffs -> onPostseason(now)
+                                    // Straight to the game the club just played.
+                                    now.playedLastWeek() -> onNavigate(Tab.GAME)
+                                }
                             }
                         }
                     },

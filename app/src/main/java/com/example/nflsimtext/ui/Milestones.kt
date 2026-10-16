@@ -50,11 +50,16 @@ internal fun hubMilestones(dynasty: Dynasty): List<Milestone> {
         )
     }
 
-    val left = Schedule.WEEKS - week
+    // Weeks still to play, this one included: week 18 is the last.
+    val left = Schedule.WEEKS - week + 1
     out += Milestone(
         "Postseason",
-        when (left) { 0 -> "The regular season ends with this week."; 1 -> "One week left in the regular season."; else -> "$left weeks left in the regular season." },
-        left <= SOON,
+        when (left) {
+            1 -> "This is the last week of the regular season."
+            2 -> "Two weeks left in the regular season, this one included."
+            else -> "$left weeks left in the regular season, this one included."
+        },
+        left <= SOON + 1,
     )
     return out
 }

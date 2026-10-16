@@ -199,6 +199,8 @@ class DynastyStore(private val saveDir: File) {
     }
 
     suspend fun advance() {
+        // What the last move said belongs to the week it was made in.
+        message = null
         val current = dynasty ?: return
         busy = true
         try {
@@ -229,6 +231,7 @@ class DynastyStore(private val saveDir: File) {
      * plays as ever. Saved like any week once his games are over.
      */
     suspend fun playLive() {
+        message = null
         val current = dynasty ?: return
         if (live != null) return
         val game = LiveGame(
@@ -314,6 +317,7 @@ class DynastyStore(private val saveDir: File) {
         private set
 
     suspend fun openContracts() {
+        message = null
         val current = dynasty ?: return
         busy = true
         try {
@@ -332,6 +336,7 @@ class DynastyStore(private val saveDir: File) {
      * as the league's logic would have run his club - and on to free agency.
      */
     suspend fun decideContracts(choices: Map<Int, com.nflsim.engine.offseason.ContractDecision>?) {
+        message = null
         val pause = contracts ?: return
         busy = true
         try {

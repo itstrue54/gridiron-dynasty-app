@@ -33,4 +33,9 @@ class LeadersAndHonoursTest {
             assertTrue("tier $tier is voted", honours.any { it.tier == tier })
         }
     }
+
+    @Test
+    fun `every leaders category heads its value column with a unit`() {
+        LEADER_CATEGORIES.forEach { (name, _) -> assertTrue("$name has a unit", leaderUnit(name) != "No.") }
+    }
 }
