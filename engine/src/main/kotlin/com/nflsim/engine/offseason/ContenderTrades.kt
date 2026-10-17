@@ -27,7 +27,7 @@ import com.nflsim.engine.ratings.overall
  *
  * Contracts move as they stand, and each club eats the unamortised bonus of
  * the players it sends away, as request trades do (ADR-010). Picks can be
- * traded for the coming draft and the two after it (NFL rules).
+ * traded for the coming draft and the two after it (pro football rules).
  */
 object ContenderTrades {
 

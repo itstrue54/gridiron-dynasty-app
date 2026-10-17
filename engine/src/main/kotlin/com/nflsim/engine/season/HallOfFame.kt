@@ -14,7 +14,7 @@ import com.nflsim.engine.tuning.TuningTable
  * both candidates - and then against what the league said about him while he
  * played: Pro Bowls, and the hardware in the record of each season.
  *
- * Nobody goes in the year he retires. The wait is short by the NFL's standards
+ * Nobody goes in the year he retires. The wait is short by pro football's standards
  * because a dynasty is played in an evening, not over a career.
  */
 object HallOfFame {

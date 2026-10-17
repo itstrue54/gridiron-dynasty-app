@@ -35,7 +35,7 @@ import com.nflsim.engine.ratings.overall
  */
 object TradeDesk {
 
-    /** Trades are open until this week's games kick off: the NFL's deadline falls after week 9. */
+    /** Trades are open until this week's games kick off: pro football's deadline falls after week 9. */
     const val DEADLINE_WEEK = 10
 
     /** Everything a trade reads and moves. */

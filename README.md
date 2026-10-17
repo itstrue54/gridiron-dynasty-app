@@ -1,6 +1,6 @@
 # Gridiron Dynasty
 
-A text-based NFL dynasty simulator for Android. No graphics — you run the front office, call your own plays if you want to, and the game reports back in drive summaries, box scores, and league news.
+A text-based pro football dynasty simulator for Android. No graphics — you run the front office, call your own plays if you want to, and the game reports back in drive summaries, box scores, and league news.
 
 The design target is CPU-vs-CPU slow-sim play: the fun lives in roster construction, scheme fit, player development, and the draft.
 
@@ -81,4 +81,4 @@ The bundled fonts, IBM Plex Sans and Big Shoulders Display, are under the
 SIL Open Font License 1.1; their license texts ship with the app in
 [`app/src/main/assets/licenses/`](app/src/main/assets/licenses/).
 
-Fictional players and teams; no licensed NFL content.
+Fictional players and teams; no licensed pro football content.

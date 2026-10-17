@@ -258,7 +258,7 @@ class SeasonSimulator(
         return out
     }
 
-    /** "Wild card round", "AFC championship", or the league's name for its title game. */
+    /** "Wild card round", "American championship", or the league's name for its title game. */
     private fun title(round: PlayoffRound, conference: Conference?): String = when (round) {
         PlayoffRound.WILD_CARD -> "Wild card round"
         PlayoffRound.DIVISIONAL -> "Divisional round"

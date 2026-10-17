@@ -6,11 +6,11 @@ import com.nflsim.engine.season.SeasonSimulator
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
-/** A quarter of tackles have a second man in, and the NFL counts him. */
+/** A quarter of tackles have a second man in, and pro football counts him. */
 class AssistedTackleTest {
 
     @Test
-    fun `a season's combined tackles read like the NFL's`() {
+    fun `a season's combined tackles read like pro football's`() {
         val league = LeagueGenerator.generate(2026, 8L)
         val season = SeasonSimulator(league, 2026, 8L).simulate()
         val lines = season.playerStats.values
@@ -19,7 +19,7 @@ class AssistedTackleTest {
         val share = assists.toDouble() / tackles
         assertTrue(share in 0.18..0.32, "assists were $share of tackles")
 
-        // Around 1,050 combined a club a season, the NFL's figure.
+        // Around 1,050 combined a club a season, pro football's figure.
         val perTeam = lines.sumOf { it.combinedTackles } / 32.0
         assertTrue(perTeam in 950.0..1_200.0, "combined tackles a club came to $perTeam")
 

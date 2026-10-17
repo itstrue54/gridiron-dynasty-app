@@ -597,7 +597,7 @@ object OffseasonEngine {
             )
         }
         // Clubs that lost more free agents than they signed are paid back in
-        // next year's draft (NFL compensatory picks).
+        // next year's draft (pro football compensatory picks).
         val compensation = Picks.compensatory(
             auction.signings, previousTeam, CapManagement.capFor(newYear), newYear + 1)
         val newLeague = league.copy(
@@ -1046,7 +1046,7 @@ object OffseasonEngine {
         val nextId = (state.players.maxOfOrNull { it.id.v } ?: 0) + 1
         val prospects = SyntheticDraftClass.generate(
             ctx.newYear, nextId, rng.split("draft|${ctx.newYear}"), ctx.league.tuning)
-        // The NFL's order, each slot used by whoever owns that pick (SPEC 8.4).
+        // The pro football's order, each slot used by whoever owns that pick (SPEC 8.4).
         // A pick the league has no record of stays with the club it came from.
         val order = Picks.draftOrder(
             ctx.league.teams.map { it.id },
@@ -1253,7 +1253,7 @@ object OffseasonEngine {
         }
     }
 
-    /** A club's roster limit out of season: the NFL's 90. */
+    /** A club's roster limit out of season: pro football's 90. */
     const val OFFSEASON_ROSTER_LIMIT = 90
 
     /**

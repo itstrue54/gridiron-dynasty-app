@@ -147,7 +147,7 @@ against it meant fixing problems that were not there. It was deleted.
 harness is ever wanted again, it must sample situations at the frequency games
 actually produce them.
 
-**2. Counting snaps the NFL does not count.** Plays wiped out by penalty were
+**2. Counting snaps pro football does not count.** Plays wiped out by penalty were
 being counted as offensive plays. At around 6 penalties per team per game, the
 reported figure ran six higher than the offence actually snapped. Plays per game
 read 63 and inside the band while the real number was 58 and below it, so the
@@ -273,7 +273,7 @@ global change rather than a local one.
 - `GameCalibration` turned out not to measure five of SPEC 13.2's per-game bands.
 - Four of those five were out of band. "All 18 bands pass" had never covered the run/pass balance.
 
-**The league ran too much and threw too little.** Carries were never the only way to fumble in the NFL; here they were, so carries fumbled at twice the NFL's rate to make up the total.
+**The league ran too much and threw too little.** Carries were never the only way to fumble in pro football; here they were, so carries fumbled at twice pro football's rate to make up the total.
 
 **Measured** on league 2026, 2,000 games, seed 2026:
 
@@ -313,18 +313,18 @@ All 23 bands pass on league 2026 and on league 7. League 99, the most pass-heavy
 
 **Passing leaders:** the new balance raises the season passing leader by about 100 yards on average. Six seasons ran 4,810–5,587, against 4,791–5,466 before. That stays inside `SeasonTest`'s plausibility band.
 
-**Still off:** field-goal attempts run about 2.4 a team against the NFL's 1.8, and points sit near the bottom of their band. Drives stall in field-goal range too often; that is fourth-down and red-zone behaviour, for a later pass.
+**Still off:** field-goal attempts run about 2.4 a team against pro football's 1.8, and points sit near the bottom of their band. Drives stall in field-goal range too often; that is fourth-down and red-zone behaviour, for a later pass.
 
 ## Pass 5 — October 2026 (field goals and long plays)
 
-**What was wrong:** field goals ran about 2.4 attempts a team. Recent NFL seasons run about 1.9–2.0 (pass 4's 1.8 was low). Three measurements explained why:
-- **Few long plays.** Plays of 40+ yards: 0.03 a team per game, against the NFL's ~0.6. Touchdowns from 20+ yards out: 5% of touchdowns, against ~25%. Yards after the catch averaged under a yard (`yacScale` 0.35), so every score was a long march, and long marches stall.
-- **Fourth downs in range nearly always kicked.** Of fourth downs inside the opponent's 40, 94% were kicked; NFL coaches go for it far more on fourth and short there. With 3 or more to go inside the 38, the code kicked every time.
+**What was wrong:** field goals ran about 2.4 attempts a team. Recent pro football seasons run about 1.9–2.0 (pass 4's 1.8 was low). Three measurements explained why:
+- **Few long plays.** Plays of 40+ yards: 0.03 a team per game, against pro football's ~0.6. Touchdowns from 20+ yards out: 5% of touchdowns, against ~25%. Yards after the catch averaged under a yard (`yacScale` 0.35), so every score was a long march, and long marches stall.
+- **Fourth downs in range nearly always kicked.** Of fourth downs inside the opponent's 40, 94% were kicked; pro football coaches go for it far more on fourth and short there. With 3 or more to go inside the 38, the code kicked every time.
 - **Cutting air yards doesn't work.** Shortening every throw to pay for long catch-and-runs cost passing touchdowns and points faster than it bought long plays (candidates A–C below).
 
 **Measured** on league 2026, 2,000 games, seed 2026:
 
-| | Before | After | Target / NFL |
+| | Before | After | Target / pro football |
 |---|---|---|---|
 | Plays of 40+ per team | 0.03 | 0.23 | ~0.6 (diagnostic) |
 | Plays of 20+ per team | 2.2 | 2.0 | ~3.5 (diagnostic) |
@@ -373,12 +373,12 @@ Bold is out of band. Long plays alone barely moved field goals (F). The fourth-d
   - in easy range (the opponent's 38 in), he always kicks only with 5+ to go (was 3+);
   - with less, `goKickRange` 0.25 is added to his chance of going for it, except late in the fourth within a kick.
 
-**Field goals** are now within about 0.1–0.2 a game of the NFL. The fourth-down change did most of that.
+**Field goals** are now within about 0.1–0.2 a game of pro football. The fourth-down change did most of that.
 
-**Still off: long plays.** Plays of 40+ are about a third of the NFL's, and plays of 20+ about 60%. The gains are too uniform:
+**Still off: long plays.** Plays of 40+ are about a third of pro football's, and plays of 20+ about 60%. The gains are too uniform:
 - a route's depth varies by only ±2 yards (`airYardsSpread` 2.2);
 - yards after the catch are small apart from breakaways;
-- mid-range throws complete about 72% of the time (NFL ~57%), and deep ones about 58% (NFL ~38%).
+- mid-range throws complete about 72% of the time (pro football ~57%), and deep ones about 58% (pro football ~38%).
 
 **Tried and not shipped** (league 2026, 2,000 games):
 
@@ -398,21 +398,21 @@ It also has to keep total yards in band. No single value does it.
 
 ## Pass 6 — October 2026 (the shape of a pass)
 
-**What was wrong:** pass 5 left plays of 20+ at 2.0 a team per game (NFL ~3.5) and of 40+ at 0.23 (NFL ~0.55). Measured by concept over 600 games, the mix and the outcomes were both off:
+**What was wrong:** pass 5 left plays of 20+ at 2.0 a team per game (pro football ~3.5) and of 40+ at 0.23 (pro football ~0.55). Measured by concept over 600 games, the mix and the outcomes were both off:
 - **Too many mid-range throws.** About 48% of attempts were 11–15-yard routes. First downs aimed 7–13 yards deep.
-- **No screens.** A screen's depth of −2 never fell in the depth pool, so they were 0.4% of attempts against the NFL's ~8–10%.
-- **Completion barely fell with depth.** Mid routes were caught 72% of the time (NFL ~57%), deep ones 58% (NFL ~38%).
+- **No screens.** A screen's depth of −2 never fell in the depth pool, so they were 0.4% of attempts against pro football's ~8–10%.
+- **Completion barely fell with depth.** Mid routes were caught 72% of the time (pro football ~57%), deep ones 58% (pro football ~38%).
 - **No variation in depth.** A route's depth varied by ±2 yards, so a dig was 14 yards and never 30.
 
 **Approach:** pass 5's single changes had each failed, so the new levers were tuned together by search.
 - Two new levers: screens, and a one-sided depth tail.
 - About 180 candidates on league 2026, 2,000 games each.
-- Each was scored by distance outside any band (with a 10% margin), plus distance from the NFL on plays of 20+ and 40+, field goals, third downs, completion and long touchdowns.
+- Each was scored by distance outside any band (with a 10% margin), plus distance from pro football on plays of 20+ and 40+, field goals, third downs, completion and long touchdowns.
 - The best was rounded, then trimmed for yards on league 99.
 
 **Measured** on league 2026, 2,000 games, seed 2026:
 
-| | Before | After | Target / NFL |
+| | Before | After | Target / pro football |
 |---|---|---|---|
 | Plays of 20+ per team | 2.04 | 2.81 | ~3.5 (diagnostic) |
 | Plays of 40+ per team | 0.23 | 0.34 | ~0.55 (diagnostic) |
@@ -452,16 +452,16 @@ It also has to keep total yards in band. No single value does it.
 
 **The trade:**
 - **Field goals rise slightly,** 2.09 → 2.16, and third downs fall slightly, 0.385 → 0.378. The search never found long plays that came without a few more yards between the 20s, and those yards end in field-goal range.
-- **The red-zone touchdown rate falls** to 0.554, close to the NFL's ~0.56.
+- **The red-zone touchdown rate falls** to 0.554, close to pro football's ~0.56.
 
-**The mix now:** 49% short routes, 39% mid and 11% deep (screens 6%), close to the NFL's split. Completion on thrown balls is 84%, 71% and 55% by those groups; the NFL's is ~75%, ~57% and ~38%, so the fall with depth is steeper than before but still too flat.
+**The mix now:** 49% short routes, 39% mid and 11% deep (screens 6%), close to pro football's split. Completion on thrown balls is 84%, 71% and 55% by those groups; pro football's is ~75%, ~57% and ~38%, so the fall with depth is steeper than before but still too flat.
 
-**Still off:** plays of 20+ are about 80% of the NFL's, and 40+ about 60%. The search had levelled off: its best 15 candidates all sat at 2.75–2.90 and 0.32–0.39. More would need the total-yards band, or ordinary plays that gain less still.
+**Still off:** plays of 20+ are about 80% of pro football's, and 40+ about 60%. The search had levelled off: its best 15 candidates all sat at 2.75–2.90 and 0.32–0.39. More would need the total-yards band, or ordinary plays that gain less still.
 
 ## Pass 6a — October 2026 (the clock at the end of a quarter)
 
 **What was wrong:**
-- **The clock carried over between quarters.** A play that ran past a quarter's end took the extra seconds from the next quarter. The NFL stops the clock at zero, so the sim's games were short of their full time.
+- **The clock carried over between quarters.** A play that ran past a quarter's end took the extra seconds from the next quarter. The pro football stops the clock at zero, so the sim's games were short of their full time.
 - **Kicks went unrecorded in possession.** Box-score possession left out the punt, field goal and try runoffs. A regulation game added up to about 57:40, not 60:00.
 
 **Measured** (league 2026, 2,000 games):
@@ -542,7 +542,7 @@ Progression's growth didn't depend on how good a player already was, so nothing 
 
 Measured on six leagues, ten seasons each, with pass 8's changes (192 club-decades). No change was needed.
 
-| | Sim | NFL (approx.) |
+| | Sim | pro football (approx.) |
 |---|---|---|
 | Year-to-year correlation of a club's wins | 0.35 (1,728 season pairs) | 0.3–0.4 |
 | Clubs at ≤4 wins that reach 10 within the decade | 85% | most |
@@ -589,7 +589,7 @@ A run of seven happens, about once in a hundred club-decades: a dynasty can sust
 ## Pass 11 — October 2026 (stop routes)
 
 **What was wrong:**
-- **Curls ran far.** A curl gained about 16 yards a catch (NFL ~11), and a curl-only diet averaged 11.4 yards an attempt in `PlaySimulatorTest`'s matchup.
+- **Curls ran far.** A curl gained about 16 yards a catch (pro football ~11), and a curl-only diet averaged 11.4 yards an attempt in `PlaySimulatorTest`'s matchup.
 - **The cause was pass 6.** Its throw past the route and its catch breakaways applied to every route. A curl, stick, out, flat or screen is caught standing, facing the quarterback, with the defender closing: there is no "behind his man", and less room to run.
 
 **Change:**
@@ -636,7 +636,7 @@ The box shift shared the pass and blitz window (±0.12). For the box that window
 
 **Measured:** 40,000 snaps called by the play caller from first and ten at a club's own 30, across 40 matchups.
 
-| | Sim | NFL (approx.) |
+| | Sim | pro football (approx.) |
 |---|---|---|
 | Completion: median, 90th percentile | 8, 20 | ~8, ~20+ |
 | Completions of 20+ | 10.2% | ~15% |
@@ -662,8 +662,8 @@ The box shift shared the pass and blitz window (±0.12). For the box that window
 
 **Why it stops there:**
 - A realistic catch only fits the yards band with shorter throws, and shorter throws take the deep catches under 20 yards.
-- Keeping throws deep reaches the NFL's long plays, but at 370–395 yards a team, with red-zone touchdowns and points out of band.
-- The NFL gets about 3.5 plays of 20+ on about 330 yards. The sim's ordinary plays gain too much for the long ones to fit on top.
+- Keeping throws deep reaches pro football's long plays, but at 370–395 yards a team, with red-zone touchdowns and points out of band.
+- The pro football gets about 3.5 plays of 20+ on about 330 yards. The sim's ordinary plays gain too much for the long ones to fit on top.
 
 **Not shipped:** the best in-band candidate traded a fifth of the 40-yard plays for its realistic catch.
 
@@ -730,9 +730,9 @@ Then add the realistic catch on top. This is a structural change to how plays re
 
 ## Pass 17 — October 2026 (coordinators promoted to head coach)
 
-**What changed:** a club hiring a head coach now looks at other clubs' offensive and defensive coordinators too, since under the NFL's anti-tampering policy no club can block a promotion. The club that loses one hires the best of three replacements. `poachLook` sets how many coordinators a club looks at.
+**What changed:** a club hiring a head coach now looks at other clubs' offensive and defensive coordinators too, since under pro football's anti-tampering policy no club can block a promotion. The club that loses one hires the best of three replacements. `poachLook` sets how many coordinators a club looks at.
 
-**Target:** in recent NFL hiring cycles, roughly 60-70% of new head coaches were coordinators (about 5 of 8 in 2024, 5 of 7 in 2025).
+**Target:** in recent pro football hiring cycles, roughly 60-70% of new head coaches were coordinators (about 5 of 8 in 2024, 5 of 7 in 2025).
 
 **Measured:** six leagues, ten seasons each:
 
@@ -749,7 +749,7 @@ Then add the realistic catch on top. This is a structural change to how plays re
 
 **Re-measured after the shortlists became per-man draws** (the fix that keeps an agreement the user made from reshuffling every club's spring): 55% of new head coaches are promoted coordinators (3.17 a spring), coordinators' game plans 74.7 / 74.3, head coaches' development 69.0, year-to-year correlation of wins 0.32, coaching changes 5.75 a spring. Talent: 13.3 players at 90+ a league (15.8 on main, a count that moves by a few between runs), and a top-22 mean of 77.33 (77.47). The user's club lost a coordinator 11 times in 60 offseasons.
 
-**Result:** the head coaching market looks like the NFL's, the two sides of the ball stay level, and the league's talent doesn't move. Head coaches develop players better, because a coordinator is hired on ratings he already has rather than drawn below the mean; each player's coaching blends that with his position coach's, which holds where it was. The user's club lost a coordinator to a promotion 8 times in 60 offseasons. The per-game bands are measured before any carousel and don't move.
+**Result:** the head coaching market looks like pro football's, the two sides of the ball stay level, and the league's talent doesn't move. Head coaches develop players better, because a coordinator is hired on ratings he already has rather than drawn below the mean; each player's coaching blends that with his position coach's, which holds where it was. The user's club lost a coordinator to a promotion 8 times in 60 offseasons. The per-game bands are measured before any carousel and don't move.
 
 ## Pass 18 — October 2026 (coaches age and retire)
 
@@ -868,7 +868,7 @@ The per-game bands are measured on new leagues, whose coaches are generated as b
 
 **Result:** clubs call up when a position runs thin, and almost never dress short. Scoring holds; per-game bands play healthy rosters and can't move.
 
-**Not matched:** NFL clubs call up most weeks, often for special teams, several hundred a league-season. The sim has no special-teams depth reason to, so clubs here call up only for need.
+**Not matched:** pro football clubs call up most weeks, often for special teams, several hundred a league-season. The sim has no special-teams depth reason to, so clubs here call up only for need.
 
 ## Pass 24 — October 2026 (special teams as units)
 
@@ -876,7 +876,7 @@ The per-game bands are measured on new leagues, whose coaches are generated as b
 
 **Measured, kick by kick:** every pairing of clubs in four new leagues, each kick played four times:
 
-| | Before units | **Units** | NFL |
+| | Before units | **Units** | pro football |
 |---|---|---|---|
 | Kickoff touchbacks | 62.1% | 62.2% | |
 | Kickoff return start | 23.9 | 24.0 | |
@@ -900,7 +900,7 @@ The per-game bands are measured on new leagues, whose coaches are generated as b
 
 **Result:** the league's kicking and returns hold, and clubs now differ by their units: kick-return starts spread almost three times as wide. No band moves.
 
-**Not matched:** few call-ups are for special teams. A generated squad man is seldom a clearly better coverage man than the weakest of a club's 48, so the NFL's weekly special-teams call-ups still don't happen.
+**Not matched:** few call-ups are for special teams. A generated squad man is seldom a clearly better coverage man than the weakest of a club's 48, so pro football's weekly special-teams call-ups still don't happen.
 
 ## Pass 25 — October 2026 (special-teams call-ups against the real unit)
 
@@ -916,7 +916,7 @@ The per-game bands are measured on new leagues, whose coaches are generated as b
 
 **Result:** call-ups triple, about six a club each season, and scoring holds. Per-game bands play rosters with no squads, so they can't move. No band moves.
 
-**Not matched:** NFL clubs still call up several times as often. Sixteen squad men can be called up three times each, and a generated squad seldom has more than a few men who cover kicks better than a club's own backups.
+**Not matched:** pro football clubs still call up several times as often. Sixteen squad men can be called up three times each, and a generated squad seldom has more than a few men who cover kicks better than a club's own backups.
 
 ## Pass 26 — October 2026 (returners off their own units)
 

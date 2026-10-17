@@ -198,7 +198,7 @@ object Staffing {
         data object OutOfWork : Source
         /** Still working for [club], which lets him go this spring. */
         data class LetGo(val club: com.nflsim.engine.model.Team) : Source
-        /** [club]'s coordinator, whom it cannot stop taking a head coaching job (the NFL's anti-tampering policy). */
+        /** [club]'s coordinator, whom it cannot stop taking a head coaching job (pro football's anti-tampering policy). */
         data class Promotion(val club: com.nflsim.engine.model.Team, val job: StaffJob) : Source
         /** The user's own coordinator, promoted from within. */
         data class Own(val job: StaffJob) : Source
@@ -278,7 +278,7 @@ object Staffing {
         val ownAssistants = dynasty.team.staff.positionCoaches.filterKeys { it in groups }.values
             .mapNotNull { dynasty.league.coaches[it] }
         // And other clubs' on that side, whose clubs cannot stop a promotion
-        // to coordinator (the NFL's anti-tampering policy, since 2020).
+        // to coordinator (pro football's anti-tampering policy, since 2020).
         val othersAssistants = dynasty.league.teams.filter { it.id != dynasty.userTeamId }
             .flatMap { club -> club.staff.positionCoaches.filterKeys { it in groups }.values }
             .mapNotNull { dynasty.league.coaches[it] }

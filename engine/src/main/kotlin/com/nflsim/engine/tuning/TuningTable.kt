@@ -211,7 +211,7 @@ data class TuningTable(
         val coverageShare: Float = 0.45f,
         /**
          * Share of tackles with a second man in, who is credited an assist.
-         * The NFL counts those as combined tackles, which is why its leaders
+         * The pro football counts those as combined tackles, which is why its leaders
          * read near 170 where one credit a play reads near 140.
          */
         val assistShare: Float = 0.25f,
@@ -317,9 +317,9 @@ data class TuningTable(
 
     /**
      * Injuries that cost games (SPEC 5.5's wear and tear), calibrated to the
-     * NFL's rates by position. A snap on the field risks one at its position's
+     * pro football's rates by position. A snap on the field risks one at its position's
      * rate, raised by fatigue and by the season's wear, and by a player's
-     * proneness and low injury resistance. Severity follows the NFL's spread:
+     * proneness and low injury resistance. Severity follows pro football's spread:
      * most cost a game or two, a few end the season.
      */
     @Serializable
@@ -343,7 +343,7 @@ data class TuningTable(
         /**
          * Load built up through a game: risk x (1 + loadRisk x (snaps / 60 - 0.5)).
          * It averages out over a full game but moves injuries late, where the
-         * NFL has about four in ten of them; part-time players carry less.
+         * pro football has about four in ten of them; part-time players carry less.
          */
         val loadRisk: Float = 1.4f,
         /** Wear a snap adds at average durability under load, and the share kept from one week to the next. */
@@ -933,8 +933,8 @@ data class TuningTable(
          * A club tags a player worth at least this many times the tag. The
          * transition tag needs more: it only buys the right to match. Swept
          * over five seeds: franchise 0.9 gave 13.6 tags a year, 1.15 gave 8.3,
-         * 1.3 gave 6.5-7.2 (the NFL's five to eight); transition 1.3 gave 4.2,
-         * 1.6 gave 0.5 (the NFL's 0-1).
+         * 1.3 gave 6.5-7.2 (pro football's five to eight); transition 1.3 gave 4.2,
+         * 1.6 gave 0.5 (pro football's 0-1).
          */
         val tagWorth: Float = 1.3f,
         val tagTransitionWorth: Float = 1.6f,
@@ -1053,7 +1053,7 @@ data class TuningTable(
         /**
          * Of the cap room a club leaves unused at the end of a league year,
          * the share that is added to its cap for the next (SPEC 8.1). The
-         * NFL carries all of it.
+         * pro football carries all of it.
          */
         val capCarryoverShare: Float = 1.0f,
         /**
@@ -1265,7 +1265,7 @@ data class TuningTable(
     data class Trades(
         /**
          * The Johnson chart, points by overall pick 1-224; past the end a pick
-         * is worth 1. Clubs trade by it as NFL front offices do.
+         * is worth 1. Clubs trade by it as pro football front offices do.
          */
         val pickChart: List<Float> = listOf(
             3000f, 2600f, 2200f, 1800f, 1700f, 1600f, 1500f, 1400f,
@@ -1376,7 +1376,7 @@ data class TuningTable(
         /**
          * The seat a head coach is fired at, less this for an all-in front
          * office. Swept over five seeds: 75 gave 4.2 head coaches replaced a
-         * year, 65 gave 4.6, 55 gave 5.5, against the NFL's five to ten.
+         * year, 65 gave 4.6, 55 gave 5.5, against pro football's five to ten.
          */
         val fireBar: Float = 55f,
         val winNowImpatience: Float = 20f,
@@ -1401,7 +1401,7 @@ data class TuningTable(
         val stigma: Float = 6f,
         /**
          * Other clubs' coordinators a club looks at for a head coaching job.
-         * Their clubs cannot stop the promotion (the NFL's anti-tampering
+         * Their clubs cannot stop the promotion (pro football's anti-tampering
          * policy), and they are where most real head coaches come from.
          */
         val poachLook: Int = 9,

@@ -45,7 +45,7 @@ data class Player(
     val fatigue: Int = 0,
     /** Games he will still miss through injury; 0 is available. */
     val injuryWeeks: Int = 0,
-    /** His club's games since he went on a reserve list: the NFL's minimums count games, not weeks. */
+    /** His club's games since he went on a reserve list: pro football's minimums count games, not weeks. */
     val reserveGames: Int = 0,
     /** Times this season he has been designated to return from injured reserve (twice at most). */
     val returnDesignations: Int = 0,

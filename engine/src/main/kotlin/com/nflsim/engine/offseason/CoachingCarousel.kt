@@ -53,7 +53,7 @@ data class CoachRetirement(
 
 /**
  * A coordinator another club hired away to be its head coach - a promotion,
- * which the NFL's anti-tampering policy never lets a club block.
+ * which pro football's anti-tampering policy never lets a club block.
  */
 @Serializable
 data class Promotion(
@@ -154,7 +154,7 @@ object CoachingCarousel {
         fun retiring(c: Coach) = c.age >= t.retireFrom + (rng.split("retire|${c.id.v}").nextFloat() * t.retireSpread).toInt()
         // Other clubs' position coaches on one side of the ball, a few by
         // lot: since 2020 no club can stop its assistant taking a
-        // coordinator's job elsewhere (the NFL's anti-tampering policy).
+        // coordinator's job elsewhere (pro football's anti-tampering policy).
         fun assistantsElsewhere(clubId: TeamId, job: StaffJob): List<Triple<TeamId, StaffJob, Coach>> {
             val offence = job == StaffJob.OFFENCE
             return clubs.values.filter { it.id != clubId }.flatMap { c ->
@@ -294,7 +294,7 @@ object CoachingCarousel {
                 .filter { it.id !in employed && it.role == CoachRole.HEAD_COACH }
                 .sortedBy { lot(it) }.take(t.rehireLook)
             // Other clubs' coordinators: a club cannot stop a man taking a
-            // head coaching job (the NFL's anti-tampering policy - a promotion
+            // head coaching job (pro football's anti-tampering policy - a promotion
             // is never blocked), so a few of them are on every list.
             val promotable = clubs.values.filter { it.id != team.id }.flatMap { club ->
                 listOf(StaffJob.OFFENCE to club.staff.offCoordinator, StaffJob.DEFENCE to club.staff.defCoordinator)
@@ -439,7 +439,7 @@ object CoachingCarousel {
     /**
      * A club's new coordinator, and - if he was a position coach - the job he
      * left and the club he left it at: his own club, promoted from within, or
-     * another, which cannot stop a promotion (the NFL's anti-tampering policy).
+     * another, which cannot stop a promotion (pro football's anti-tampering policy).
      */
     internal data class Fill(val coach: Coach, val from: StaffJob?, val fromClub: TeamId?)
 

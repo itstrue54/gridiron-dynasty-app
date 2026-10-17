@@ -54,7 +54,7 @@ Games -> Sports
 
 The app is **Gridiron Dynasty** on the device, and its package name is
 `io.github.itstrue54.gridirondynasty`, which is permanent once published.
-Neither uses "NFL", which is a trademark Play will not accept in an app's
+Neither uses the league's trademarked name, which Play will not accept in an app's
 title, icon or description. The source repository keeps its old name; that is
 never shown in the store.
 
@@ -79,4 +79,4 @@ There are two versions of each:
 
 Play needs at least two; all eight are worth uploading. Nothing in them is a mock-up: every number was played.
 
-**When to retake:** after any change to a screen they show. Take them from a fictional club, never from a save loaded from a real-roster file: Play will not accept NFL club or player names.
+**When to retake:** after any change to a screen they show. Take them from a fictional club, never from a save loaded from a real-roster file: Play will not accept real league club or player names.
