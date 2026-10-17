@@ -31,7 +31,7 @@ interface SnapCaller {
 
     /**
      * A playoff game this caller speaks in is about to kick off (SPEC 5.4):
-     * [title] names it ("AFC championship"). It may wait here while the user
+     * [title] names it ("American championship"). It may wait here while the user
      * gets ready. A regular-season game, the only one of its week, does not
      * call it.
      */

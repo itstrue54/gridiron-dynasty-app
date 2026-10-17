@@ -59,7 +59,7 @@ data class Injury(val player: Int, val team: Int, val gamesOut: Int, val quarter
         /** More games than a season has left: out until the offseason heals him. */
         const val SEASON_ENDING = 30
 
-        /** Games an injury costs, on the NFL's spread (TuningTable.Injuries): most one or two, a few the season. */
+        /** Games an injury costs, on pro football's spread (TuningTable.Injuries): most one or two, a few the season. */
         fun gamesOut(i: com.nflsim.engine.tuning.TuningTable.Injuries, rng: com.nflsim.engine.rng.Rng): Int {
             val u = rng.nextFloat()
             return when {
@@ -132,7 +132,7 @@ class GameSimulator(
     // ---- fatigue and rotation (SPEC 5.5), this game only ----
     private val fatigue = mutableMapOf<Int, Float>()
     private val resting = mutableSetOf<Int>()
-    /** Quarterbacks and linemen play every snap, as they do in the NFL. */
+    /** Quarterbacks and linemen play every snap, as they do in pro football. */
     private val rotates = setOf(
         Position.RB, Position.FB, Position.WR, Position.TE,
         Position.EDGE, Position.DT, Position.LB, Position.CB, Position.S,
@@ -711,7 +711,7 @@ class GameSimulator(
             (1f + i.loadRisk * ((snaps[p.id.v] ?: 0) / i.loadSnaps - i.loadCentre)).coerceAtLeast(i.loadFloor)
     }
 
-    /** Games an injury costs, on the NFL's spread. */
+    /** Games an injury costs, on pro football's spread. */
     private fun gamesOut(): Int = Injury.gamesOut(tuning.injuries, injuryRng)
 
     /**
@@ -831,7 +831,7 @@ class GameSimulator(
 
     private fun recordStats(state: GameState, offense: Side, result: PlayResult, wasPass: Boolean) {
         // The flag first. A snap wiped out by penalty is not an offensive play
-        // by NFL convention and must not be counted as one - counting it made
+        // by pro football convention and must not be counted as one - counting it made
         // plays per game read six higher than the offence actually ran, which
         // in turn made the clock look correctly tuned when it was not.
         result.penalty?.let { p ->

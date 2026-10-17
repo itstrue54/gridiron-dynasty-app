@@ -93,7 +93,7 @@ object Migrations {
         // A dynasty saved in the spring window had agreed to hire nobody yet.
         Step(45, "the user can hire the coaches the league lets go this spring (SPEC 4.7); nothing to move") { it },
         // An old agreement names a man by id, as it always did; old reports promoted nobody.
-        Step(46, "clubs promote other clubs' coordinators to head coach, under the NFL's rules (SPEC 4.7); nothing to move") { it },
+        Step(46, "clubs promote other clubs' coordinators to head coach, under pro football's rules (SPEC 4.7); nothing to move") { it },
         // Every coach has always carried an age; from this spring on it counts.
         Step(47, "every coach ages, and coaches in jobs retire (SPEC 4.7); nothing to move") { it },
         // A dynasty saved in the spring window had agreed to hire no general manager yet.
@@ -127,7 +127,7 @@ object Migrations {
         Step(62, "training camp comes before the cut to 53, and can hurt a man (SPEC 7); nothing to move") { it },
         // The tuning table's AI gains camp's thresholds, defaulted on read.
         Step(63, "clubs cut and trade at camp on what it showed (SPEC 7); nothing to move") { it },
-        Step(64, "injured reserve follows the NFL's rules: games missed, eight designations (SPEC 6.1)", ::armReserveRules),
+        Step(64, "injured reserve follows pro football's rules: games missed, eight designations (SPEC 6.1)", ::armReserveRules),
         // An old coach decodes with no stored knowledge, which reads as his default: his game plan on his own side, less on the other.
         Step(65, "head coaches know one side of the ball better than the other (SPEC 4.7); nothing to move") { it },
         // The tuning table's AI gains the draft grades' weights and bands, defaulted on read.

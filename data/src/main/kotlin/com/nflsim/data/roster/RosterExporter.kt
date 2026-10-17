@@ -61,7 +61,7 @@ object RosterExporter {
 
     /** A minimal, commented starting point for someone typing a roster by hand. */
     fun template(): String = """
-        # NFL Sim Text roster import template
+        # Gridiron Dynasty roster import template
         #
         # Only 'position' is required. Everything else is optional and is filled
         # in for you when missing. Lines starting with # are ignored.

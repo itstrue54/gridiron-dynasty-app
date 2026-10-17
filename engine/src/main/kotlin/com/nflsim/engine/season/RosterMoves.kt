@@ -29,17 +29,17 @@ import com.nflsim.engine.tuning.TuningTable
  * the rules let back walks into an empty place, and the men he has left to
  * his staff are decided as every club decides its own.
  *
- * Coming off reserve follows the NFL's rules (InjuredReserve): a man on
+ * Coming off reserve follows pro football's rules (InjuredReserve): a man on
  * injured reserve needs one of his club's eight designations and is back
  * inside its window or not this season; one on PUP or NFI comes back once
  * he has missed his four games and is healthy, before the deadline.
  */
 object RosterMoves {
 
-    /** The NFL's minimum stay on injured reserve, in games. */
+    /** The pro football's minimum stay on injured reserve, in games. */
     const val IR_WEEKS = 4
 
-    /** The players an NFL club dresses on game day: the floor it has to reach. */
+    /** The players an pro football club dresses on game day: the floor it has to reach. */
     const val GAME_DAY = 46
 
     /** Contracts a club will tear up in a week to be able to field a team. */

@@ -15,7 +15,7 @@ data class PickAsset(
     val original: Int,
     /** The club that uses it. */
     val owner: Int,
-    /** Awarded for free agents lost; sits at the end of its round (NFL rules). */
+    /** Awarded for free agents lost; sits at the end of its round (pro football rules). */
     val compensatory: Boolean = false,
     /** Where a compensatory pick falls among its round's others, most valuable first. */
     val compOrder: Int = 0,

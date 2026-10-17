@@ -57,7 +57,7 @@ Status: Accepted
 Context: The league aged 25.6 to 26.8 over ten seasons and its mean overall
 slid with it. Per-bracket development rates were identical in year one and year
 ten, so progression was not the cause - the age mix was. Players over 31 held
-20% of roster spots against roughly 10% in the real NFL.
+20% of roster spots against roughly 10% in the real pro football.
 
 Decision: `rosterValue()` discounts 2.2 rating points per year past 29, and
 both the cut-to-53 pass and free agent signing rank on it.
@@ -196,7 +196,7 @@ reorder's effect on the league is a readable diff.
 
 Two orderings changed. Development moved from first to last (spec phase
 11), so teams price, draft and sign against last season's ratings.
-Free agency moved ahead of the draft (phases 7 then 9), the real NFL
+Free agency moved ahead of the draft (phases 7 then 9), the real pro football
 sequence.
 
 Measured over ten seasons, against `docs/baseline-dynasty.txt`:
@@ -509,9 +509,9 @@ worth nothing until it was used. Nothing could be traded for one, rookie
 pay did not depend on where a player went, and a club losing a free agent
 got nothing back.
 
-Decision: follow the current CBA and the NFL's trade rules.
+Decision: follow the current CBA and pro football's trade rules.
 
-- **Order and ownership.** The NFL's order: non-playoff clubs worst
+- **Order and ownership.** The pro football's order: non-playoff clubs worst
   first, then playoff clubs by the round they went out, strength of
   schedule breaking ties. Each club holds its picks for the coming draft
   and the two after it (`League.picks`, save v3), and whoever owns a
@@ -636,7 +636,7 @@ Swept over five seeds, ten-year runs, per year:
     + transition 1.6                7.2         0.5         9.9%
     + transition 2.0                7.2         0.0        10.0%
 
-The NFL runs five to eight franchise tags a year and zero or one
+The pro football runs five to eight franchise tags a year and zero or one
 transition tag. Tenders tighten the cap a little: 10.6% mean space to
 9.9%, clubs under 10m 1.4 to 2.2.
 
@@ -671,7 +671,7 @@ Measured over five seeds, ten-year runs:
     65              4.6               4.5          0.42       1.38
     55              5.5               5.4          0.42       1.38
 
-The NFL replaces five to ten head coaches a year. Development holds at
+The pro football replaces five to ten head coaches a year. Development holds at
 every setting. Cap space 9.9% -> 10.3% and champions 8.0 -> 8.0.
 
 ### Open, found while doing this
@@ -684,7 +684,7 @@ every setting. Cap space 9.9% -> 10.3% and champions 8.0 -> 8.0.
   suits, fit taken as a z-score across the catalog. A new staff now
   changes a scheme 74% of the time, keeping the offence 48% and the
   defence 50% - more continuity than the third aimed at, with no hard
-  NFL figure to set it by.
+  pro football figure to set it by.
 - **A scheme change resets time in the system.** On the field that is
   the point, but it also resets the coachability grade's confidence
   (c760bb6), as if the new staff had never seen the player. A separate
@@ -939,7 +939,7 @@ tolerance; at 1,000 games both the baseline and fatigue pass all 18.
   (rushing base yards 3.8 and 3.0, completion 0.71 and 0.62, YAC 1.35
   and 0.82), so they now sit a little further from Realistic.
 
-## ADR-0xx — Fatigue and wear cause injuries at NFL rates, rotation asks whether the backup is as good, and the leaders are recalibrated
+## ADR-0xx — Fatigue and wear cause injuries at pro football rates, rotation asks whether the backup is as good, and the leaders are recalibrated
 
 Context: fatigue did not cause injuries (open from the last ADR), depth
 players were far below starters so rotation mostly hurt, the season's
@@ -974,10 +974,10 @@ Decision (d629fb5, eca4218):
 Measured. Twelve seasons: passing leader 4,918 on 657 attempts, range
 4,671-5,178 (was 5,494, range 5,126-6,010); rushing leader 2,055 on 363
 carries, range 1,757-2,496; second 1,888 on 349, lowest 1,740; both
-over 1,700 in 12 of 12 (was 0). Injuries per club-season 24.1 (NFL
+over 1,700 in 12 of 12 (was 0). Injuries per club-season 24.1 (pro football
 about 28), games missed 65.4 (adjusted games lost usually 70-90), 64%
-costing two games or fewer (NFL 64%), 38% in the fourth quarter (about
-41%). Per player-game, % (NFL): RB 4.8 (5.2), TE 4.6 (4.9), S 5.3
+costing two games or fewer (pro football 64%), 38% in the fourth quarter (about
+41%). Per player-game, % (pro football): RB 4.8 (5.2), TE 4.6 (4.9), S 5.3
 (4.7), CB 4.0 (4.4), LB 4.7 (4.3), DT 4.5 (4.3), DE 4.5 (3.9), OL 3.2
 (3.4), QB 2.7 (2.5), WR 3.7 (4.0). Snap shares: lead back 0.85, second
 0.16, edge 0.72, tackle 0.77, WR1 0.95, TE1 0.92, LB1 0.97, CB1 0.99.
@@ -994,24 +994,24 @@ CBS News, NFL injuries up in 2010; adjusted games lost
 (ultimatenyg.wordpress.com, 2023; ftnfantasy.com, 2025); PMC9851848.
 
 ### Open, found while doing this
-- **Fewer injuries in total than the NFL** (24 against 28) while the
+- **Fewer injuries in total than pro football** (24 against 28) while the
   per-position rates match: special teams are not simulated, and the
-  NFL's count includes them.
+  pro football's count includes them.
 - **SPEC 5.9 is not complete:** no play-type risk (runs and sacks), no
   medical staff, no recurrence.
 - **Points sit near their floor** (21.18 against 21.0); running more
   scores less.
-- **Yards a carry 4.50** is above the NFL's recent 4.3-4.4, the price
+- **Yards a carry 4.50** is above pro football's recent 4.3-4.4, the price
   of 1,700-yard seconds.
-- **The rushing leader's tail** reaches about 2,500, past the NFL
+- **The rushing leader's tail** reaches about 2,500, past pro football
   record of 2,105; it follows from asking two backs for 1,700 a year.
 - **Depth still thins over a dynasty:** ten years in, rotation players
   sit 10-12 points under starters however strongly the draft weighs
   them; talent supply, not need, sets that.
 
-## ADR-0xx — Yards a carry comes down to the NFL's, and the clock pays for it
+## ADR-0xx — Yards a carry comes down to pro football's, and the clock pays for it
 
-Context: the league ran 4.50 yards a carry against the NFL's recent
+Context: the league ran 4.50 yards a carry against pro football's recent
 4.3-4.4 - an open item from the last ADR, and the price of asking two
 backs for 1,700 yards a season. Base run yardage had been raised to 3.72
 to hold points up when play calling leaned toward the run.
@@ -1024,7 +1024,7 @@ raised to compensate where it belongs - vision and break-tackle
 Lowering it cost 0.4 points a game, and the two obvious ways to buy them
 back were closed: the red-zone touchdown rate already sat at 0.59 against
 a 0.60 ceiling, and field goals were being made 1.91 times a game on 2.20
-tries, at or above NFL volume. So the points come from one more
+tries, at or above pro football volume. So the points come from one more
 possession's worth of clock - a completed pass runs 28 seconds off
 instead of 29 - and base completion 0.81 -> 0.82.
 
@@ -1043,7 +1043,7 @@ season, and the passing leader averages 5,057.
 
 ### Open, found while doing this
 - **The passing leader went up**, 4,918 -> 5,057, because base completion
-  paid for the points. Still inside what the NFL's leaders throw for, but
+  paid for the points. Still inside what pro football's leaders throw for, but
   further from the middle of it than it was.
 - **The interception rate sits on its ceiling**, 0.028 against a
   0.02-0.028 band, where it read 0.027 before.
@@ -1161,7 +1161,7 @@ linebacker and an edge.
 
 The history screen also caught a calibration fault the bands cannot see.
 The receiving leader read 1,302 on the record; over eight seasons he
-averaged 1,550 against the NFL's 1,700, with the right target share and
+averaged 1,550 against pro football's 1,700, with the right target share and
 a high catch rate but low yards a catch - he was being fed underneath,
 because the deep-target table gave a first receiver 0.37 of them against
 a second receiver's 0.29. At 0.44 he reads 1,629 on 163 targets. Six
@@ -1171,7 +1171,7 @@ alone. Those shares were literals inside the play caller, which SPEC 12
 forbids, and are now in the tuning table.
 
 ### Open, found while doing this
-- **Corners out-tackle linebackers**, 166 to 124, where the NFL has that
+- **Corners out-tackle linebackers**, 166 to 124, where pro football has that
   the other way about. Tackle attribution leans on the secondary.
 - ~~**The rushing record reads 2,583**~~ Fixed; see the rushing tail ADR.
 - ~~**Box scores are not retained.**~~ Built; see the box score ADR below.
@@ -1207,7 +1207,7 @@ time; `PracticeSquads` gives every club sixteen.
 
 **Measured.** One league over three seasons: every squad 16; squads
 formed in the offseason average 58–62 against 56–58 for the bottom eight
-of the 53, which is close to how it goes in the NFL. The full engine
+of the 53, which is close to how it goes in pro football. The full engine
 suite passes, the 30-season stability gate included.
 
 ### Open
@@ -1227,7 +1227,7 @@ suite passes, the 30-season stability gate included.
 them: a man hurt for eight weeks sat on the 53 while deeper backups played.
 
 **Decision.**
-- Out four weeks or more (the NFL's minimum stay) goes on injured reserve
+- Out four weeks or more (pro football's minimum stay) goes on injured reserve
   at every club: still paid, not on the 53. IR does not dress unless the
   club has left nobody else at his position.
 - The league's clubs fill the place at the position that most needs a
@@ -1260,7 +1260,7 @@ is what the 53 means; the league's clubs are now held to 46-53 active and
 the test's own unmanaged club only to 53.
 
 ### Open
-- The NFL puts around a dozen a club on reserve a season; the sim's 7 is
+- The pro football puts around a dozen a club on reserve a season; the sim's 7 is
   the four-week-plus injuries only, with no preseason injuries.
 - No designated-to-return limit, no practice-squad elevations.
 
@@ -1292,7 +1292,7 @@ seasons is roughly 660KB on top of a 500KB save.
 
 **Context.** Tackle credit still leaned on the secondary's corners: top 32
 at each position averaged 112 at linebacker, 88 at corner and 74 at
-safety over four seasons. The NFL has safeties well ahead of corners.
+safety over four seasons. The pro football has safeties well ahead of corners.
 
 **Decision.** In the tuning table: the man in coverage makes 45% of
 tackles after a catch, not 60%; safeties weigh 0.7 near the line (was
@@ -1302,7 +1302,7 @@ move. The Hall of Fame's divisors, which are each position's leading
 season, were re-measured: 140 at linebacker, 115 at safety, 95 at corner.
 
 **Measured.** Four seasons, top-32 average: LB 108, S 91, CB 74, EDGE 45,
-DT 47, which is the NFL's order and near its ranges. Hall of fame over
+DT 47, which is pro football's order and near its ranges. Hall of fame over
 sixty seasons: corners 10 to 9, linebackers 9 to 13, safeties 8 to 11.
 
 ### Open
@@ -1331,7 +1331,7 @@ score shows both sides' leaders, and says so when only totals are left.
 about 500KB for five, and 25KB a season once compressed: thirty years
 adds roughly 1.1MB.
 
-## ADR-0xx — The rushing leader runs like the NFL's, and M8's rule goes
+## ADR-0xx — The rushing leader runs like pro football's, and M8's rule goes
 
 **Context.** M8 asked for the top two backs to clear 1,700 a year. The
 only lever was volume, so the lead back took 86% of his club's carries:
@@ -1339,7 +1339,7 @@ only lever was volume, so the lead back took 86% of his club's carries:
 leader ran 2,290 in a median season and the record read 2,678 against a
 real 2,105. Measured over eighteen league-seasons.
 
-**Decision, with the user's agreement, replacing M8's rule.** The NFL's
+**Decision, with the user's agreement, replacing M8's rule.** The pro football's
 figures: leader 1,459-2,027 over the last twenty years, second about
 1,550, 300-370 carries, record 2,105. So the lead back's share drops
 from 0.86 to 0.64 and the top two's from 0.95 to 0.90, his game cap from
@@ -1362,7 +1362,7 @@ before this change.
 
 ## ADR-0xx — Assisted tackles, so a leaderboard reads like one
 
-**Context.** One credit a play. The NFL's leaderboards count combined
+**Context.** One credit a play. The pro football's leaderboards count combined
 tackles - his own stops and the ones he helped on - so the sim's
 linebacker leader read about 137 where a real one reads about 170.
 
@@ -1374,12 +1374,12 @@ production all read what they read before. `combinedTackles` is the two
 together, and that is what the box score and a career sheet show.
 
 **Measured.** Four seasons: 1,071 combined a club a season against the
-NFL's 1,050; leaders 163-193 at linebacker (real 160-185), about 143 at
+pro football's 1,050; leaders 163-193 at linebacker (real 160-185), about 143 at
 safety, 106 at corner, 76 at edge and 74 at tackle. Bands on one league
 at 4,000 games: 17 of 18, as before; attribution cannot move an outcome.
 
 ### Open
-- The NFL's split is 63% solo, 37% assists; this is 81/19, because the
+- The pro football's split is 63% solo, 37% assists; this is 81/19, because the
   man who made the stop keeps his credit on an assisted play rather than
   both men reading as assists. The combined figure is the one that
   matches.
@@ -1394,7 +1394,7 @@ squad and the street first and reaches into another club's squad only for
 a man who beats both by `ai.poachClearUpgrade` rating points: he costs a
 53 place, and taking him leaves that club a hole. Eight points, swept
 from five: at five the league signed 79 a season away, about 2.5 a club,
-against the NFL's rough one to two, and the user's club lost five or six
+against pro football's rough one to two, and the user's club lost five or six
 a year.
 
 **Measured.** Two leagues over two seasons each: 47-52 a season
@@ -1403,7 +1403,7 @@ which is the cost of leaving a good young player on the squad.
 
 ### Open
 - Nothing stops a club signing a man away and cutting him the same month;
-  the NFL's three-week guarantee for a poached squad player is not
+  pro football's three-week guarantee for a poached squad player is not
   modelled.
 
 ## ADR-0xx — In-season form, and somebody to bench
@@ -1450,7 +1450,7 @@ does rather than field 43.
 ### Open
 - Contract disputes (SPEC 10.1) still have nothing behind them: no
   holdouts, no extension demands in season.
-- Form is luck as much as anything, as it is in the NFL; it does not read
+- Form is luck as much as anything, as it is in pro football; it does not read
   a man's confidence, his coach, or the men blocking for him.
 
 ## ADR-0xx — Men who have noticed what they are paid
@@ -2031,17 +2031,17 @@ club by three. A simmed game could live with that, but a game the user had
 just called could not: its result would be a different game.
 
 **Decision.** Playoff games (`GameSimulator(overtime = Overtime.PLAYOFFS)`) play
-overtime under the NFL's postseason rules: fifteen-minute periods, both
+overtime under pro football's postseason rules: fifteen-minute periods, both
 clubs get the ball once, then sudden death. Overtime runs only after
 regulation and only then draws from the game's stream, so no game decided
 in four quarters changes. The period length and timeouts are the rules,
 not tuning, so they are constants rather than `TuningTable` fields. Each
-overtime period opens with its own toss and kickoff. The NFL carries play
+overtime period opens with its own toss and kickoff. The pro football carries play
 over from the first period to the second, but tracking that would need a
 change of ends that nothing else in the sim models.
 
-The regular season plays the NFL's overtime too: one ten-minute period
-under the same possession rules (the NFL adopted them for the regular
+The regular season plays pro football's overtime too: one ten-minute period
+under the same possession rules (pro football adopted them for the regular
 season in 2025), and a tie if it is still level. The two rule sets are the
 `Overtime` enum rather than a flag, and the calibration harness plays
 regular-season overtime so the bands measure the games the league plays.
@@ -2059,11 +2059,11 @@ overtime periods.
 **Context.** Regular-season overtime moved "games decided by 3 or less" out
 of its band (0.17 against 0.18-0.26), because ties had been counting as
 close games. Measured over 8,000 games, the gap sat almost entirely at
-exactly three points: 8.5% of games against about 15% in the NFL. The
+exactly three points: 8.5% of games against about 15% in pro football. The
 margin with five minutes left was almost the same as the final margin, so
 the end of the game hardly moved results.
 
-**Decision.** Coordinators now finish games the way NFL coaches do: a
+**Decision.** Coordinators now finish games the way pro football coaches do: a
 leading offence kneels when it can run out the clock, a kick that ties or
 wins goes up on any down when the clock is out, a club within a field goal
 late kicks instead of going for it, and a defence two scores up in the
@@ -2092,7 +2092,7 @@ were set aside (the ADR above).
 
 **Decision.** Build them (`sim.ClockManagement`) and pay for them where the
 time went. The base runoff between snaps rises from 31 to 34 seconds after
-a run, and from 28 to 31 after a completion. That's nearer the NFL's
+a run, and from 28 to 31 after a completion. That's nearer pro football's
 running-clock pace, and it gives back the plays the late-game clock adds.
 A chasing club spends timeouts only on a running clock, and never on a
 snap the two-minute warning stops anyway. The victory formation now
@@ -2123,7 +2123,7 @@ and only the conditions do. A dome draws nothing and plays exactly as a
 game did before weather existed. The effects are `TuningTable.weather`
 fields.
 
-The calibration bands are NFL numbers, and the NFL plays in its weather.
+The calibration bands are pro football numbers, and pro football plays in its weather.
 So the fair-weather baseline rises to meet them: base completion 0.82 ->
 0.83 and base fumble rate 0.0125 -> 0.0115. With weather at the old
 baseline, completion read 0.63 and fumbles per carry 0.013, at the edges
@@ -2243,7 +2243,7 @@ ContenderTrades gains three optional parameters:
 
 The offseason calls it as before, with none of them, so the offseason is
 unchanged. Running once, at the deadline, keeps it the event it is in the
-NFL rather than a weekly churn.
+pro football rather than a weekly churn.
 
 **Consequences.** The sim moves for the clubs that trade: week 10 on is
 played with the new rosters. GameCalibration plays single games on a
@@ -2309,9 +2309,9 @@ values make save step 29 (nothing to move), version 30.
 **Decision.**
 - **Measure the bands.** The five are measured as real bands, not diagnostics, so `CalibrationTest` guards them like the rest.
 - **Rebalance run and pass.** The calling and passing values were retuned to pass more, and shorter. The values are in CALIBRATION.md pass 4.
-- **Add the missing fumbles.** Lost fumbles were low because only carries fumbled. Tuning carries up would have made them fumble at twice the NFL's rate (they already did, to make up the total). Instead, the sim gained the two missing kinds: strip-sacks and fumbles after a catch.
+- **Add the missing fumbles.** Lost fumbles were low because only carries fumbled. Tuning carries up would have made them fumble at twice pro football's rate (they already did, to make up the total). Instead, the sim gained the two missing kinds: strip-sacks and fumbles after a catch.
 - **Count carry fumbles apart.** A box score's `rushFumblesLost` keeps carry fumbles separate, so the per-carry band still measures carries.
-- **Stop the clock on turnovers.** Any turnover stops the clock, as a change of possession does in the NFL. The new pass fumbles had let the clock run, and the team that lost the ball spent a timeout.
+- **Stop the clock on turnovers.** Any turnover stops the clock, as a change of possession does in pro football. The new pass fumbles had let the clock run, and the team that lost the ball spent a timeout.
 
 **Consequences.**
 - **Every saved league plays differently:** a save stores only the tuning its user moved, so old saves take the new defaults. A box score gains a field. Save step 33, version 34.
@@ -2322,7 +2322,7 @@ values make save step 29 (nothing to move), version 30.
 ## ADR-0xx — Long plays come after the catch, and coaches go for it in easy range
 
 **Context.**
-- Field-goal attempts ran about 2.4 a team; recent NFL seasons run about 1.9–2.0.
+- Field-goal attempts ran about 2.4 a team; recent pro football seasons run about 1.9–2.0.
 - The sim had almost no long plays: 0.03 of 40+ yards a team per game, and 5% of touchdowns from 20+ yards out. Yards after the catch averaged under a yard.
 - Coaches kicked 94% of fourth downs inside the opponent's 40.
 
@@ -2335,13 +2335,13 @@ values make save step 29 (nothing to move), version 30.
 
 **Consequences.**
 - **Every saved league plays differently:** a save stores only the tuning its user moved. Save step 34, version 35.
-- **Field goals come close to the NFL; long plays move but stay short of it.** Field-goal attempts go from 2.42 to 2.09, within about 0.1–0.2 of the NFL. 40+ plays go from 0.03 to 0.23 a game, and long touchdowns from 5% to 18%. Passing touchdowns and points rise within their bands. One pass-heavy league goes 4 yards over its yards-per-game band, inside the test's tolerance.
+- **Field goals come close to pro football; long plays move but stay short of it.** Field-goal attempts go from 2.42 to 2.09, within about 0.1–0.2 of pro football. 40+ plays go from 0.03 to 0.23 a game, and long touchdowns from 5% to 18%. Passing touchdowns and points rise within their bands. One pass-heavy league goes 4 yards over its yards-per-game band, inside the test's tolerance.
 - **The rest of the gap is in ordinary gains.** Ordinary gains are too uniform for more 20-yard plays. Single changes that were tried (CALIBRATION.md pass 5) either barely moved them or broke third downs or total yards, so a fix has to rebalance the concept mix and completion by depth together.
 
 ## ADR-0xx — A pass's shape is tuned as a whole, by search
 
 **Context.**
-- Pass 5 left long plays at about 60% of the NFL's 20+ and 40% of its 40+.
+- Pass 5 left long plays at about 60% of pro football's 20+ and 40% of its 40+.
 - Measured by concept, the sim threw mostly mid-range routes, almost no screens, completed deep balls too often, and varied a route's depth by only ±2 yards.
 - Pass 5 tried four single changes. Each either did nothing or broke third downs or total yards.
 
@@ -2350,14 +2350,14 @@ values make save step 29 (nothing to move), version 30.
   - **Screens:** called at a set rate on early downs and third and long. Before, they could only arise from a depth pool that never reached them.
   - **A one-sided depth tail:** a throw goes further than its route between the twenties, never shorter, so third-down throws still reach the sticks.
 - **First-down depth moves into the tuning table.** It was a literal in `PlayCaller`.
-- **Thirteen values are tuned together by random search** against a loss made from the bands and NFL targets. They are not hand-tuned one at a time: the levers interact. Every long play adds yards, and those have to come off the ordinary plays.
+- **Thirteen values are tuned together by random search** against a loss made from the bands and pro football targets. They are not hand-tuned one at a time: the levers interact. Every long play adds yards, and those have to come off the ordinary plays.
 
 **Consequences.**
-- **Long plays:** plays of 20+ go from 2.0 to 2.8 a game, 40+ from 0.23 to 0.34, and long touchdowns reach the NFL's 25%.
+- **Long plays:** plays of 20+ go from 2.0 to 2.8 a game, 40+ from 0.23 to 0.34, and long touchdowns reach pro football's 25%.
 - **Small costs:**
   - field goals 2.09 → 2.16;
   - third downs 0.385 → 0.378, still in band.
-- **No headroom left:** the search levelled off below the NFL's long-play rates within the yards band. Further progress needs a different structure, not more tuning.
+- **No headroom left:** the search levelled off below pro football's long-play rates within the yards band. Further progress needs a different structure, not more tuning.
 - **Saves:** every saved league takes the new defaults. Save step 35, version 36.
 
 ## ADR-0xx — A fumble at the goal line is recovered at the one
@@ -2371,7 +2371,7 @@ The box score counted the fumble lost while no drive ended in one.
 **Decision.** The turnover is checked first. The defence takes the ball at
 the spot, clamped to the field of play as every turnover spot already was,
 so a fumble that reaches either goal line is the defence's ball at the one.
-The NFL's touchback for a fumble into the opponent's end zone, and the
+The pro football's touchback for a fumble into the opponent's end zone, and the
 defensive touchdown behind the offense's own goal line, would need return
 and recovery logic the sim doesn't have. Ruling it the defence's ball at
 the one is the smallest correct-in-kind fix.
@@ -2442,9 +2442,9 @@ nothing else moves more than 0.006.
 - **The pool shows the rating the job uses:** a head coach's other five together, a coordinator's game plan, a position coach's development.
 - **Saves:** the new coefficients take their defaults in an old save. Save step 44, version 45.
 
-## ADR-0xx — Coordinators are promoted away under the NFL's rules
+## ADR-0xx — Coordinators are promoted away under pro football's rules
 
-**Context.** The user asked for clubs to be able to hire another club's coordinator and promote him, under the real NFL rules. The NFL's anti-tampering policy never lets a club block an assistant's promotion to head coach. Since 2020 it doesn't let a club block a promotion to coordinator either. A sideways move, or a head coach under contract leaving, is the employer's to refuse. The interview calendar matters only during the playoffs, and all of this game's hiring happens after the Super Bowl.
+**Context.** The user asked for clubs to be able to hire another club's coordinator and promote him, under the real pro football rules. The pro football's anti-tampering policy never lets a club block an assistant's promotion to head coach. Since 2020 it doesn't let a club block a promotion to coordinator either. A sideways move, or a head coach under contract leaving, is the employer's to refuse. The interview calendar matters only during the playoffs, and all of this game's hiring happens after the Championship.
 
 **Decision.**
 - **Coordinator to head coach, both ways.** AI clubs look at a few other clubs' coordinators for every head coaching job. The user can promote any club's coordinator, his own included. The user's coordinators can be taken the same way: the rule doesn't care whose staff it is.
@@ -2453,10 +2453,10 @@ nothing else moves more than 0.006.
 - **Position coach to coordinator** followed later (#136): a club filling a coordinator's job looks at a few other clubs' position coaches as well, and the club that loses one fills his job from the generator's spread, so the cascade stops there.
 
 **Consequences.**
-- **Where head coaches come from:** 55% of new head coaches are promoted coordinators, against about 60-70% in recent NFL cycles, with a club looking at nine coordinators (CALIBRATION.md pass 17). Their old clubs replace them from the same candidates as everyone, so coordinators keep their game plans level across the league.
+- **Where head coaches come from:** 55% of new head coaches are promoted coordinators, against about 60-70% in recent pro football cycles, with a club looking at nine coordinators (CALIBRATION.md pass 17). Their old clubs replace them from the same candidates as everyone, so coordinators keep their game plans level across the league.
 - **Head coaches are better developers** (69 against 67 after ten seasons), because a coordinator is chosen on ratings he has, not drawn below the mean. The league's talent barely moves: a top-22 mean of 77.33 against 77.47.
 - **A club's shortlist is drawn man by man** (this club, this coach), not shuffled from a shared stream. One man more or less on the market then changes a club's choice only if he is the man it wanted. Without that, letting a head coach go reshuffled every club's spring, and an agreement the user made for a job a promotion would open could vanish when the promotion did.
-- **The user can lose a coordinator** he didn't choose to, with no way to refuse, as in the NFL. The window says so before the offseason starts.
+- **The user can lose a coordinator** he didn't choose to, with no way to refuse, as in pro football. The window says so before the offseason starts.
 - **Saves:** an agreement can carry a fresh candidate, a change can name the club its new coach was promoted from, and the report lists promotions. All read as before from an old save. Save step 46, version 47.
 
 ## ADR-0xx — Coaches age and retire
@@ -2511,7 +2511,7 @@ nothing else moves more than 0.006.
 
 ## ADR-0xx — Game-day inactives
 
-**Context.** Every healthy man on the 53 dressed. The NFL dresses 47, or 48 with eight offensive linemen (CBA Article 25), so depth past that never played. The SPEC's last open rules question asked whether inactives would be fun or admin.
+**Context.** Every healthy man on the 53 dressed. The pro football dresses 47, or 48 with eight offensive linemen (CBA Article 25), so depth past that never played. The SPEC's last open rules question asked whether inactives would be fun or admin.
 
 **Decision.**
 - **The rule as written:** 47, or 48 with eight linemen; hurt men sit first.
@@ -2524,7 +2524,7 @@ nothing else moves more than 0.006.
 
 ## ADR-0xx — Practice-squad call-ups
 
-**Context.** With game-day inactives in, a club short of fit men played short: its squad could only reach the field by a permanent promotion. The NFL lets a club call up two squad men for a game, each three times a season (the "standard elevation"), and they return to the squad afterwards.
+**Context.** With game-day inactives in, a club short of fit men played short: its squad could only reach the field by a permanent promotion. The pro football lets a club call up two squad men for a game, each three times a season (the "standard elevation"), and they return to the squad afterwards.
 
 **Decision.**
 - **Two a game, three a season each,** counted on the player (`Player.elevations`) and cleared each spring when squads dissolve, and for a replayed season. Postseason games don't add to the count.
@@ -2618,7 +2618,7 @@ A punt names the man who fielded it, returned or fair caught. The words come fro
 
 ## ADR-0xx — Injured reserve counts games, and a club has eight ways back
 
-**Context.** Every man on injured reserve came back the week he healed, as many as a club liked. The NFL counts a reserve stay in games, not weeks, and since 2022 lets a club bring back eight men a season, each designated to return and given 21 days to be activated.
+**Context.** Every man on injured reserve came back the week he healed, as many as a club liked. The pro football counts a reserve stay in games, not weeks, and since 2022 lets a club bring back eight men a season, each designated to return and given 21 days to be activated.
 
 **Decision.** A man on reserve counts his club's games (`Player.reserveGames`, moved only when his club plays), so a bye does not shorten his stay; healing still runs by the week. A designation opens a window of the designation week and three more, then ends his season if he is still on reserve: a man designated three weeks from healthy gets his chance. League clubs designate a healed man within four points of the man he would replace, holding two designations back until the last six weeks (tuning `ai.irDesignate*`). The user's club needs his designation; a man he leaves to his staff is decided like any club's.
 
@@ -2626,7 +2626,7 @@ A punt names the man who fielded it, returned or fair caught. The words come fro
 
 ## ADR-0xx — Camp's injuries say which list the cut may use
 
-**Context.** The NFL's PUP list takes only a man who started camp on it, hurt before camp opened; one hurt practising at camp can go only on injured reserve, which at the cut ends his season unless he is one of the club's two cutdown designations. The engine's camp injuries all happened at camp, and the spring healed everyone, so nobody could have qualified for PUP.
+**Context.** The pro football's PUP list takes only a man who started camp on it, hurt before camp opened; one hurt practising at camp can go only on injured reserve, which at the cut ends his season unless he is one of the club's two cutdown designations. The engine's camp injuries all happened at camp, and the spring healed everyone, so nobody could have qualified for PUP.
 
 **Decision.** Each camp injury is drawn as spring (30%, before camp: PUP), non-football (10%: NFI) or camp's own, from the man's own camp stream, so no other draw moves. At the cut a man out 4 games or more goes off the 53: PUP or NFI where allowed, otherwise IR, the best two who will heal returnable. The cut judges camp's injuries alone; last season's weeks still on a man heal in the rebuild after it.
 
@@ -2660,7 +2660,7 @@ A punt names the man who fielded it, returned or fair caught. The words come fro
 
 **Context.** A slot receiver and a slot corner play a different game from the men outside, and the engine had them only as archetypes (Slot, Slot CB) that moved scheme fit. Who played inside was simply the third man on the chart by overall.
 
-**Decision.** The slot is a role, not a roster position: players stay WR and CB, as NFL rosters list them, so roster sizes, contracts, the draft and imports are untouched. Every receiver and corner has a slot rating (`slotOverall`) from slot weights next to his position's. In packages three receivers or three corners deep, the two best by overall play outside and the best of the rest by slot rating plays inside (`DepthChart.withSlot`); a club's pinned order stands. Slot weights live with the position weights in `OverallWeights`, where every overall's weights are.
+**Decision.** The slot is a role, not a roster position: players stay WR and CB, as pro football rosters list them, so roster sizes, contracts, the draft and imports are untouched. Every receiver and corner has a slot rating (`slotOverall`) from slot weights next to his position's. In packages three receivers or three corners deep, the two best by overall play outside and the best of the rest by slot rating plays inside (`DepthChart.withSlot`); a club's pinned order stands. Slot weights live with the position weights in `OverallWeights`, where every overall's weights are.
 
 **Consequences.** A slot specialist now plays inside over a better all-round third man. 500 games against main 9d61ad4: all 23 bands pass, points a game 22.4 to 22.2, yards per carry 4.47 to 4.43, passing touchdowns 1.51 to 1.49. No save change: a pinned package order already says who is third.
 

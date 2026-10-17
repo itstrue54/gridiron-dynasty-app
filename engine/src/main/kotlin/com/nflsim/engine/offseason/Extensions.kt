@@ -14,7 +14,7 @@ import kotlin.math.roundToInt
 /**
  * Keeping your own players, before anyone else can bid.
  *
- * This is where the money actually goes in the NFL, and leaving it out was
+ * This is where the money actually goes in pro football, and leaving it out was
  * why the cap never bit. Every expiring contract went to the open market, so
  * no team ever committed the kind of long, large deal that hurts three years
  * later - the roster turned over instead of the cap sheet filling up.

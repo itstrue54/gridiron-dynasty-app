@@ -28,8 +28,8 @@ class LeagueImportTest {
 
     private val file = """
         {"teams":[
-          {"abbrev":"KC","city":"Kansas City","nickname":"Chiefs","conference":"AFC","division":"West","players":[${players(60, 1)}]},
-          {"abbrev":"PHI","city":"Philadelphia","nickname":"Eagles","conference":"NFC","division":"East","players":[${players(20, 2)}]}
+          {"abbrev":"KC","city":"Kansas City","nickname":"Drovers","conference":"American","division":"West","players":[${players(60, 1)}]},
+          {"abbrev":"PHI","city":"Philadelphia","nickname":"Ironsides","conference":"Continental","division":"East","players":[${players(20, 2)}]}
         ]}
     """.trimIndent()
 
@@ -41,7 +41,7 @@ class LeagueImportTest {
         assertEquals(32, league.teams.size)
         assertEquals(32, league.teams.map { it.abbrev }.distinct().size, "abbreviations stay unique")
         val kc = league.teams.single { it.abbrev == "KC" }
-        assertEquals("Kansas City Chiefs", kc.name)
+        assertEquals("Kansas City Drovers", kc.name)
         assertEquals(Conference.AMERICAN, kc.conference)
         assertEquals(Division.WEST, kc.division)
         val phi = league.teams.single { it.abbrev == "PHI" }
@@ -79,7 +79,7 @@ class LeagueImportTest {
         val players = men.mapIndexed { i, p ->
             """{"name":"Real $abbrev$i","position":"${p.position.label}","overall":${overall(p)},"age":27}"""
         }.joinToString(",")
-        return """{"abbrev":"$abbrev","conference":"AFC","division":"North","players":[$players]}"""
+        return """{"abbrev":"$abbrev","conference":"American","division":"North","players":[$players]}"""
     }
 
     @Test
@@ -112,7 +112,7 @@ class LeagueImportTest {
             val exp = if (i < 53 || i % 8 < 5) 6 else 1
             """{"name":"Real PIT$i","position":"${p.position.label}","overall":${overall(p)},"experience":$exp}"""
         }.joinToString(",")
-        val r = LeagueImport.build("""{"teams":[{"abbrev":"PIT","conference":"AFC","division":"North","players":[$players]}]}""", 2026, 7L)
+        val r = LeagueImport.build("""{"teams":[{"abbrev":"PIT","conference":"American","division":"North","players":[$players]}]}""", 2026, 7L)
         val league = assertNotNull(r.league, "${r.errors}")
         val byId = league.playersById
         val pit = league.teams.single { it.abbrev == "PIT" }
@@ -129,7 +129,7 @@ class LeagueImportTest {
     @Test
     fun `experience in the file is his accrued seasons, and his age when the file has none`() {
         val r = LeagueImport.build(
-            """{"teams":[{"abbrev":"KC","conference":"AFC","division":"West","players":[
+            """{"teams":[{"abbrev":"KC","conference":"American","division":"West","players":[
                 {"name":"Second Year","position":"WR","overall":60,"experience":1},
                 {"name":"Old Hand","position":"WR","overall":60,"age":33,"experience":11}]}]}""",
             2026, 7L,
@@ -209,7 +209,7 @@ class LeagueImportTest {
     @Test
     fun `a game status is the games the injury costs him this week`() {
         val r = LeagueImport.build(
-            """{"teams":[{"abbrev":"KC","conference":"AFC","division":"West","players":[
+            """{"teams":[{"abbrev":"KC","conference":"American","division":"West","players":[
                 {"name":"Out Man","position":"WR","overall":70,"status":"Out"},
                 {"name":"Maybe Man","position":"WR","overall":70,"status":"Questionable"},
                 {"name":"Long Out","position":"WR","overall":70,"status":"Out","injuryWeeks":3},
@@ -267,7 +267,7 @@ class LeagueImportTest {
         val r = LeagueImport.build(oddPosition, 2026, 1L)
         assertNotNull(r.league, "one bad player does not stop the rest")
         assertTrue(r.errors.any { "Wizard" in it }, "${r.errors}")
-        val crowded = (1..5).joinToString(",") { """{"abbrev":"T$it","conference":"AFC","division":"East","players":[{"name":"P$it","position":"QB"}]}""" }
+        val crowded = (1..5).joinToString(",") { """{"abbrev":"T$it","conference":"American","division":"East","players":[{"name":"P$it","position":"QB"}]}""" }
         val placed = LeagueImport.build("""{"teams":[$crowded]}""", 2026, 1L)
         assertTrue(placed.notes.any { "division was full" in it }, "${placed.notes}")
     }

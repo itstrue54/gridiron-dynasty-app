@@ -2,7 +2,7 @@ package com.nflsim.engine.model
 
 import kotlinx.serialization.Serializable
 
-/** A conference's name in full and as it is written in a division's name ("AFC"). */
+/** A conference's name in full and as it is written in a division's name ("American"). */
 @Serializable
 data class ConferenceName(val name: String, val short: String)
 
@@ -22,7 +22,7 @@ data class LeagueNames(
     /** The title game, "The Example Bowl". Blank: "the championship". */
     val championship: String = "",
 ) {
-    /** The conference as it leads a division's name: "AFC", or the game's "American". */
+    /** The conference as it leads a division's name: "American", or the game's "American". */
     fun conference(c: Conference): String = conferences[c]?.short?.takeIf { it.isNotBlank() } ?: c.label
 
     /** The conference in full: "American Football Conference", or "American Conference". */
@@ -35,6 +35,6 @@ data class LeagueNames(
     /** The league as a line of text calls it; blank when it has no name. */
     val leagueShort: String get() = short.ifBlank { league }
 
-    /** "Super Bowl champions", or "Champions" for an unnamed title game. */
+    /** "Championship champions", or "Champions" for an unnamed title game. */
     val championsTitle: String get() = if (championship.isBlank()) "Champions" else "$championship champions"
 }

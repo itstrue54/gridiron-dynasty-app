@@ -475,7 +475,7 @@ class OffseasonTest {
     // ---- draft picks --------------------------------------------------
 
     @Test
-    fun `the draft runs in the NFL's order`() {
+    fun `the draft runs in pro football's order`() {
         var d = freshDynasty()
         repeat(Schedule.WEEKS) { d = DynastyEngine.advance(d) }
         d = DynastyEngine.advance(d)   // playoffs

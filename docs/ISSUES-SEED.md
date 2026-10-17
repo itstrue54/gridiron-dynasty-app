@@ -200,7 +200,7 @@ Done when: `.github/workflows/calibration.yml` runs 1,000 seasons on a schedule 
 **61. Schedule generator** `engine`
 Done when: 17 games, 1 bye, correct division/rotation structure per SPEC §6; constraints honored (bye weeks 5–14, no 3 straight road).
 
-**62. Standings and the full NFL tiebreaker cascade** `engine`
+**62. Standings and the full pro football tiebreaker cascade** `engine`
 Done when: implemented as an ordered list of testable predicates; unit tests cover 2-way and 3-way division ties, H2H sweeps, and conference-record breaks.
 
 **63. Playoff bracket: 7 seeds, bye, reseeding** `engine`

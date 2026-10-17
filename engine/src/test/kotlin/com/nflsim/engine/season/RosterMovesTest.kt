@@ -72,7 +72,7 @@ class RosterMovesTest {
     fun `a healed man comes back once he has missed his games, and the club cuts to make room`() {
         val (l, id) = hurt(league, other, RosterMoves.IR_WEEKS)
         val onIr = RosterMoves.afterWeek(l, l.tuning, user)
-        // The NFL's four games, then healthy: the club designates him and he is back that week.
+        // The pro football's four games, then healthy: the club designates him and he is back that week.
         val healed = onIr.copy(players = onIr.players.map {
             if (it.id == id) it.copy(injuryWeeks = 0, reserveGames = InjuredReserve.MIN_GAMES) else it
         })

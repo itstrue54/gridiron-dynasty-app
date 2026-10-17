@@ -6,11 +6,11 @@ import com.nflsim.engine.tuning.TuningTable
 
 /**
  * What a draft pick is worth in a trade (SPEC 8.4): the Jimmy Johnson chart,
- * used as-is the way NFL front offices use it.
+ * used as-is the way pro football front offices use it.
  *
  * The chart prices the first pick at five times the 32nd; this league's drafts
  * return about 1.4 times, the same overpricing of top picks Massey and Thaler
- * found in the NFL. Clubs trade by the chart anyway, because that is how the
+ * found in pro football. Clubs trade by the chart anyway, because that is how the
  * market behaves - which leaves the same edge a real club has in trading
  * down. One exchange rate turns chart points into player value, measured from
  * this league's drafts: 59 points per point of rating above replacement over
@@ -25,7 +25,7 @@ object PickValue {
     /**
      * Where a pick falls. This year's regular picks by the known draft order;
      * a compensatory pick at the end of its round; a future pick at mid-round,
-     * one round later - the NFL's rule of thumb for a pick nobody can place yet.
+     * one round later - pro football's rule of thumb for a pick nobody can place yet.
      */
     fun slot(pick: PickAsset, draftYear: Int, order: List<TeamId>): Int {
         if (pick.year == draftYear) {

@@ -9,7 +9,7 @@ import com.nflsim.engine.season.PlayoffRound
 /**
  * Draft picks as assets a club owns (SPEC 8.4), and the order they are used in.
  *
- * NFL rules: a club can trade its picks for the coming draft and the two after
+ * pro football rules: a club can trade its picks for the coming draft and the two after
  * it, so every club always holds three drafts' worth. The order follows the
  * league's draft rules - clubs that missed the playoffs first, worst record
  * first, then playoff clubs by the round they went out in, the champion last.
@@ -42,7 +42,7 @@ object Picks {
             .associate { (it.round to it.original) to it.owner }
 
     /**
-     * The NFL's draft order. Clubs that missed the playoffs pick first, worst
+     * The pro football's draft order. Clubs that missed the playoffs pick first, worst
      * record first; playoff clubs follow by the round they went out in, the
      * champion last. Ties go to the club whose opponents won less - strength
      * of schedule, the league's first draft tiebreak.
@@ -67,7 +67,7 @@ object Picks {
     }
 
     /**
-     * Compensatory picks for next year's draft (NFL rules). A club that loses
+     * Compensatory picks for next year's draft (pro football rules). A club that loses
      * more or better free agents than it signs gets picks at the end of rounds
      * 3-7, the round set by what the player it lost signed for. Only players
      * whose contracts ran out count - a released player is not a compensatory

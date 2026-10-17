@@ -1,9 +1,9 @@
-# NFL Dynasty Sim — Technical Specification
+# Gridiron Dynasty — Technical Specification
 
 **Version:** 1.0
 **Date:** September 5, 2026
 **Owner:** Peter
-**Repo:** [itstrue54/gridiron-dynasty-app](https://github.com/itstrue54/gridiron-dynasty-app)  ·  **Game:** Gridiron Dynasty (working title was NFL Sim Text)
+**Repo:** [itstrue54/gridiron-dynasty-app](https://github.com/itstrue54/gridiron-dynasty-app)  ·  **Game:** Gridiron Dynasty (working title was Gridiron Dynasty)
 
 ---
 
@@ -19,7 +19,7 @@ The spec lives in the repo at `docs/SPEC.md`. When you change the design, you ch
 
 ### 1.1 What this is
 
-A **text-based NFL dynasty simulator for Android**. No graphics, no play calling, no controller. You are the general manager and head of football operations. The game plays itself; you decide who is on the roster, who coaches them, what scheme they run, and how the money is spent. Results come back as drive summaries, box scores, and league news.
+A **text-based pro football dynasty simulator for Android**. No graphics, no play calling, no controller. You are the general manager and head of football operations. The game plays itself; you decide who is on the roster, who coaches them, what scheme they run, and how the money is spent. Results come back as drive summaries, box scores, and league news.
 
 The design target is the way you already play: CPU-vs-CPU slow sim in CFB 26, Quick Manage franchise in The Show. The fun is in **roster construction, scheme fit, development, and the draft** — not in twitch execution. Every feature in this spec earns its place by making one of those four decisions more interesting.
 
@@ -27,7 +27,7 @@ The design target is the way you already play: CPU-vs-CPU slow sim in CFB 26, Qu
 
 - Not a physics engine. Plays resolve statistically, not spatially.
 - Not a play-caller. You set tendencies and personnel; the coordinator AI calls plays.
-- Not real-NFL-licensed. Fictional players, fictional names, real city/team structure (32 teams, 8 divisions). Ship with a generated league; support importing a custom roster file.
+- Not real-pro football-licensed. Fictional players, fictional names, real city/team structure (32 teams, 8 divisions). Ship with a generated league; support importing a custom roster file.
 - Not online. Single-player, local save. No accounts, no server, no ads.
 
 ### 1.3 Core loop
@@ -381,13 +381,13 @@ staffs are, so the league's coaching - and the development that comes
 with it - holds where it started. The user's club fills its own: the
 window says who is retiring, and the user can hire his replacement then.
 
-**Promotions, under the NFL's rules (save version 47).** The NFL's
+**Promotions, under pro football's rules (save version 47).** The pro football's
 anti-tampering policy lets no club stop an assistant taking a promotion -
 to head coach anywhere, and since 2020 to a coordinator's job - while a
 move sideways, or a head coach under contract leaving, is the club's to
 refuse. The interview calendar's limits (after a club's season, playoff
 clubs' assistants later) are all met by a window that opens after the
-Super Bowl. So:
+Championship. So:
 - **A club hiring a head coach** looks at a few other clubs' offensive and
   defensive coordinators (`poachLook`, 9) beside its outside candidates and
   the head coaches out of work, read the same way. A coordinator it
@@ -411,7 +411,7 @@ Super Bowl. So:
   pools hold other clubs' position coaches, and his own can be taken - the
   window says where to - and the report lists them under "Promoted to
   coordinator".
-- Not modelled: the draft-pick compensation the NFL gives a club that
+- Not modelled: the draft-pick compensation pro football gives a club that
   loses a minority coach to a head coaching job.
 
 Firing a coordinator leaves the club's scheme alone; hiring one brings his,
@@ -581,11 +581,11 @@ Built (`sim.Adaptation`, `TuningTable.adaptation`):
 - Nothing moves until a side has seen 8 snaps. The pass and blitz shifts reach ±0.12 at most, and the box ±0.6, times the head coach's adjustments rating over 100.
 - The user's own calls count as his club's tendencies like any other, and the coordinators' suggestions to him already carry the adaptation.
 
-**The end of a game.** Coordinators play the last minutes the way NFL coaches do:
+**The end of a game.** Coordinators play the last minutes the way pro football coaches do:
 - **Victory formation.** Ahead in the fourth quarter, with no more clock left than the kneels before fourth down can run off, the offence kneels (`PlayCaller.canKneelItOut`). The kneel runs off what a running play does (`TuningTable.gameFlow.runPlayClockRunoff`).
 - **The kick that ties or wins.** When another snap would end the half or the game and a field goal is in range, the kicker goes out on any down (`FourthDown.lastKick`). At the half he takes the points; at the end he kicks if it ties the game or wins it.
 - **Fourth down, late and behind.** In the last five minutes of the fourth (`fourthDown.lateSeconds`), a club that trails by more than a field goal, or can't reach one, goes for it far more often. In the last 2:30, four or more behind, it goes for it unless it is deep in its own end facing long yardage (`desperateSeconds`, `desperateDeficit`, `desperatePuntYards`, `desperatePuntDistance`). Within three and in range, it kicks.
-- **Fourth and short in easy range.** Inside the opponent's 38 (`fourthDown.easyKickYards`), with fewer than `fourthDown.kickAlwaysDistance` (5) yards to go, a coach adds `fourthDown.goKickRange` (0.25) to his chance of going for it: a touchdown is worth more than the three, as NFL coaches now play it. With 5 or more to go he kicks. Late in the fourth and within a kick, the bonus is off, because the three tie or win it.
+- **Fourth and short in easy range.** Inside the opponent's 38 (`fourthDown.easyKickYards`), with fewer than `fourthDown.kickAlwaysDistance` (5) yards to go, a coach adds `fourthDown.goKickRange` (0.25) to his chance of going for it: a touchdown is worth more than the three, as pro football coaches now play it. With 5 or more to go he kicks. Late in the fourth and within a kick, the bonus is off, because the three tie or win it.
 - **Prevent.** A defence `gameFlow.preventLead` (9) points ahead in the fourth quarter sits back: deep zones only, nobody sent, and a dime look on anything but short yardage. It gives up underneath yards and late points rather than the big play. That trade is why leads shrink at the end of games, and it's what keeps the close-game band (§13.2) honest.
 - A user calling his own offence is asked about the kick before fourth down, as he is on fourth down: kick now, or run a play.
 
@@ -653,12 +653,12 @@ val yardsAfterCatch = gamma(shape = f(wr.elusiveness, coverage), scale = g(depth
 - A sack strips the quarterback and the defence keeps it with chance `passing.stripSackLost` (0.05).
 - A catch short of the end zone is lost with chance `passing.catchFumbleBase` (0.0051), scaled by ball security and the weather as a carry's is.
 
-Either is a turnover where the play ended, it ends the drive as a fumble, and it is credited to the quarterback or the receiver. Box scores keep `rushFumblesLost` apart from the rest. Any change of possession stops the clock (§5.10). About half the league's lost fumbles come off sacks and catches, as in the NFL.
+Either is a turnover where the play ended, it ends the drive as a fumble, and it is credited to the quarterback or the receiver. Box scores keep `rushFumblesLost` apart from the rest. Any change of possession stops the clock (§5.10). About half the league's lost fumbles come off sacks and catches, as in pro football.
 
-**Long plays.** Most of a game's yards come in short gains, but a game turns on its few long ones. The NFL's shape is many short throws and a long right tail, and the sim aims for that:
+**Long plays.** Most of a game's yards come in short gains, but a game turns on its few long ones. The pro football's shape is many short throws and a long right tail, and the sim aims for that:
 - **What a coordinator throws.** On first down he aims `calling.firstDownDepthMin` (4) to 4 + `firstDownDepthRange` (6) − 1 yards deep, 4–9; second and third downs aim by the distance.
 - **Screens.** A pass on first or second down, or on third and `calling.screenThirdDistance` (10) or more, is a screen with chance `calling.screenRate` (0.065), unless it is a shot play or inside the five. A screen is caught behind the line with blockers in front: `passing.screenYac` (4.2) is added to its run after the catch.
-- **Completion falls with depth.** Base completion is `passing.baseCompletion` (0.888), less `depthPenaltyPerYard` (0.0203) a yard of route depth. Measured on thrown balls (throwaways and sacks aside), short routes are caught 84% of the time, mid routes 71% and deep 55%. That is still flatter than the NFL's ~75%, ~57% and ~38%.
+- **Completion falls with depth.** Base completion is `passing.baseCompletion` (0.888), less `depthPenaltyPerYard` (0.0203) a yard of route depth. Measured on thrown balls (throwaways and sacks aside), short routes are caught 84% of the time, mid routes 71% and deep 55%. That is still flatter than pro football's ~75%, ~57% and ~38%.
 - **A throw past the route.** Between the twenties, a receiver who gets behind his man is thrown to where he is: an exponential extra with a mean of `passing.airYardsTail` (0.26) of the route's depth. It only ever adds depth, so a third-down throw still reaches the sticks. Inside the 20 there is no behind, and it draws nothing. Every route's depth is first scaled by `airYardsScale` (0.87).
 - **Stop routes.** A route that stops or works back to the ball (the curl, the stick, the out, the flat and the screen: `PassConcept.stop`) is caught standing, facing the quarterback. It never draws the throw past the route, and its catch breaks open at `passing.stopRouteBreakaway` (0.42) of the in-stride chance.
 - **A catch broken open.** A catch breaks open with chance `passing.yacBreakawayBase` (0.12). Each point of the receiver's elusiveness and speed over 70 adds `yacBreakawayElusiveness` (0.0015); each point of the secondary's tackling over 70 takes off `yacBreakawayTackling` (0.0015). The chance is capped at `yacBreakawayMax` (0.25). A broken catch adds an exponential run of mean `yacBreakawayYards` (28). One that goes `catchAndRunYards` (20) or more is called a catch and run.
@@ -775,7 +775,7 @@ show - are the two together.
   - **A quarter ends when its clock does.** A play that runs past zero takes nothing from the next quarter, which starts with its full 15 minutes.
   - **Possession is every second the clock runs while a club has the ball:** its snaps, and the punt (12 s), field goal (6 s) or try (8 s) that ends the drive. The two clubs' possession adds up to 60:00, plus any overtime played.
   - A user calling his own game can call his own timeouts (`SnapCaller.timeout`). He arms one ahead with "Timeout after this play", and it's taken after the next snap that leaves the clock running and would save time. Left alone, the coordinators spend his timeouts as they would, so a game whose every suggestion is taken still plays exactly as a simmed one.
-- Overtime follows the NFL's rules from 2025 on (`Overtime`, passed to each game):
+- Overtime follows pro football's rules from 2025 on (`Overtime`, passed to each game):
   - Every overtime period opens with a toss, a kickoff and two timeouts a side.
   - Both clubs get the ball once. After that, the next score wins. A touchdown that ends the game has no try after it, including the second club's first possession when the first came away with nothing. A touchdown that only draws level, or leaves the club short, still has its try.
   - A period that runs out with one club ahead ends the game, even if the other club's answering drive is cut short.
@@ -783,7 +783,7 @@ show - are the two together.
   - `GameState.periods` counts the four quarters and each overtime period. Overtime is played only after regulation and draws from the game's stream only then, so a game decided in four quarters plays exactly as it did before overtime existed.
 - The regular season plays one ten-minute period. A game still level when it runs out is a tie.
 - The playoffs play fifteen-minute periods until somebody wins:
-  - Unlike the NFL, each period opens with its own toss and kickoff rather than carrying on from the spot.
+  - Unlike pro football, each period opens with its own toss and kickoff rather than carrying on from the spot.
   - Past ten periods, a safety valve, the bracket's old rule settles the game: the coordinators replay it, up to three times, and then the home club wins by three.
 - Weather generated per game from stadium + month + a regional climate table. Dome = neutral. Affects deep passing, kicking, and fumble rate.
   Built (`sim.Weather`, `climate.json`):
@@ -795,7 +795,7 @@ show - are the two together.
     - Wind, rain and snow cost a field goal accuracy.
     - Wind and cold shorten a kicker's range, for the kick itself and for the coach's fourth-down call.
   - The conditions open an outdoor game's play-by-play. The game result records them.
-  - The bands (§13.2) are the NFL's, weather and all, so the fair-weather baseline was raised to meet them: base completion 0.83 (from 0.82) and base fumble rate 0.0115 (from 0.0125). Base completion is now 0.888, raised with a steeper depth penalty so short throws are caught more and deep ones less (October 2026, `docs/CALIBRATION.md` passes 4 and 6).
+  - The bands (§13.2) are pro football's, weather and all, so the fair-weather baseline was raised to meet them: base completion 0.83 (from 0.82) and base fumble rate 0.0115 (from 0.0125). Base completion is now 0.888, raised with a steeper depth penalty so short throws are caught more and deep ones less (October 2026, `docs/CALIBRATION.md` passes 4 and 6).
 
 ### 5.11 Determinism **[LOCKED]**
 
@@ -819,7 +819,7 @@ interface Rng {
 - 18-week regular season, 17 games, 1 bye per team.
 - Schedule generation: 6 division games (home/away), 4 vs a rotating same-conference division, 4 vs a rotating other-conference division, 2 vs same-place finishers, 1 rotating 17th game. Assign to weeks with constraints (bye between weeks 5–14, no 3 straight road, primetime allocation by market/record).
 - Playoffs: 7 seeds per conference, #1 bye, standard reseeding.
-- Tiebreakers: implement the full NFL cascade (H2H, division record, common games, conference record, strength of victory, strength of schedule, then coin flip from the RNG). Write this as a testable list of predicates — it is a classic source of "why did my 11-6 team miss."
+- Tiebreakers: implement the full pro football cascade (H2H, division record, common games, conference record, strength of victory, strength of schedule, then coin flip from the RNG). Write this as a testable list of predicates — it is a classic source of "why did my 11-6 team miss."
 - Awards: MVP, OPOY, DPOY, OROY, DROY, CPOY, Coach of the Year, All-Pro 1st/2nd, Pro Bowl, All-Rookie team (`Honour.tier` 4: first-year men only, one team in All-Pro's shape). Voting = a weighted score function over stats + team success + narrative bonuses, with deliberate voter noise so it isn't purely mechanical.
 
 ### 6.1 In-season roster
@@ -1108,7 +1108,7 @@ Built since: the ten-day auction (§8.3, `FreeAgency`), franchise and
 transition tags (`FranchiseTag`), and the 5th-year option
 (`FifthYearOptions`), and cap carryover: as the offseason opens, the room
 each club left unused as the season closed (never less than zero) times
-`ai.capCarryoverShare` (1.0, the NFL's rule) is written to
+`ai.capCarryoverShare` (1.0, pro football's rule) is written to
 `TeamFinances.carryover` and added to that club's cap for the new year.
 Every cap check counts it - the auction, re-signings, tags, trades, the
 cut to legal, the fill, in-season signings and contract demands - and the
@@ -1272,7 +1272,7 @@ to trade against, only the annual figure.
 Value function combining a draft-pick chart (make it a tunable table, not Jimmy Johnson gospel), player surplus value (production − cap hit, adjusted for age and years of control), and team-fit modifiers. AI teams both propose and evaluate. Deadline behavior shifts based on whether they're in contention.
 
 **The user's trades** (`season.TradeDesk`, the Trades screen):
-- **What and where:** players and picks, both ways, with any club. During the regular season, until week 10 kicks off (the NFL's deadline falls after week 9, `TradeDesk.DEADLINE_WEEK`). In the offseason, at the draft room before the user's first pick, where this year's picks can move.
+- **What and where:** players and picks, both ways, with any club. During the regular season, until week 10 kicks off (pro football's deadline falls after week 9, `TradeDesk.DEADLINE_WEEK`). In the offseason, at the draft room before the user's first pick, where this year's picks can move.
 - **How the other club answers:** as the league's clubs answer each other (ContenderTrades). Everything is valued on its own timeline: players by rosterValue at its win now, picks by the chart tilted the same way. It says yes only when what it gets beats what it gives by `ai.tradeSellerMargin`.
 - **What stops a deal:**
   - either club over its roster limit afterwards (53 not counting reserve in the season, 90 out of it);
@@ -1379,7 +1379,7 @@ zero.
 spreadsheets - and, since v1.1 of this document, JSON, because that is the
 shape a roster scraped or exported from anywhere else comes in
 (`RosterJson`). A JSON file lists `teams` (abbrev, city, nickname,
-conference as AFC/NFC or American/Continental, division, `players`) or a
+conference as American/Continental or American/Continental, division, `players`) or a
 flat `players` list with a `team` on each; a player takes the CSV's fields
 under the same names, ratings as fields or in a `ratings` object. It
 becomes rows for the same importer, so both formats share every alias,
@@ -1485,8 +1485,8 @@ import error, never a guess.
 is unnamed, and its conferences are the American and the Continental. A
 roster file's top-level `league` block names them: the league (`name`,
 `short`), its title game (`championship`), and each conference (`name`,
-`short`) keyed AFC/NFC or American/Continental. Division names ("AFC West"),
-the hub, standings, club picker, league history ("Super Bowl champions") and
+`short`) keyed American/Continental or American/Continental. Division names ("American West"),
+the hub, standings, club picker, league history ("Championship champions") and
 the season export (whose game-by-game table lists the title game by its
 name) read them from the league; the app's schedule and scoreboard keep the
 short "Final", which their columns have room for. A conference the block leaves

@@ -89,7 +89,7 @@ class StabilityTest {
     }
 
     private companion object {
-        /** The players an NFL club may dress on game day. */
+        /** The players an pro football club may dress on game day. */
         const val GAME_DAY = RosterMoves.GAME_DAY
     }
 }

@@ -11,7 +11,7 @@ import com.nflsim.engine.offseason.rosterValue
 import com.nflsim.engine.ratings.SchemeCatalog
 
 /**
- * The reserve lists as the NFL runs them (the CBA and the 2022 amendments
+ * The reserve lists as pro football runs them (the CBA and the 2022 amendments
  * to it): injured reserve, and from camp the PUP and NFI lists.
  *
  * A man on any of them is on his club and paid, but not one of its 53. He

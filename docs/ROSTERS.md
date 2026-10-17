@@ -1,7 +1,7 @@
 # Bring your own rosters
 
 Gridiron Dynasty ships with a fictional league. If you want to play with real
-players - an official NFL roster, last season's, your fantasy league - you
+players - an official pro football roster, last season's, your fantasy league - you
 supply the file yourself. The game never includes or downloads real names or
 ratings.
 
@@ -23,8 +23,8 @@ ratings.
     {
       "abbrev": "KC",
       "city": "Kansas City",
-      "nickname": "Chiefs",
-      "conference": "AFC",
+      "nickname": "Drovers",
+      "conference": "American",
       "division": "West",
       "players": [
         { "name": "First Last", "position": "QB", "number": 15, "age": 29, "overall": 95 },
@@ -35,7 +35,7 @@ ratings.
 }
 ```
 
-- **Teams:** up to 32. `conference` is AFC or NFC, `division` East, North,
+- **Teams:** up to 32. `conference` is American or Continental, `division` East, North,
   South or West. Clubs you leave out stay fictional, so one team is fine.
 - **Players:** only `name` and `position` are required. Positions: QB RB FB
   WR TE LT LG C RG RT EDGE DT LB CB S K P - and DE, OLB, HB, FS, SS and the
@@ -58,7 +58,7 @@ ratings.
   squad players an age or an experience.
 - **Roster size:** up to 53 per club go on the roster, the next best on the
   practice squad - 16 places, no more than 6 veterans and 3 at a position,
-  as the NFL counts them; anyone past that is a free agent. List 53 or more and that is the club's real roster: the
+  as pro football counts them; anyone past that is a free agent. List 53 or more and that is the club's real roster: the
   game adds nobody (no fullback if you list none). List fewer and the
   positions you leave short are filled with made-up players so the club
   can take the field.
@@ -75,13 +75,13 @@ names, standings, the hub, league history and the season export.
   "short": "EFL",
   "championship": "Example Bowl",
   "conferences": {
-    "AFC": { "name": "Eastern Football Conference", "short": "EFC" },
-    "NFC": { "name": "Western Football Conference", "short": "WFC" }
+    "American": { "name": "Eastern Football Conference", "short": "EFC" },
+    "Continental": { "name": "Western Football Conference", "short": "WFC" }
   }
 }
 ```
 
-Conferences are keyed AFC/NFC (or American/Continental), the same as a team's
+Conferences are keyed American/Continental (or American/Continental), the same as a team's
 `conference`. Leave the block out and the league keeps the game's names.
 
 ## Coaches and front office

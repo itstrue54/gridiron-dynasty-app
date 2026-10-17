@@ -41,7 +41,7 @@ data class League(
 
     fun roster(teamId: TeamId): List<Player> = team(teamId).roster.map { player(it) }
 
-    /** A club's division as this league names it: "AFC West", or the game's "American West". */
+    /** A club's division as this league names it: "American West", or the game's "American West". */
     fun divisionName(team: Team): String = names.division(team.conference, team.division)
 
     fun divisions(): Map<Pair<Conference, Division>, List<Team>> =

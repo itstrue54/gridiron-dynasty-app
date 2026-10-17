@@ -15,7 +15,7 @@ class StaffImportTest {
     private val players = """[{"name":"Q One","position":"QB","overall":80},{"name":"W Two","position":"WR","overall":75}]"""
 
     private val staffed = """
-        {"teams":[{"abbrev":"KC","conference":"AFC","division":"West","players":$players,
+        {"teams":[{"abbrev":"KC","conference":"American","division":"West","players":$players,
           "gm": {"name":"Front Office Person","aggression":0.9,"winNow":1.0,"loyalty":0.2,"risk":0.7},
           "staff": {
             "headCoach": {"name":"Head Person","age":68,"scheme":"OFF_WEST_COAST",
@@ -133,8 +133,8 @@ class StaffImportTest {
     @Test
     fun `the file names the league, its conferences and its title game`() {
         val named = """{"league":{"name":"Example Football League","short":"EFL","championship":"Example Bowl",
-            "conferences":{"AFC":{"name":"Eastern Football Conference","short":"EFC"},"Continental":"WFC"}},
-            "teams":[{"abbrev":"KC","conference":"AFC","division":"West","players":$players}]}"""
+            "conferences":{"American":{"name":"Eastern Football Conference","short":"EFC"},"Continental":"WFC"}},
+            "teams":[{"abbrev":"KC","conference":"American","division":"West","players":$players}]}"""
         val r = LeagueImport.build(named, 2026, 7L)
         val league = assertNotNull(r.league, "${r.errors}")
         assertTrue(r.errors.isEmpty(), "${r.errors}")

@@ -15,7 +15,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** The NFL's reserve rules (InjuredReserve): designations, windows, minimums, deadlines. */
+/** The pro football's reserve rules (InjuredReserve): designations, windows, minimums, deadlines. */
 class InjuredReserveTest {
 
     private val league = LeagueGenerator.generate(2026, 9L)

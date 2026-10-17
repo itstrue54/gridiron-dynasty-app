@@ -13,7 +13,7 @@ import kotlin.math.roundToInt
 /**
  * Builds a 53-man roster with a believable talent curve.
  *
- * The template below is the shape of an NFL roster: one very good starter at
+ * The template below is the shape of an pro football roster: one very good starter at
  * the premium spots, a real backup, then depth that falls away quickly. Team
  * strength shifts the whole curve up or down, which is what makes a 4-win
  * roster feel different from a 13-win one rather than just unlucky.
