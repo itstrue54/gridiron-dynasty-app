@@ -115,3 +115,32 @@ repository.
 `data/src/test/kotlin/com/nflsim/data/M6SaveTest.kt` loads a real save from
 the first playable build and plays it on through an offseason. Keep it passing:
 a release that breaks old saves breaks every dynasty in progress.
+
+## Building from your phone (or any device)
+
+`.github/workflows/release.yml` builds the signed bundle on GitHub, so you do
+not need a particular computer.
+
+**One-time setup**
+
+1. On any computer with Java, create the upload key (step 1 above).
+2. Base64-encode it: `base64 -w0 upload-key.jks` (Windows PowerShell:
+   `[Convert]::ToBase64String([IO.File]::ReadAllBytes("upload-key.jks"))`).
+3. On GitHub, Settings -> Secrets and variables -> Actions -> New repository
+   secret, and add four secrets: `UPLOAD_KEYSTORE_BASE64` (the text from step
+   2), `KEYSTORE_PASSWORD`, `KEY_ALIAS` (upload), `KEY_PASSWORD`.
+4. Keep a second copy of `upload-key.jks` and its passwords in a password
+   manager or on a USB drive. GitHub secrets cannot be read back.
+
+**Each release**
+
+1. Raise `versionCode` in `app/build.gradle.kts` on `main`.
+2. Actions tab -> Release bundle -> Run workflow (branch: main).
+3. When it finishes, open the run and download `gridiron-dynasty-release-aab`.
+   Upload the `.aab` to Play Console.
+
+The workflow refuses to run from any branch but `main` and deletes the key
+from the build machine when it finishes. Because this repository is public,
+anyone signed in to GitHub can download a run's artifact; the bundle is signed
+with the upload key but contains no secrets. Make the repository private if
+you would rather not expose release builds.
