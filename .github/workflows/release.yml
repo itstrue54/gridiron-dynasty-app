@@ -56,15 +56,36 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           echo "$UPLOAD_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/upload-key.jks"
+          # Strip stray line breaks that sneak in when a secret is pasted.
+          SP=$(printf %s "$KEYSTORE_PASSWORD" | tr -d '\r\n')
+          KP=$(printf %s "$KEY_PASSWORD" | tr -d '\r\n')
+          KA=$(printf %s "$KEY_ALIAS" | tr -d '\r\n')
+          # Test the secrets directly against the keystore, before Gradle.
+          if ! keytool -list -keystore "$RUNNER_TEMP/upload-key.jks" -storepass "$SP" -alias "$KA" >/dev/null 2>keytool-err.txt; then
+            echo "::error::keytool could not open the keystore with the stored secrets: $(head -c 300 keytool-err.txt)"
+            exit 1
+          fi
+          echo "Keystore opens with the stored password and alias."
+          # keystore.properties is a Java properties file: backslashes must be doubled.
+          esc() { printf %s "$1" | sed 's/\\/\\\\/g'; }
           {
             echo "storeFile=$RUNNER_TEMP/upload-key.jks"
-            echo "storePassword=$KEYSTORE_PASSWORD"
-            echo "keyAlias=$KEY_ALIAS"
-            echo "keyPassword=$KEY_PASSWORD"
+            echo "storePassword=$(esc "$SP")"
+            echo "keyAlias=$(esc "$KA")"
+            echo "keyPassword=$(esc "$KP")"
           } > keystore.properties
 
       - name: Build the signed bundle
-        run: ./gradlew :app:bundleRelease --stacktrace
+        shell: bash
+        run: |
+          set +e
+          ./gradlew :app:bundleRelease --stacktrace 2>&1 | tee gradle-output.txt
+          status=${PIPESTATUS[0]}
+          if [ "$status" -ne 0 ]; then
+            # Surface the cause as a visible annotation on the run.
+            grep -E "^e: |What went wrong|^> |Execution failed|error:" gradle-output.txt | head -15 | while IFS= read -r l; do echo "::error::${l}"; done
+          fi
+          exit "$status"
 
       - name: Confirm the bundle is signed
         run: |
