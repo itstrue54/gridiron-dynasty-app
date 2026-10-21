@@ -2679,3 +2679,12 @@ A punt names the man who fielded it, returned or fair caught. The words come fro
 **Decision.** Each man a club takes at a position multiplies its need there by `ai.draftNeedTaken` (0.5) for the rest of the draft, in its picks, its round-one trades up and its grades. Re-assessing the roster with the rookie was considered and not taken: a rookie below the starter he joins changes nothing in `TeamNeeds.assess`, so the stacking stays.
 
 **Consequences.** No club drafts four or more at one position (`DraftGradesTest`). Four leagues over eight seasons against main 63eb379: spread of wins after the first season 2.921 against 2.887, rostered talent 72.37 against 72.45, points a game 22.67 against 22.66. No calibration band moves. Tuning gains `ai.draftNeedTaken`; save step 67, version 68.
+
+## ADR-0xx — A home crowd from real recordings, read from the play's words
+
+**Context.** The home stadium's crowd noise already costs a road offence protection, but nothing in the app made a sound or said how a crowd took a play. The play log keeps no structured result for a snap, only its text and the score as the snap began.
+
+**Decision.** `CrowdReactions` classifies each line from its words, as the play log's own colouring does, and the tests run every template in `plays.json` through it so a new wording that slips past fails a test instead of going silent. That avoids adding fields to `PlayLog`, which would have been a save change. The first cut synthesized the sound (`CrowdSynth`); it did not sound like a stadium, so the cues are now real recordings - CC0 from Freesound and Gregor Quendel's CC BY 4.0 pack, the credit shown on the About screen - trimmed to mono Ogg clips of about 650 KB in all. Pixabay recordings were left out: their licence forbids distributing the files on their own, and the repository is public. The synth stays as the fallback while a clip loads. Loudness follows `Stadium.crowdNoise`; the reaction thresholds are presentation, not simulation coefficients, so they are constants in the reaction object rather than the tuning table.
+
+**Consequences.** No engine behaviour, draw or save changes. How a cue sounds is a matter of taste that unit tests cannot judge; the synth's parameters are named in one file to tune by ear. Cues are played as static tracks and the bed loops, all hushed when the screen or the app leaves.
+

@@ -91,6 +91,22 @@ fun GameDayScreen(dynasty: Dynasty, onBoxScore: () -> Unit = {}, onBack: () -> U
         }
     }
     val done = shown >= plays.size
+    // The home crowd (SPEC 10) reacts as he steps through the game, not to a
+    // game opened already at the final whistle.
+    val crowd = rememberCrowd()
+    val crowdNoise = home.stadium.crowdNoise
+    var crowdActed by remember(plays) { mutableStateOf(false) }
+    var crowdFrom by remember(plays) { mutableStateOf(shown) }
+    androidx.compose.runtime.LaunchedEffect(shown, crowdActed) {
+        if (!crowdActed) return@LaunchedEffect
+        if (shown > crowdFrom) {
+            // What he skipped past counts: the strongest of the plays since the last look.
+            com.nflsim.engine.narrative.CrowdReactions.strongest(plays, crowdFrom, crowdNoise, until = shown)?.let(crowd::play)
+        }
+        crowdFrom = shown
+        crowd.bed(if (shown >= plays.size) 0f else com.nflsim.engine.narrative.CrowdReactions.ambient(plays.getOrNull(shown - 1), crowdNoise))
+        if (shown >= plays.size) crowd.play(com.nflsim.engine.narrative.CrowdReactions.forFinal(game.homeScore, game.awayScore, crowdNoise))
+    }
     val offenseIsHome = now.offense == EngineSide.HOME
     val offense = if (offenseIsHome) home else away
     val defense = if (offenseIsHome) away else home
@@ -142,6 +158,7 @@ fun GameDayScreen(dynasty: Dynasty, onBoxScore: () -> Unit = {}, onBack: () -> U
                         "Next play",
                         {
                             val next = shown
+                            crowdActed = true
                             animate = true
                             shown = next + 1
                             if (hapticsOn) when (eventOf(plays, next)) {
@@ -157,10 +174,12 @@ fun GameDayScreen(dynasty: Dynasty, onBoxScore: () -> Unit = {}, onBack: () -> U
                     Row(horizontalArrangement = Arrangement.spacedBy(NdTheme.spacing.s)) {
                         // The sim buttons show the end state, and skip the play.
                         SecondaryButton("Sim drive", {
+                            crowdActed = true
                             animate = false
                             shown = endOfDrive(plays, shown)
                         })
                         SecondaryButton("Sim to end", {
+                            crowdActed = true
                             animate = false
                             shown = plays.size
                         })
@@ -168,6 +187,7 @@ fun GameDayScreen(dynasty: Dynasty, onBoxScore: () -> Unit = {}, onBack: () -> U
                 } else {
                     PrimaryButton("See the box score", onBoxScore, Modifier.fillMaxWidth())
                     SecondaryButton("Watch it play by play", {
+                        crowdFrom = 0
                         animate = false
                         shown = 0
                     }, Modifier.fillMaxWidth())

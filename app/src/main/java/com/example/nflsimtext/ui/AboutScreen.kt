@@ -33,6 +33,12 @@ object About {
         "Files you import, export or share go only where you choose.",
     )
 
+    /** Who recorded the crowd (docs/AUDIO-CREDITS.md); the CC BY credit is a condition of using it. */
+    val CROWD_CREDITS = listOf(
+        "Crowd cheering and stadium ambience: \"Free Crowd Cheering Sounds\" by Gregor Quendel, CC BY 4.0 (creativecommons.org/licenses/by/4.0), trimmed and mixed.",
+        "Booing, groans, gasps and more crowd: recordings by ShangusBurger (GameSoundCon 2024 walla session), TRP, bmadore and stomachache on Freesound, released under CC0.",
+    )
+
     /** "1.0 (1)": what the player tells support. */
     fun version(context: Context): String = runCatching {
         val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
@@ -82,6 +88,13 @@ fun AboutScreen(onBack: () -> Unit) {
                     open(Intent(Intent.ACTION_VIEW, Uri.parse(About.PRIVACY_URL)),
                         "No browser to open it in. It is at ${About.PRIVACY_URL}")
                 }, wide)
+            }
+        }
+        item {
+            SituationBlock("Crowd sound") {
+                About.CROWD_CREDITS.forEach {
+                    Text("· $it", style = NdTheme.type.body, color = c.chalk, modifier = Modifier.padding(bottom = NdTheme.spacing.xs))
+                }
             }
         }
         item {
