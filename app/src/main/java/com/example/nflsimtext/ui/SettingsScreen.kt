@@ -37,6 +37,13 @@ fun SettingsScreen(
             SituationBlock("Look and feel") {
                 SecondaryButton("Theme: ${theme.label}", { onTheme(theme.next()) }, Modifier.fillMaxWidth())
                 SecondaryButton(if (haptics) "Haptics: on" else "Haptics: off", { onHaptics(!haptics) }, wide)
+                // The crowd at a called or replayed game; a tap plays a cheer at the new level.
+                val context = androidx.compose.ui.platform.LocalContext.current
+                val crowd = rememberCrowd()
+                SecondaryButton("Crowd sound: ${com.example.nflsimtext.audio.CrowdSound.volume.label}", {
+                    com.example.nflsimtext.audio.CrowdSound.set(context.applicationContext, com.example.nflsimtext.audio.CrowdSound.volume.next())
+                    crowd.play(com.nflsim.engine.narrative.CrowdReaction(com.nflsim.engine.narrative.CrowdCue.CHEER, 0.8f))
+                }, wide)
             }
         }
         item {

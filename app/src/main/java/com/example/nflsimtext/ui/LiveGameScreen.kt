@@ -52,6 +52,28 @@ import com.example.nflsimtext.ui.components.Side as BoardSide
 fun LiveGameScreen(dynasty: Dynasty, store: DynastyStore, onDone: () -> Unit) {
     val c = NdTheme.colors
     val game = store.live
+    // The home crowd (SPEC 10): the stadium sets how loud it is, and what the
+    // game runs between his looks at it - a flag, a punt, a score - is what it
+    // reacts to. Before any early return, so it is not cut off by a panel.
+    val crowd = rememberCrowd()
+    val crowdHome = game?.matchup?.first
+        ?: dynasty.schedule.week(dynasty.week).firstOrNull { it.involves(dynasty.userTeamId) }?.home
+    val crowdNoise = crowdHome?.let { dynasty.league.team(it).stadium.crowdNoise } ?: 70
+    val playsNow = (game?.ask?.snap ?: game?.last)?.plays.orEmpty()
+    var crowdSeen by remember { mutableStateOf(0) }
+    androidx.compose.runtime.LaunchedEffect(playsNow.size, game?.matchup) {
+        if (playsNow.size < crowdSeen) crowdSeen = 0
+        com.nflsim.engine.narrative.CrowdReactions.strongest(playsNow, crowdSeen, crowdNoise)?.let(crowd::play)
+        crowd.bed(if (game == null || game.finalScore != null) 0f
+            else com.nflsim.engine.narrative.CrowdReactions.ambient(playsNow.lastOrNull(), crowdNoise))
+        crowdSeen = playsNow.size
+    }
+    androidx.compose.runtime.LaunchedEffect(game?.finalScore) {
+        game?.finalScore?.let { (h, a) ->
+            crowd.bed(0f)
+            crowd.play(com.nflsim.engine.narrative.CrowdReactions.forFinal(h, a, crowdNoise))
+        }
+    }
     // Once the game in hand has been seen, its end is the way out.
     var seen by remember { mutableStateOf(false) }
     LaunchedEffect(game) { if (game != null) seen = true else if (seen) onDone() }

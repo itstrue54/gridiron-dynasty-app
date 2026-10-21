@@ -1,0 +1,18 @@
+# Crowd sound credits
+
+The crowd in `app/src/main/res/raw/crowd_*.ogg` is cut, mixed to mono and
+level-matched from these recordings. Originals are not kept in the repository.
+
+| Clip | Recording | Author | Licence |
+|---|---|---|---|
+| crowd_roar_1, crowd_cheer_1, crowd_cheer_2, crowd_win, crowd_bed | [Free Crowd Cheering Sounds](https://opengameart.org/content/free-crowd-cheering-sounds) (tracks 03-06, 10) | Gregor Quendel | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) - credit required, given in the app's About screen |
+| crowd_roar_2 | [Crowd and field noise before and during homerun hit at MLB baseball stadium](https://freesound.org/s/691975/) | bmadore | CC0 |
+| crowd_boo_1 | [CRWDAngr_Booing, Angry (GSC24, XY)](https://freesound.org/s/763807/) | ShangusBurger (Shane Vincent, GameSoundCon 2024 walla session) | CC0 |
+| crowd_boo_2, crowd_loss | [Crowd, large outrage then booing reaction, hockey game, 2011](https://freesound.org/s/577098/) | TRP | CC0 |
+| crowd_groan | [CRWDReac_Excitement Build Up, Let Down (GSC24, XY)](https://freesound.org/s/763884/) | ShangusBurger | CC0 |
+| crowd_gasp | [CRWDReac_Crowd Gasping In Surprise 02 (GSC24, XY)](https://freesound.org/s/763876/) | ShangusBurger | CC0 |
+| crowd_murmur | [Stadium Crowd](https://freesound.org/s/274516/) | stomachache | CC0 |
+
+Changes made: trimmed, faded in and out, mixed to mono 22.05 kHz, gain set by
+loudness (EBU R128), encoded as Ogg Vorbis; the bed's tail is crossfaded into
+its head to loop.
