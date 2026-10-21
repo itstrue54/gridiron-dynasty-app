@@ -89,10 +89,10 @@ fun LeadersScreen(
                 } else {
                     DataTable(
                         columns = listOf(
-                            ColumnSpec("#", 0.5f, numeric = true),
+                            ColumnSpec("#", 0.5f),
                             ColumnSpec("Player", 2.2f, wrap = true),
                             ColumnSpec("Club", 0.8f),
-                            ColumnSpec(category.substringBefore(' ').let { if (it == "Scrimmage") "TD" else "No." }, 0.9f, numeric = true),
+                            ColumnSpec(leaderUnit(category), 0.9f, numeric = true),
                         ),
                         rows = entries.mapIndexed { i, e ->
                             val club = dynasty.league.teams.firstOrNull { it.id == e.team }
@@ -115,3 +115,14 @@ fun LeadersScreen(
 }
 
 private const val SHOWN = 15
+
+/** What the value column of a category counts, as its header. */
+internal fun leaderUnit(category: String): String = when (category) {
+    "Pass yds", "Rush yds", "Rec yds" -> "Yds"
+    "Pass TD", "Scrimmage TD" -> "TD"
+    "Catches" -> "Rec"
+    "Tackles" -> "Tkl"
+    "Sacks" -> "Sacks"
+    "Interceptions" -> "Int"
+    else -> "No."
+}

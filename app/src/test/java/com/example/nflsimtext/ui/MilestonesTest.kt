@@ -27,6 +27,8 @@ class MilestonesTest {
     }
 
     @Test fun `the season's end is counted`() {
-        assertEquals("One week left in the regular season.", at(17).first { it.title == "Postseason" }.detail)
+        assertEquals("Two weeks left in the regular season, this one included.", at(17).first { it.title == "Postseason" }.detail)
+        assertEquals("This is the last week of the regular season.", at(18).first { it.title == "Postseason" }.detail)
+        assertEquals("18 weeks left in the regular season, this one included.", at(1).first { it.title == "Postseason" }.detail)
     }
 }

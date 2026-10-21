@@ -41,6 +41,17 @@ import com.example.nflsimtext.ui.theme.NdTheme
 import com.example.nflsimtext.ui.theme.ThemeSetting
 import kotlinx.coroutines.launch
 
+/**
+ * The user's last playoff game of the year just finished, once the season is over; null
+ * before it ends or when his club was not in the postseason.
+ */
+internal fun lastPlayoffGame(d: com.nflsim.engine.season.Dynasty): com.nflsim.engine.model.ArchivedGame? =
+    if (d.phase != com.nflsim.engine.season.DynastyPhase.OFFSEASON) null
+    else d.league.history.games.lastOrNull { g ->
+        g.year == d.year && g.week > com.nflsim.engine.season.Schedule.WEEKS &&
+            (g.home == d.userTeam || g.away == d.userTeam)
+    }
+
 enum class Tab(val label: String) {
     HUB("Hub"),
     STANDINGS("Standings"),
@@ -168,7 +179,9 @@ fun DynastyApp(
                     TeamPickerScreen(store.pendingLeague!!, store, scope) { begin() }
                 dynasty == null || !started -> StartScreen(store, scope) { begin() }
                 else -> when (tab) {
-                    Tab.HUB -> HubScreen(dynasty, store, scope, onNavigate = { tab = it })
+                    Tab.HUB -> HubScreen(dynasty, store, scope, onNavigate = { tab = it },
+                        // The postseason played without him calling it: straight to his last playoff game, if he had one.
+                        onPostseason = { d -> lastPlayoffGame(d)?.let { boxGame = it; tab = Tab.BOX } })
                     Tab.STANDINGS -> StandingsScreen(dynasty)
                     Tab.ROSTER -> RosterScreen(
                         dynasty,
@@ -253,13 +266,7 @@ fun DynastyApp(
                     Tab.TRADES -> TradeScreen(dynasty, store, scope)
                     Tab.LIVE -> LiveGameScreen(dynasty, store) {
                         // A week ends on the game just played; a postseason on his last playoff game.
-                        boxGame = store.dynasty?.let { d ->
-                            if (d.phase != com.nflsim.engine.season.DynastyPhase.OFFSEASON) null
-                            else d.league.history.games.lastOrNull { g ->
-                                g.year == d.year && g.week > com.nflsim.engine.season.Schedule.WEEKS &&
-                                    (g.home == d.userTeam || g.away == d.userTeam)
-                            }
-                        }
+                        boxGame = store.dynasty?.let(::lastPlayoffGame)
                         tab = Tab.BOX
                     }
                     Tab.GAME -> GameDayScreen(
