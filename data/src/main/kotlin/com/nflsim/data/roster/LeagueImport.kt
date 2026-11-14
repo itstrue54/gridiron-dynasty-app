@@ -54,18 +54,20 @@ object LeagueImport {
             emptyList<RosterJson.Club>() to Csv.parse(text)
         }
         // Nothing to read: say why once - a file that is not JSON is not also "empty".
-        if (table.size < 2) {
+        // A file that names things but lists no players still imports (SPEC 9.4).
+        val namesSomething = names != null || clubsInFile.isNotEmpty()
+        if (table.size < 2 && !namesSomething) {
             return Result(null, null, notes, errors.ifEmpty { listOf("no players in the file") })
         }
 
         // A flat list names its clubs only by the team each player is on.
-        val teamColumn = table.first().indexOfFirst { RosterFormat.normalise(it) in RosterFormat.Columns.TEAM }
+        val teamColumn = table.firstOrNull().orEmpty().indexOfFirst { RosterFormat.normalise(it) in RosterFormat.Columns.TEAM }
         val clubs = clubsInFile.ifEmpty {
             if (teamColumn < 0) emptyList()
             else table.drop(1).mapNotNull { it.getOrNull(teamColumn)?.trim()?.uppercase()?.takeIf(String::isNotEmpty) }
                 .distinct().map { RosterJson.Club(it, null, null, null, null) }
         }
-        if (clubs.isEmpty()) {
+        if (clubs.isEmpty() && names == null) {
             return Result(null, null, notes, errors + "no clubs: give each player a \"team\", or list \"teams\"")
         }
         if (clubs.size > 32) return Result(null, null, notes, errors + "${clubs.size} clubs; a league has 32")
@@ -76,7 +78,8 @@ object LeagueImport {
         val slots = placeClubs(base, clubs, notes)
 
         val result = RosterImporter.importTable(
-            table, year, seed,
+            // No player rows: a header alone reads as nobody, not as an empty file.
+            if (table.size < 2) listOf(listOf("name", "position")) else table, year, seed,
             firstPlayerId = (base.players.maxOf { it.id.v }) + 1,
             teamIdFor = { abbrev -> slots.entries.firstOrNull { it.value.abbrev == abbrev }?.key },
             rowOffset = if (RosterJson.looksLikeJson(text)) 1 else 2,
@@ -88,7 +91,8 @@ object LeagueImport {
         var teams = base.teams.map { t ->
             val club = slots[t.id]
             when {
-                club != null -> t.copy(abbrev = club.abbrev, city = club.city ?: t.city, nickname = club.nickname ?: t.nickname)
+                club != null -> t.copy(abbrev = club.abbrev, city = club.city ?: t.city, nickname = club.nickname ?: t.nickname,
+                    stadium = club.stadium?.let { t.stadium.copy(name = it) } ?: t.stadium)
                 t.abbrev in taken -> t.copy(abbrev = t.abbrev + "X").also { notes += "the fictional ${t.name} are ${it.abbrev} now: ${t.abbrev} is yours" }
                 else -> t
             }
@@ -190,7 +194,10 @@ object LeagueImport {
                 (club.conference == null || t.conference == club.conference) &&
                     (club.division == null || t.division == club.division)
             }
-            val slot = base.teams.firstOrNull { free(it) && it.abbrev == club.abbrev && fits(it) }
+            val named = club.slot?.let { s -> base.teams.firstOrNull { free(it) && it.abbrev == s } }
+            if (club.slot != null && named == null) notes += "${club.abbrev}: no club in the game has the slot '${club.slot}', placed by its abbreviation and division"
+            val slot = named
+                ?: base.teams.firstOrNull { free(it) && it.abbrev == club.abbrev && fits(it) }
                 ?: base.teams.firstOrNull { free(it) && fits(it) }
                 ?: base.teams.firstOrNull { free(it) && (club.conference == null || it.conference == club.conference) }
                     ?.also { notes += "${club.abbrev}: its division was full, placed in the ${base.divisionName(it)}" }

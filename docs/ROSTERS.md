@@ -84,6 +84,29 @@ names, standings, the hub, league history and the season export.
 Conferences are keyed American/Continental (or American/Continental), the same as a team's
 `conference`. Leave the block out and the league keeps the game's names.
 
+The block can also name the playoff rounds - `wildCard`, `divisional` and
+`conferenceChampionship` (which may contain `{conference}`) - next to
+`championship`. A name left out keeps the game's wording.
+
+A file may name things and list no players at all: a `league` block alone, or
+clubs with only a name or stadium, is a valid file, and the clubs you leave
+without players keep the game's own.
+
+## Slot and stadium
+
+A club takes the place of a generated club. Give `slot` - that club's default
+abbreviation, such as `"BOS"` - to pick which one, so renaming the second club
+of a division does not land on the first. Without `slot` a club is placed by
+its abbreviation, then its conference and division. `stadium` is a name (or
+`{ "name": "..." }`); the rest of the stadium stays as the slot's.
+
+```json
+{ "slot": "BOS", "abbrev": "BAY", "nickname": "Knights", "stadium": "Example Park" }
+```
+
+Files using `slot`, `stadium` or round names need Gridiron Dynasty 1.1 or
+later; older builds ignore them.
+
 ## Coaches and front office
 
 Any club can also carry its general manager, coaching staff and schemes:
