@@ -127,6 +127,8 @@ fun DynastyApp(
     // A fresh launch opens on the start screen, even with a dynasty still in
     // memory; a rotation or a trip to another app does not.
     var started by rememberSaveable { mutableStateOf(false) }
+    // The roster editor (SPEC 9.4), from the title screen: no dynasty needed.
+    var editingRosters by rememberSaveable { mutableStateOf(false) }
     val begin = { started = true; tab = Tab.HUB }
     var player by remember { mutableStateOf<Int?>(null) }
     // The club the roster shows: kept while a card is open, so back returns to it.
@@ -145,6 +147,9 @@ fun DynastyApp(
     // screen behind the hub it goes back, not out of the dynasty.
     // Back from choosing a club returns to where he chose to start one.
     BackHandler(enabled = store.pendingLeague != null) { store.cancelPreview() }
+    // Back from the roster editor's front page returns to the title screen; its
+    // own pages go back within it first.
+    BackHandler(enabled = editingRosters && store.pendingLeague == null && (dynasty == null || !started)) { editingRosters = false }
     // Back from the hub goes to the title screen, where Continue picks the
     // dynasty up again; back from the title screen leaves the app.
     BackHandler(enabled = dynasty != null && started && store.pendingLeague == null && tab == Tab.HUB) {
@@ -164,7 +169,7 @@ fun DynastyApp(
 
     // The title screen is a night game in either theme, and so is the frame
     // around it, under the status and navigation bars.
-    val onTitle = store.pendingLeague == null && (dynasty == null || !started)
+    val onTitle = store.pendingLeague == null && !editingRosters && (dynasty == null || !started)
     Scaffold(
         containerColor = if (onTitle) com.example.nflsimtext.ui.theme.NightColors.turf else NdTheme.colors.turf,
         // No tabs while choosing a club: they lead to the dynasty being left behind.
@@ -177,7 +182,8 @@ fun DynastyApp(
                 // dynasty is already in hand.
                 store.pendingLeague != null ->
                     TeamPickerScreen(store.pendingLeague!!, store, scope) { begin() }
-                dynasty == null || !started -> StartScreen(store, scope) { begin() }
+                editingRosters && (dynasty == null || !started) -> RosterEditorScreen { editingRosters = false }
+                dynasty == null || !started -> StartScreen(store, scope, onMakeRosters = { editingRosters = true }) { begin() }
                 else -> when (tab) {
                     Tab.HUB -> HubScreen(dynasty, store, scope, onNavigate = { tab = it },
                         // The postseason played without him calling it: straight to his last playoff game, if he had one.
@@ -343,13 +349,23 @@ private fun BottomBar(current: Tab, onSelect: (Tab) -> Unit) {
 }
 
 @Composable
-private fun StartScreen(store: DynastyStore, scope: kotlinx.coroutines.CoroutineScope, onStarted: () -> Unit) =
+private fun StartScreen(
+    store: DynastyStore,
+    scope: kotlinx.coroutines.CoroutineScope,
+    onMakeRosters: () -> Unit,
+    onStarted: () -> Unit,
+) =
     // The art is a night game, so the title screen is too, whatever the
     // theme: a day-theme fade washed the stadium out.
-    com.example.nflsimtext.ui.theme.NdTheme(dark = true) { TitleScreen(store, scope, onStarted) }
+    com.example.nflsimtext.ui.theme.NdTheme(dark = true) { TitleScreen(store, scope, onMakeRosters, onStarted) }
 
 @Composable
-private fun TitleScreen(store: DynastyStore, scope: kotlinx.coroutines.CoroutineScope, onStarted: () -> Unit) {
+private fun TitleScreen(
+    store: DynastyStore,
+    scope: kotlinx.coroutines.CoroutineScope,
+    onMakeRosters: () -> Unit,
+    onStarted: () -> Unit,
+) {
     val c = NdTheme.colors
     val darkBars = com.example.nflsimtext.ui.theme.LocalDarkBars.current
     androidx.compose.runtime.DisposableEffect(Unit) {
@@ -514,6 +530,9 @@ private fun TitleScreen(store: DynastyStore, scope: kotlinx.coroutines.Coroutine
             SecondaryButton("Start with my own rosters", {
                 pick.launch(arrayOf("application/json", "text/*", "application/octet-stream"))
             }, Modifier.fillMaxWidth())
+            // Or make one here, a field at a time (SPEC 9.4, "Roster editor").
+            Spacer(Modifier.height(8.dp))
+            SecondaryButton("Make a roster file", onMakeRosters, Modifier.fillMaxWidth())
             var saved by remember { mutableStateOf<String?>(null) }
             androidx.compose.material3.TextButton({
                 saved = try {

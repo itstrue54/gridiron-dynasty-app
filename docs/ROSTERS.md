@@ -7,13 +7,29 @@ ratings.
 
 ## The quick way
 
+1. On the title screen, tap **Make a roster file**. Name the league, its
+   conferences, playoff rounds and clubs, and list players club by club.
+   Anything you leave blank keeps the game's default, shown greyed beside it.
+   Your draft is kept on the phone as you go.
+2. Tap **Check** to see what the game will make of it, then **Save to
+   Downloads**. It lands as `gridiron-dynasty-rosters.json`.
+3. Back on the title screen, tap **Start with my own rosters** and pick your
+   file.
+4. The club picker shows what was imported. Choose your club and play.
+
+The editor's **Open a file** picks up any roster file - one you made, or one
+you wrote by hand - to keep working on it. What it does not show (exact
+ratings, coaches, schemes, injuries and the like) stays in the file as it was.
+
+## By hand
+
+For a big file, or one you build from a spreadsheet, start from the template:
+
 1. On the title screen, tap **Save a roster template**. It lands in your
    phone's Downloads as `gridiron-dynasty-rosters.json`.
 2. Edit it (any text editor, or paste your data in): one entry per club, each
    with its players. Delete the example club.
-3. Back on the title screen, tap **Start with my own rosters** and pick your
-   file.
-4. The club picker shows what was imported. Choose your club and play.
+3. Load it with **Start with my own rosters**, as above.
 
 ## The file
 

@@ -1512,6 +1512,32 @@ import did - players read, where each club went, what was skipped or not
 understood - before the user chooses his club. "Save a roster template"
 writes the starter file to Downloads. `docs/ROSTERS.md` is the guide.
 
+**Roster editor.** The title screen's "Make a roster file" opens an editor
+that builds the same file on the phone, no dynasty needed. It edits the file,
+not a league (ADR: the editor edits the file, not a league): a `RosterDraft`
+holds the document, and every field left blank stays the game's default,
+shown greyed beside it - for a club and its stadium, the slot's own from
+`teams.json`. It sets the league's name and short name, each conference's
+name and short name, the four playoff rounds' names, each of the 32 slots'
+abbreviation, city, nickname and stadium name, and each club's players by
+name, position (one of the game's 17), overall (40-99), number (0-99) and
+age (20-45), only name and position required; the club page says how many
+are listed and how many open spots the game fills. An edit the draft refuses
+- an abbreviation another club uses, a number out of range - says why under
+the field and leaves the draft as it was. The overall it shows is the
+number the maker typed into his file, not a player's rating, so the scouting
+lens (§4.6) has nothing to say about it. The draft is kept in app storage
+(`roster-draft.json`) at every edit and survives the app closing. **Check**
+runs the draft through `LeagueImport` and lists what the club picker would
+(players read, where each club went, what was skipped); **Save to
+Downloads** writes `gridiron-dynasty-rosters.json` and says where it went;
+**Open a file** reads any JSON roster file into the draft - one that will
+not open leaves the draft as it was, and what the editor does not show
+(ratings, staff, schemes, teams it cannot place, players with no club,
+unknown keys) is listed and kept as written; **Start over** clears the
+draft after asking. It always writes the `teams` shape, with `slot` on
+every club, and holds nothing real: it is a blank tool.
+
 ### 9.3 v2 — Room **[OPEN]**
 
 If save/load exceeds ~1.5 s or the file exceeds ~25 MB, move career/history tables to Room and keep only live state in the serialized blob. Don't do this speculatively. Revisit at milestone M7.
@@ -1548,7 +1574,8 @@ Dense, tabular, readable, dark-mode-first. Think a well-set spreadsheet with goo
 
 | Screen | Contents |
 |---|---|
-| **Start** | Every fresh launch opens here, not on the last save: "Continue" for a dynasty still in memory (an offseason half done included), each save slot to load, and "Start a new dynasty". A rotation or a trip to another app keeps the screen the player was on. The hub's "Title screen" link, or back from the hub, returns here with the dynasty kept for Continue; back from here leaves the app |
+| **Start** | Every fresh launch opens here, not on the last save: "Continue" for a dynasty still in memory (an offseason half done included), each save slot to load, "Start a new dynasty", "Start with my own rosters" and "Make a roster file" (§9.4). A rotation or a trip to another app keeps the screen the player was on. The hub's "Title screen" link, or back from the hub, returns here with the dynasty kept for Continue; back from here leaves the app |
+| **Roster editor** | From the start screen's "Make a roster file" (§9.4): a front page with the league, conferences, playoff rounds and clubs changed, and Check, Save to Downloads, Open a file and Start over; the league's names; the 32 clubs by division; one club's names, each default greyed beside it, and its players sorted by position with the open spots the game fills; a player's form. Back goes up a page, and from the front page to the start screen |
 | **New dynasty** | From the start screen or any empty save slot. The league generated first, then every club by division to choose from: the preseason outlook (a tier - contender, playoff hopeful, middle of the pack, rebuilding - never a rating), schemes, head coach, market size, cap room. "Surprise me" takes a random club |
 | **Hub** | Week/phase and the next action (play the week, or call the plays yourself, with a line on the difference); needs attention; a season calendar in the regular season (`hubMilestones`): the trade deadline counting down to "last chance" on the week it closes (a tap opens Trades), the club's bye, and the weeks left before the postseason, this one included (the last week says so), each pressing in the last two or three weeks; once the postseason is played without him calling it, the hub opens his last playoff game's box score, or stays put if his club was not in it; a note from a move reads only until the next week is played; injured reserve calls - a designated man's last week to be activated, and healed men waiting for a designation, with the designations left (none for men left to the staff) - and, on that and the open places' alert, "Let the front office fix it" and "Always let the front office handle injuries" (§6.1); top news (five lines, no more than two of a kind, one line a man within a kind, the user's club's stories always; "All the news" for the rest); links grouped as Game day, Your club and League; standings snippet. A new dynasty's first hub opens with a welcome card (how a week works, playing vs calling the plays, what needs attention, when trades and the offseason come), shown once per install. Settings (theme, haptics, saves, player editing, tuning, the design gallery, About, the title screen) are their own screen |
 | **Advance** | The single most-used control. Advance week / to next event / to end of phase |

@@ -2695,3 +2695,11 @@ A punt names the man who fielded it, returned or fair caught. The words come fro
 **Decision.** A team may carry `slot`, the default abbreviation of the slot it replaces; placement tries it first and falls back to the old rules (with a note if no club has it). The 32 abbreviations in `teams.json` are therefore frozen: renaming one breaks every shared file that names it. The same change lets a file that names things but lists no players import (SPEC 9.4, user-approved), and adds `stadium` and the three playoff-round names.
 
 **Consequences.** Files without `slot` import exactly as before. Older builds ignore the new keys, so a renamed club can land in another slot and a names-only file fails there; the template's `_readme` says which version is needed. No engine or save change.
+
+## ADR-0xx — The editor edits the file, not a league
+
+**Context.** Real-player rosters reach the game only as files players make themselves (SPEC 9.4), and making one meant hand-editing JSON. An in-app editor could either show a generated league to change and export the difference, or edit the roster file directly.
+
+**Decision.** The editor edits the file. A `RosterDraft` holds the document, a field at a time; a blank field is taken out so the game's default stands, and what the editor does not show is carried through untouched. Check runs the draft through the real `LeagueImport`, so the maker sees what players will see. The draft is kept in app storage as the file it will become (`roster-draft.json`), written in order off the main thread at every edit, so a draft that will not read is simply an empty one.
+
+**Consequences.** The maker never sees generated players, only the open spots the game fills; a generated league would show men nobody else gets, and exporting a difference from it was the riskier path. The saved file holds only what was changed. Nothing real ships: the editor is a blank tool. No engine or save change.
