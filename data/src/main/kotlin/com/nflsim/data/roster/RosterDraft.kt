@@ -47,15 +47,17 @@ data class Opened(val draft: RosterDraft?, val notes: List<String>, val errors: 
  * staff, schemes, keys it has never heard of - is carried through untouched,
  * and a field set blank is taken out of the file, so the game's default
  * stands. Clubs are held by slot, the default abbreviation of the club they
- * replace; a team the editor cannot give a slot is kept as written and
- * listed in [notShown]. It always writes the "teams" shape.
+ * replace, placed exactly as LeagueImport places them, and every field is
+ * read the way RosterJson reads it - what the editor shows is what imports.
+ * A team the importer would skip is kept as written and listed in
+ * [notShown]. It always writes the "teams" shape.
  */
 class RosterDraft private constructor(
     /** The file's top-level keys but "teams" and "_readme": the league, players with no team, anything else. */
     private val rest: JsonObject,
     /** Each changed club, by slot. A club with no changes and no players is not here. */
     private val clubs: Map<String, JsonObject>,
-    /** Teams with no slot of their own, as the file wrote them. */
+    /** Teams the importer skips, as the file wrote them. */
     private val kept: List<Kept>,
 ) {
     private data class Kept(val team: JsonElement, val label: String)
@@ -92,59 +94,66 @@ class RosterDraft private constructor(
 
             val clubs = linkedMapOf<String, JsonObject>()
             val kept = mutableListOf<Kept>()
+            val notes = mutableListOf<String>()
 
-            // A team takes the slot it names; else its own abbreviation's, else the first free in its division - the importer's order.
+            // LeagueImport.placeClubs, step for step: the slot it names, its own abbreviation's in its
+            // division, the first free in its division, then in its conference, then anywhere.
             fun place(team: JsonObject, where: String) {
-                val slot = team.field(SLOT).uppercase()
-                val abbrev = team.field(ABBREV).uppercase()
-                val conference = team.field(CONFERENCE).takeIf { it.isNotEmpty() }?.let(RosterJson::conferenceOf)
-                val division = team.field(DIVISION).takeIf { it.isNotEmpty() }?.let(RosterJson::divisionOf)
+                val abbrev = team.text(ABBREV).uppercase()
+                if (abbrev.isEmpty()) { kept += Kept(team, "${label(team).ifEmpty { where }}: it has no abbreviation"); return }
+                val slot = team.text(SLOT).uppercase()
+                val conference = team.text(CONFERENCE).takeIf { it.isNotEmpty() }?.let(RosterJson::conferenceOf)
+                val division = team.text(DIVISION).takeIf { it.isNotEmpty() }?.let(RosterJson::divisionOf)
                 fun free(s: TeamSeed) = s.abbrev !in clubs
                 fun fits(s: TeamSeed) = (conference == null || s.conference == conference) && (division == null || s.division == division)
-                val own = slots.firstOrNull { it.abbrev == abbrev && fits(it) }
-                val (seed, why) = when {
-                    slot.isNotEmpty() -> slots.firstOrNull { it.abbrev == slot }
-                        .let { s -> if (s == null) null to "no club has the slot $slot" else s.takeIf(::free) to "an earlier team has the slot $slot" }
-                    abbrev.isEmpty() -> null to "it has no abbreviation"
-                    own != null -> own.takeIf(::free) to "an earlier team has the slot $abbrev"
-                    else -> slots.firstOrNull { free(it) && fits(it) } to "no free place in its division"
-                }
-                if (seed != null) clubs[seed.abbrev] = team.withPlayers(team.players().map { p ->
+                val named = slot.takeIf { it.isNotEmpty() }?.let { s -> slots.firstOrNull { free(it) && it.abbrev == s } }
+                val seed = named
+                    ?: slots.firstOrNull { free(it) && it.abbrev == abbrev && fits(it) }
+                    ?: slots.firstOrNull { free(it) && fits(it) }
+                    ?: slots.firstOrNull { free(it) && (conference == null || it.conference == conference) }
+                    ?: slots.firstOrNull(::free)
+                // A 33rd club: the importer refuses the whole file, and says so.
+                if (seed == null) { kept += Kept(team, "${label(team)}: a league has 32 clubs"); return }
+                if (slot.isNotEmpty() && named == null) notes += "$abbrev: the slot $slot is not free, so it is in slot ${seed.abbrev}."
+                clubs[seed.abbrev] = team.withPlayers(team.players().map { p ->
                     // A player's team that says his own club's name says nothing - and would not follow a rename.
-                    if (p is JsonObject && p.field(TEAM).uppercase() == abbrev) p.with(TEAM, "", null) else p
+                    if (p is JsonObject && p.playerText(TEAM).uppercase() == abbrev) p.withPlayerField(TEAM, "", null) else p
                 })
-                else kept += Kept(team, "${label(team).ifEmpty { where }}: $why")
             }
 
             teams?.forEachIndexed { i, t ->
                 if (t is JsonObject) place(t, "team ${i + 1}") else kept += Kept(t, "team ${i + 1}: not a team")
             }
 
-            // Players listed on their own go under their club; those with none stay in "players".
+            // Players listed on their own go under their club; those with none, or with a club the
+            // importer would not find, stay in "players". Like the importer, a flat list's clubs come
+            // from its players' teams only when the file lists no clubs of its own.
+            val clubsFromPlayers = clubs.isEmpty() && kept.none { (it.team as? JsonObject)?.text(ABBREV)?.isNotEmpty() == true }
             val free = mutableListOf<JsonElement>()
             var moved = 0
             loose?.forEach { p ->
-                val team = (p as? JsonObject)?.field(TEAM)?.uppercase().orEmpty()
-                if (team.isEmpty()) { free += p; return@forEach }
-                val player = (p as JsonObject).with(TEAM, "", null)
-                moved++
-                val slot = clubs.entries.firstOrNull { (s, t) -> t.field(ABBREV).uppercase().ifEmpty { s } == team }?.key
-                val k = kept.indexOfFirst { (it.team as? JsonObject)?.field(ABBREV)?.uppercase() == team }
+                val team = (p as? JsonObject)?.playerText(TEAM)?.uppercase().orEmpty()
+                val slot = clubs.entries.firstOrNull { (s, t) -> abbrevIn(s, t) == team }?.key
                 when {
-                    slot != null -> clubs[slot] = clubs.getValue(slot).let { it.withPlayers(it.players() + player) }
-                    k >= 0 -> kept[k] = kept[k].copy(team = (kept[k].team as JsonObject).let { it.withPlayers(it.players() + player) })
-                    else -> place(JsonObject(mapOf("abbrev" to JsonPrimitive(team), "players" to JsonArray(listOf(player)))), team)
+                    team.isEmpty() -> free += p
+                    slot != null -> clubs[slot] = clubs.getValue(slot).let { it.withPlayers(it.players() + (p as JsonObject).withPlayerField(TEAM, "", null)) }
+                    clubsFromPlayers -> place(JsonObject(mapOf("abbrev" to JsonPrimitive(team),
+                        "players" to JsonArray(listOf((p as JsonObject).withPlayerField(TEAM, "", null))))), team)
+                    else -> { free += p; return@forEach }
                 }
+                if (team.isNotEmpty()) moved++
             }
 
             val rest = LinkedHashMap(file)
             listOf("teams", "players", README).forEach { rest.remove(it) }
             if (free.isNotEmpty()) rest["players"] = JsonArray(free)
 
-            val notes = mutableListOf<String>()
             if (root is JsonArray || moved > 0) {
                 notes += "The editor saves the \"teams\" shape: players listed with a team are now under their club" +
-                    if (free.isNotEmpty()) "; ${free.size} with no team ${if (free.size == 1) "is" else "are"} kept in \"players\"." else "."
+                    if (free.isNotEmpty()) "; ${free.size} kept in \"players\"." else "."
+            }
+            clubs.entries.groupBy { (s, t) -> abbrevIn(s, t) }.filter { it.value.size > 1 }.forEach { (abbrev, twice) ->
+                notes += "$abbrev is the abbreviation of ${twice.size} clubs; give each its own."
             }
             if (kept.isNotEmpty()) notes += "${kept.size} team${if (kept.size == 1) "" else "s"} kept in the file but not shown in the editor."
             val draft = RosterDraft(JsonObject(rest), clubs.filter { (s, t) -> changed(s, t) }, kept)
@@ -165,87 +174,106 @@ class RosterDraft private constructor(
         @OptIn(ExperimentalSerializationApi::class)
         private val writer = Json { prettyPrint = true; prettyPrintIndent = "  " }
 
-        // Keys as RosterJson reads them, normalised (RosterFormat.normalise).
-        private val SLOT = setOf("slot")
-        private val ABBREV = setOf("abbrev", "abbreviation", "abbr", "code")
-        private val CITY = setOf("city", "location", "market")
-        private val NICKNAME = setOf("nickname", "name", "mascot")
-        private val STADIUM = setOf("stadium")
-        private val CONFERENCE = setOf("conference", "conf")
-        private val DIVISION = setOf("division", "div")
-        private val LISTS = setOf("players", "roster")
+        // Team and league keys as RosterJson reads them: these spellings, any case, the first listed winning.
+        private val SLOT = listOf("slot")
+        private val ABBREV = listOf("abbrev", "abbreviation", "abbr", "code")
+        private val CITY = listOf("city", "location", "market")
+        private val NICKNAME = listOf("nickname", "name", "mascot")
+        private val STADIUM = listOf("stadium")
+        private val CONFERENCE = listOf("conference", "conf")
+        private val DIVISION = listOf("division", "div")
         /** What every written team carries; any other key, or a player, is a change. */
         private val PLACEMENT = SLOT + ABBREV + CONFERENCE + DIVISION
+        private val NAME = listOf("name")
+        private val SHORT = listOf("short", "abbrev", "abbreviation")
+        private val FULL_NAME = listOf("name", "full")
+        private val CONFERENCES = listOf("conferences")
+        private val CHAMPIONSHIP = listOf("championship", "championshipGame", "final")
+        private val WILD_CARD = listOf("wildCard")
+        private val DIVISIONAL = listOf("divisional")
+        private val CONFERENCE_CHAMPIONSHIP = listOf("conferenceChampionship")
+        /** A player's keys are matched loosely, as RosterImporter matches a column (RosterFormat.normalise). */
         private val TEAM = RosterFormat.Columns.TEAM
-        private val NAME = setOf("name")
-        private val SHORT = setOf("short", "abbrev", "abbreviation")
-        private val FULL_NAME = setOf("name", "full")
-        private val CONFERENCES = setOf("conferences")
-        private val CHAMPIONSHIP = setOf("championship", "championshipgame", "final")
-        private val WILD_CARD = setOf("wildcard")
-        private val DIVISIONAL = setOf("divisional")
-        private val CONFERENCE_CHAMPIONSHIP = setOf("conferencechampionship")
 
         private fun changed(slot: String, team: JsonObject): Boolean =
-            team.players().isNotEmpty() ||
-                team.field(ABBREV).uppercase().let { it.isNotEmpty() && it != slot } ||
-                team.keys.any { RosterFormat.normalise(it) !in PLACEMENT + LISTS }
+            team.players().isNotEmpty() || abbrevIn(slot, team) != slot ||
+                team.keys.any { k -> !k.isOneOf(PLACEMENT) && k != "players" && k != "roster" }
+
+        /** The abbreviation a team in [slot] imports under. */
+        private fun abbrevIn(slot: String, team: JsonObject): String = team.text(ABBREV).uppercase().ifEmpty { slot }
 
         private fun label(team: JsonObject): String =
-            listOf(team.field(ABBREV).uppercase(), team.field(CITY), team.field(NICKNAME)).filter { it.isNotEmpty() }.joinToString(" ")
+            listOf(team.text(ABBREV).uppercase(), team.text(CITY), team.text(NICKNAME)).filter { it.isNotEmpty() }.joinToString(" ")
 
         private fun fieldsOf(p: JsonObject): PlayerFields {
-            val name = p.field(RosterFormat.Columns.FULL).ifEmpty {
-                listOf(p.field(RosterFormat.Columns.FIRST), p.field(RosterFormat.Columns.LAST)).filter { it.isNotEmpty() }.joinToString(" ")
+            val name = p.playerText(RosterFormat.Columns.FULL).ifEmpty {
+                listOf(p.playerText(RosterFormat.Columns.FIRST), p.playerText(RosterFormat.Columns.LAST)).filter { it.isNotEmpty() }.joinToString(" ")
             }
-            val position = p.field(RosterFormat.Columns.POSITION).let { RosterFormat.POSITION_ALIASES[RosterFormat.normalise(it)]?.label ?: it }
-            return PlayerFields(name, position, p.number(RosterFormat.Columns.OVERALL),
-                p.number(RosterFormat.Columns.JERSEY), p.number(RosterFormat.Columns.AGE))
+            val position = p.playerText(RosterFormat.Columns.POSITION).let { RosterFormat.POSITION_ALIASES[RosterFormat.normalise(it)]?.label ?: it }
+            return PlayerFields(name, position, p.playerText(RosterFormat.Columns.OVERALL).toIntOrNull(),
+                p.playerText(RosterFormat.Columns.JERSEY).toIntOrNull(), p.playerText(RosterFormat.Columns.AGE).toIntOrNull())
         }
 
-        /** The text under the first of [names], trimmed; "" if there is none. */
-        private fun JsonObject.field(names: Set<String>): String =
-            entries.firstOrNull { RosterFormat.normalise(it.key) in names }?.value
-                ?.let { it as? JsonPrimitive }?.takeUnless { it is JsonNull }?.content?.trim().orEmpty()
+        private fun String.isOneOf(aliases: List<String>) = aliases.any { equals(it, ignoreCase = true) }
 
-        private fun JsonObject.number(names: Set<String>): Int? = field(names).toIntOrNull()
+        /** The key RosterJson reads for [aliases]: the first spelling the object has, in any case. */
+        private fun JsonObject.keyOf(aliases: List<String>): String? =
+            aliases.firstNotNullOfOrNull { a -> keys.firstOrNull { it.equals(a, ignoreCase = true) } }
+
+        /** The text RosterJson reads for [aliases], trimmed; "" if there is none. */
+        private fun JsonObject.text(aliases: List<String>): String =
+            keyOf(aliases)?.let { (this[it] as? JsonPrimitive)?.content?.trim() }.orEmpty()
 
         /**
-         * This object with [value] under the first of [names] (or [key], if it has none) and the
-         * others gone; a null value takes them all out. The other keys keep their places.
+         * This object with [value] under [key] - in its place, if it has one - and every other
+         * key [matches] gone; a null value takes them all out. The other keys keep their places.
          */
-        private fun JsonObject.with(names: Set<String>, key: String, value: JsonElement?): JsonObject {
+        private fun JsonObject.put(matches: (String) -> Boolean, key: String, value: JsonElement?): JsonObject {
             val out = LinkedHashMap<String, JsonElement>()
-            var set = false
             forEach { (k, v) ->
                 when {
-                    RosterFormat.normalise(k) !in names -> out[k] = v
-                    value != null && !set -> { out[k] = value; set = true }
+                    !matches(k) -> out[k] = v
+                    k == key && value != null -> out[k] = value
                 }
             }
-            if (value != null && !set) out[key] = value
+            if (value != null && key !in out) out[key] = value
             return JsonObject(out)
         }
 
-        /** [with] a text, only if it differs from what is there: an unchanged field is not touched. Blank takes it out. */
-        private fun JsonObject.withText(names: Set<String>, key: String, value: String): JsonObject {
+        /**
+         * A text under the key RosterJson reads (the first of [aliases] if there is none), only if
+         * it differs from what is there: an unchanged field is not touched. Blank takes it out.
+         */
+        private fun JsonObject.withText(aliases: List<String>, value: String): JsonObject {
             val v = value.trim()
-            return if (v == field(names)) this else with(names, key, v.takeIf { it.isNotEmpty() }?.let(::JsonPrimitive))
+            if (v == text(aliases)) return this
+            return put({ it.isOneOf(aliases) }, keyOf(aliases) ?: aliases.first(), v.takeIf { it.isNotEmpty() }?.let(::JsonPrimitive))
         }
 
-        private fun JsonObject.withNumber(names: Set<String>, key: String, was: Int?, value: Int?): JsonObject =
-            if (value == was) this else with(names, key, value?.let(::JsonPrimitive))
+        private fun JsonObject.playerKey(names: Set<String>): String? = keys.firstOrNull { RosterFormat.normalise(it) in names }
+
+        /** A player's field as RosterJson reads it into a row: JSON null is no value. */
+        private fun JsonObject.playerText(names: Set<String>): String =
+            playerKey(names)?.let { this[it] as? JsonPrimitive }?.takeUnless { it is JsonNull }?.content?.trim().orEmpty()
+
+        private fun JsonObject.withPlayerField(names: Set<String>, key: String, value: JsonElement?): JsonObject =
+            put({ RosterFormat.normalise(it) in names }, playerKey(names) ?: key, value)
+
+        private fun JsonObject.withPlayerNumber(names: Set<String>, key: String, was: Int?, value: Int?): JsonObject =
+            if (value == was) this else withPlayerField(names, key, value?.let(::JsonPrimitive))
 
         /** The team's players, under "players" or "roster" as the importer reads them. */
         private fun JsonObject.players(): List<JsonElement> = (this["players"] as? JsonArray ?: this["roster"] as? JsonArray).orEmpty()
 
         private fun JsonObject.withPlayers(players: List<JsonElement>): JsonObject {
             val key = if (this["players"] !is JsonArray && this["roster"] is JsonArray) "roster" else "players"
-            return with(setOf(key), key, JsonArray(players))
+            return put({ it == key }, key, JsonArray(players))
         }
 
-        private fun JsonObject.stadium(): String = when (val s = entries.firstOrNull { RosterFormat.normalise(it.key) in STADIUM }?.value) {
-            is JsonObject -> s.field(NAME)
+        private fun JsonObject.stadiumKey(): String? = keys.firstOrNull { it.isOneOf(STADIUM) }
+
+        private fun JsonObject.stadium(): String = when (val s = stadiumKey()?.let { this[it] }) {
+            is JsonObject -> s.text(NAME)
             is JsonPrimitive -> if (s is JsonNull) "" else s.content.trim()
             else -> ""
         }
@@ -253,14 +281,30 @@ class RosterDraft private constructor(
         private fun JsonObject.withStadium(value: String): JsonObject {
             val v = value.trim()
             if (v == stadium()) return this
+            val key = stadiumKey()
             // A stadium written as an object keeps its other fields; only its name changes.
-            val obj = entries.firstOrNull { RosterFormat.normalise(it.key) in STADIUM }?.value as? JsonObject
+            val obj = key?.let { this[it] } as? JsonObject
             val written = when {
-                obj != null -> obj.withText(NAME, "name", v).takeIf { it.isNotEmpty() }
+                obj != null -> obj.withText(NAME, v).takeIf { it.isNotEmpty() }
                 v.isEmpty() -> null
                 else -> JsonPrimitive(v)
             }
-            return with(STADIUM, "stadium", written)
+            return put({ it.isOneOf(STADIUM) }, key ?: "stadium", written)
+        }
+
+        /** The key RosterJson takes a conference's names from - the last that names it - and those names. */
+        private fun JsonObject.conference(c: Conference): Pair<String, Pair<String, String>>? {
+            var found: Pair<String, Pair<String, String>>? = null
+            forEach { (k, v) ->
+                if (RosterJson.conferenceOf(k) != c) return@forEach
+                val names = when (v) {
+                    is JsonPrimitive -> v.content.trim().takeIf { it.isNotEmpty() }?.let { it to "" }
+                    is JsonObject -> (v.text(FULL_NAME) to v.text(SHORT)).takeIf { (n, s) -> n.isNotEmpty() || s.isNotEmpty() }
+                    else -> null
+                }
+                if (names != null) found = k to names
+            }
+            return found
         }
 
         private fun Enum<*>.word(): String = name.lowercase().replaceFirstChar { it.uppercase() }
@@ -268,24 +312,18 @@ class RosterDraft private constructor(
 
     val league: LeagueFields get() {
         val l = rest["league"] as? JsonObject ?: return LeagueFields()
-        val conferences = l.entries.firstOrNull { RosterFormat.normalise(it.key) in CONFERENCES }?.value as? JsonObject
-        fun conference(c: Conference): Pair<String, String> =
-            when (val e = conferences?.entries?.firstOrNull { RosterJson.conferenceOf(it.key) == c }?.value) {
-                is JsonObject -> e.field(FULL_NAME) to e.field(SHORT)
-                is JsonPrimitive -> (if (e is JsonNull) "" else e.content.trim()) to ""
-                else -> "" to ""
-            }
-        val (americanName, americanShort) = conference(Conference.AMERICAN)
-        val (continentalName, continentalShort) = conference(Conference.CONTINENTAL)
-        return LeagueFields(l.field(NAME), l.field(SHORT), americanName, americanShort, continentalName, continentalShort,
-            l.field(WILD_CARD), l.field(DIVISIONAL), l.field(CONFERENCE_CHAMPIONSHIP), l.field(CHAMPIONSHIP))
+        val conferences = l.keyOf(CONFERENCES)?.let { l[it] } as? JsonObject
+        val (americanName, americanShort) = conferences?.conference(Conference.AMERICAN)?.second ?: ("" to "")
+        val (continentalName, continentalShort) = conferences?.conference(Conference.CONTINENTAL)?.second ?: ("" to "")
+        return LeagueFields(l.text(NAME), l.text(SHORT), americanName, americanShort, continentalName, continentalShort,
+            l.text(WILD_CARD), l.text(DIVISIONAL), l.text(CONFERENCE_CHAMPIONSHIP), l.text(CHAMPIONSHIP))
     }
 
     fun club(slot: String): ClubFields {
         require(slots.any { it.abbrev == slot }) { "no slot $slot" }
         val t = clubs[slot] ?: return ClubFields(slot)
-        return ClubFields(slot, abbrev = t.field(ABBREV).uppercase().takeIf { it != slot }.orEmpty(),
-            city = t.field(CITY), nickname = t.field(NICKNAME), stadium = t.stadium())
+        return ClubFields(slot, abbrev = abbrevIn(slot, t).takeIf { it != slot }.orEmpty(),
+            city = t.text(CITY), nickname = t.text(NICKNAME), stadium = t.stadium())
     }
 
     fun players(slot: String): List<PlayerFields> =
@@ -294,34 +332,34 @@ class RosterDraft private constructor(
     /** The slots whose club the file changes, in the game's order. */
     val changedSlots: Set<String> get() = slots.map { it.abbrev }.filter { it in clubs }.toSet()
 
-    /** What the file holds that the editor keeps but does not show: teams with no slot, players with no team, other keys. */
+    /** What the file holds that the editor keeps but does not show: teams the importer skips, players with no team, other keys. */
     val notShown: List<String> get() = kept.map { it.label } +
-        listOfNotNull((rest["players"] as? JsonArray)?.size?.takeIf { it > 0 }?.let { "$it player${if (it == 1) "" else "s"} with no team" }) +
+        listOfNotNull((rest["players"] as? JsonArray)?.size?.takeIf { it > 0 }?.let { "$it player${if (it == 1) "" else "s"} with no club" }) +
         rest.keys.filter { it != "league" && it != "players" }.map { "\"$it\"" }
 
     fun withLeague(f: LeagueFields): RosterDraft {
         var l = rest["league"] as? JsonObject ?: JsonObject(emptyMap())
-        l = l.withText(NAME, "name", f.name).withText(SHORT, "short", f.short)
-            .withText(WILD_CARD, "wildCard", f.wildCard).withText(DIVISIONAL, "divisional", f.divisional)
-            .withText(CONFERENCE_CHAMPIONSHIP, "conferenceChampionship", f.conferenceChampionship)
-            .withText(CHAMPIONSHIP, "championship", f.championship)
-        var conferences = l.entries.firstOrNull { RosterFormat.normalise(it.key) in CONFERENCES }?.value as? JsonObject ?: JsonObject(emptyMap())
-        val was = league
+        l = l.withText(NAME, f.name).withText(SHORT, f.short)
+            .withText(WILD_CARD, f.wildCard).withText(DIVISIONAL, f.divisional)
+            .withText(CONFERENCE_CHAMPIONSHIP, f.conferenceChampionship)
+            .withText(CHAMPIONSHIP, f.championship)
+        val conferencesKey = l.keyOf(CONFERENCES)
+        var conferences = conferencesKey?.let { l[it] } as? JsonObject ?: JsonObject(emptyMap())
         listOf(
-            Triple(Conference.AMERICAN, f.americanName to f.americanShort, was.americanName to was.americanShort),
-            Triple(Conference.CONTINENTAL, f.continentalName to f.continentalShort, was.continentalName to was.continentalShort),
-        ).forEach { (c, now, before) ->
-            val name = now.first.trim() to now.second.trim()
-            if (name == before) return@forEach
-            val key = conferences.keys.firstOrNull { RosterJson.conferenceOf(it) == c } ?: c.word()
-            // A conference written as a bare name becomes an object once it has two.
-            val obj = (conferences[key] as? JsonObject ?: JsonObject(emptyMap()))
-                .with(FULL_NAME, "name", name.first.takeIf { it.isNotEmpty() }?.let(::JsonPrimitive))
-                .with(SHORT, "short", name.second.takeIf { it.isNotEmpty() }?.let(::JsonPrimitive))
-            conferences = conferences.with(setOf(RosterFormat.normalise(key)), key, obj.takeIf { it.isNotEmpty() })
+            Triple(Conference.AMERICAN, f.americanName, f.americanShort),
+            Triple(Conference.CONTINENTAL, f.continentalName, f.continentalShort),
+        ).forEach { (c, name, short) ->
+            val now = name.trim() to short.trim()
+            val read = conferences.conference(c)
+            if (now == (read?.second ?: ("" to ""))) return@forEach
+            // Into the entry the importer reads, any other for the conference gone; a bare name becomes an object.
+            val key = read?.first ?: conferences.keys.firstOrNull { RosterJson.conferenceOf(it) == c } ?: c.word()
+            val obj = (read?.first?.let { conferences[it] } as? JsonObject ?: JsonObject(emptyMap()))
+                .withText(FULL_NAME, now.first).withText(SHORT, now.second)
+            conferences = conferences.put({ RosterJson.conferenceOf(it) == c }, key, obj.takeIf { it.isNotEmpty() })
         }
-        l = l.with(CONFERENCES, "conferences", conferences.takeIf { it.isNotEmpty() })
-        return RosterDraft(rest.with(setOf("league"), "league", l.takeIf { it.isNotEmpty() }), clubs, kept)
+        l = l.put({ it.isOneOf(CONFERENCES) }, conferencesKey ?: "conferences", conferences.takeIf { it.isNotEmpty() })
+        return RosterDraft(rest.put({ it == "league" }, "league", l.takeIf { it.isNotEmpty() }), clubs, kept)
     }
 
     fun withClub(f: ClubFields): Edit {
@@ -330,8 +368,8 @@ class RosterDraft private constructor(
         slots.firstOrNull { it.abbrev != f.slot && abbrevOf(it.abbrev) == abbrev }?.let {
             return Edit.Refused("The ${nameOf(it)} already use $abbrev.")
         }
-        val team = teamOf(f.slot).withText(ABBREV, "abbrev", abbrev)
-            .withText(CITY, "city", f.city).withText(NICKNAME, "nickname", f.nickname).withStadium(f.stadium)
+        val team = teamOf(f.slot).withText(ABBREV, abbrev)
+            .withText(CITY, f.city).withText(NICKNAME, f.nickname).withStadium(f.stadium)
         return Edit.Ok(withTeam(f.slot, team))
     }
 
@@ -359,13 +397,13 @@ class RosterDraft private constructor(
         if (why != null) return Edit.Refused(why)
         var player = old
         if (name != was.name) {
-            player = player.with(RosterFormat.Columns.FIRST + RosterFormat.Columns.LAST, "", null)
-                .with(RosterFormat.Columns.FULL, "name", JsonPrimitive(name))
+            player = player.withPlayerField(RosterFormat.Columns.FIRST + RosterFormat.Columns.LAST, "", null)
+                .withPlayerField(RosterFormat.Columns.FULL, "name", JsonPrimitive(name))
         }
-        if (position != was.position) player = player.with(RosterFormat.Columns.POSITION, "position", JsonPrimitive(position))
-        player = player.withNumber(RosterFormat.Columns.OVERALL, "overall", was.overall, p.overall)
-            .withNumber(RosterFormat.Columns.JERSEY, "number", was.number, p.number)
-            .withNumber(RosterFormat.Columns.AGE, "age", was.age, p.age)
+        if (position != was.position) player = player.withPlayerField(RosterFormat.Columns.POSITION, "position", JsonPrimitive(position))
+        player = player.withPlayerNumber(RosterFormat.Columns.OVERALL, "overall", was.overall, p.overall)
+            .withPlayerNumber(RosterFormat.Columns.JERSEY, "number", was.number, p.number)
+            .withPlayerNumber(RosterFormat.Columns.AGE, "age", was.age, p.age)
         val players = if (at == null) list + player else list.toMutableList().also { it[at] = player }
         return Edit.Ok(withTeam(slot, team.withPlayers(players)))
     }
@@ -390,11 +428,11 @@ class RosterDraft private constructor(
     private fun written(seed: TeamSeed, team: JsonObject): JsonObject {
         val out = linkedMapOf<String, JsonElement>(
             "slot" to JsonPrimitive(seed.abbrev),
-            "abbrev" to JsonPrimitive(team.field(ABBREV).uppercase().ifEmpty { seed.abbrev }),
+            "abbrev" to JsonPrimitive(abbrevIn(seed.abbrev, team)),
             "conference" to JsonPrimitive(seed.conference.word()),
             "division" to JsonPrimitive(seed.division.word()),
         )
-        team.forEach { (k, v) -> if (RosterFormat.normalise(k) !in PLACEMENT) out[k] = v }
+        team.forEach { (k, v) -> if (!k.isOneOf(PLACEMENT)) out[k] = v }
         return JsonObject(out)
     }
 
@@ -405,7 +443,7 @@ class RosterDraft private constructor(
     private fun withTeam(slot: String, team: JsonObject): RosterDraft =
         RosterDraft(rest, if (changed(slot, team)) clubs + (slot to team) else clubs - slot, kept)
 
-    private fun abbrevOf(slot: String): String = clubs[slot]?.field(ABBREV)?.uppercase()?.ifEmpty { null } ?: slot
+    private fun abbrevOf(slot: String): String = clubs[slot]?.let { abbrevIn(slot, it) } ?: slot
 
     private fun nameOf(seed: TeamSeed): String {
         val c = club(seed.abbrev)

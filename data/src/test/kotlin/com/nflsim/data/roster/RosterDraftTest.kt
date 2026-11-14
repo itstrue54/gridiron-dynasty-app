@@ -3,6 +3,7 @@ package com.nflsim.data.roster
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -133,11 +134,67 @@ class RosterDraftTest {
 
     @Test
     fun `a team with no slot of its own is kept and listed`() {
-        val draft = opened("""{"teams":[{"abbrev":"NYS","nickname":"Knights"},{"abbrev":"NYS","nickname":"Rooks"}]}""")
+        // The importer skips a team with no abbreviation; the editor keeps it as written and says so.
+        val draft = opened("""{"teams":[{"abbrev":"NYS","nickname":"Knights"},{"nickname":"Rooks","x":1}]}""")
         assertEquals("Knights", draft.club("NYS").nickname)
         assertTrue(draft.notShown.single().contains("Rooks"), "${draft.notShown}")
         val teams = (Json.parseToJsonElement(draft.toJson()).jsonObject.getValue("teams") as JsonArray).map { it as JsonObject }
         assertEquals(listOf("Knights", "Rooks"), teams.map { it.getValue("nickname").jsonPrimitive.content })
+        assertEquals(JsonObject(mapOf("nickname" to JsonPrimitive("Rooks"), "x" to JsonPrimitive(1))), teams[1])
+    }
+
+    /** Each slot as the editor shows it, and as [text] imports: abbreviation, city, nickname. */
+    private fun shownAndImported(draft: RosterDraft, text: String): Pair<List<String>, List<String>> {
+        val league = assertNotNull(LeagueImport.build(text, 2026, 1L).league)
+        val shown = RosterDraft.slots.map { s ->
+            val c = draft.club(s.abbrev)
+            "${c.abbrev.ifEmpty { s.abbrev }} ${c.city.ifEmpty { s.city }} ${c.nickname.ifEmpty { s.nickname }}"
+        }
+        // The league's clubs are in slot order.
+        return shown to league.teams.map { "${it.abbrev} ${it.city} ${it.nickname}" }
+    }
+
+    @Test
+    fun `teams are placed where the importer places them`() {
+        val west = (1..5).joinToString(",") { """{"abbrev":"WE$it","city":"West $it","conference":"Continental","division":"West"}""" }
+        val file = """{"teams":[
+            {"slot":"ZZZ","abbrev":"BOS","city":"Harbor City"},
+            {"abbrev":"NYS","nickname":"Knights"},
+            {"abbrev":"NYS","nickname":"Rooks"},
+            $west,
+            {"slot":"NYS","abbrev":"NYK","nickname":"Bishops"}
+        ]}"""
+        val draft = opened(file)
+        assertEquals(emptyList(), draft.notShown)
+        assertEquals("Harbor City", draft.club("BOS").city)
+        assertEquals("Rooks", draft.club("PHI").nickname, "a second NYS takes the first free slot")
+        assertEquals("West 5", draft.club("WAS").city, "a full division sends it on to its conference")
+        val (shown, imported) = shownAndImported(draft, file)
+        assertEquals(imported, shown)
+        // The file the editor writes imports the same way.
+        assertEquals(imported, shownAndImported(draft, draft.toJson()).second)
+    }
+
+    @Test
+    fun `fields are read the way the importer reads them`() {
+        val file = """{"league":{"Name":"Example Football League","wild_card":"Not Read","wildCard":"First Round"},
+            "teams":[{"code":"B1","abbrev":"BOS","name":"Boston Knights","nickname":"Knights","nick_name":"Not Read"}]}"""
+        val draft = opened(file)
+        assertEquals(ClubFields("BOS", nickname = "Knights"), draft.club("BOS"))
+        assertEquals("Example Football League", draft.league.name)
+        assertEquals("First Round", draft.league.wildCard)
+        val (shown, imported) = shownAndImported(draft, file)
+        assertEquals(imported, shown)
+        val names = assertNotNull(LeagueImport.build(file, 2026, 1L).league).names
+        assertEquals(names.league to names.wildCard, draft.league.name to draft.league.wildCard)
+        // An edit goes where the importer reads it, and the key it does not read stays as it was.
+        val edited = ok(draft.withClub(draft.club("BOS").copy(nickname = "Rooks")))
+            .withLeague(draft.league.copy(wildCard = "Opening Round"))
+        val out = edited.toJson()
+        val league = assertNotNull(LeagueImport.build(out, 2026, 1L).league)
+        assertEquals("Rooks", league.teams.single { it.abbrev == "BOS" }.nickname)
+        assertEquals("Opening Round", league.names.wildCard)
+        assertTrue("\"nick_name\":\"Not Read\"" in compact(out) && "\"wild_card\":\"Not Read\"" in compact(out), out)
     }
 
     @Test
