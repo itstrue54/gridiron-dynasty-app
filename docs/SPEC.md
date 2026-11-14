@@ -1489,7 +1489,10 @@ roster file's top-level `league` block names them: the league (`name`,
 the hub, standings, club picker, league history ("Championship champions") and
 the season export (whose game-by-game table lists the title game by its
 name) read them from the league; the app's schedule and scoreboard keep the
-short "Final", which their columns have room for. A conference the block leaves
+short "Final", which their columns have room for. The block can also name the wild card round, the
+divisional round and the conference championship (`wildCard`, `divisional`,
+`conferenceChampionship`; the last may contain `{conference}`), a blank keeping
+the game's wording. A conference the block leaves
 out keeps the game's name. As with players, the names are the user's to
 bring - the template shipped with the app uses invented ones.
 
