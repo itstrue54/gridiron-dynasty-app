@@ -607,9 +607,11 @@ private fun PlayerPage(slot: String, index: Int?, draft: RosterDraft, change: (R
 
 /**
  * A field of the draft, tried at each keystroke: [onChange] writes it and
- * returns null, or returns why it was refused, which shows under the field
- * while the draft keeps what it had. [key] names the field, so its text
- * starts again from the draft on another club.
+ * returns null, or returns why it was refused. What the field shows is what
+ * the draft holds, or a refusal is under it saying what the file keeps
+ * instead: both are kept through a rotation or the app being closed in the
+ * background, and leaving the page starts the field again from the draft.
+ * [key] names the field, so its text starts again from the draft on another club.
  */
 @Composable
 private fun DraftField(
@@ -622,14 +624,19 @@ private fun DraftField(
     onChange: (String) -> String?,
 ) {
     var text by rememberSaveable(key) { mutableStateOf(current) }
-    var why by remember(key) { mutableStateOf<String?>(null) }
+    var why by rememberSaveable(key) { mutableStateOf<String?>(null) }
     Field(label, text, "default $default", { v ->
         val shown = if (upper) v.uppercase() else v
         text = shown
-        why = onChange(shown)
+        // Refused, the draft still holds what it held as this keystroke came: [current].
+        why = onChange(shown)?.let { refusal(it, current, default) }
     }, capitalization = capitalization)
     Refusal(why)
 }
+
+/** A refused edit's reason, and what the file keeps in its place: the draft's value, or the default. */
+internal fun refusal(why: String, kept: String, default: String): String =
+    "$why The file keeps ${kept.trim().ifEmpty { "the default, $default" }}."
 
 /** A labelled text box; [hint] shows greyed beside the label and in the empty box. */
 @Composable
