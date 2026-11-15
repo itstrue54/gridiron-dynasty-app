@@ -1528,8 +1528,9 @@ abbreviation, city, nickname and stadium name, and each club's players by
 name, position (one of the game's 18, long snapper included), overall (40-99), number (0-99) and
 age (20-45), only name and position required; the club page says how many
 are listed and how many open spots the game fills. An edit the draft refuses
-- an abbreviation another club uses, a number out of range - says why under
-the field and leaves the draft as it was. The overall it shows is the
+- an abbreviation another club uses, one longer than four characters or with
+anything but letters and digits, a number out of range - says why (under a
+club's field; on the player form, above Save) and leaves the draft as it was. The overall it shows is the
 number the maker typed into his file, not a player's rating, so the scouting
 lens (§4.6) has nothing to say about it. The draft is kept in app storage
 (`roster-draft.json`) at every edit and survives the app closing. **Check**

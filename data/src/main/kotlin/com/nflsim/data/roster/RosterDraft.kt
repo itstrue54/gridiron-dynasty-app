@@ -74,6 +74,7 @@ class RosterDraft private constructor(
         private val OVERALL = 40..99
         private val NUMBER = 0..99
         private val AGE = 20..45
+        private const val ABBREV_MAX = 4
 
         fun empty(): RosterDraft = RosterDraft(JsonObject(emptyMap()), emptyMap(), emptyList())
 
@@ -376,6 +377,11 @@ class RosterDraft private constructor(
     fun withClub(f: ClubFields): Edit {
         if (slots.none { it.abbrev == f.slot }) return Edit.Refused("There is no club in slot ${f.slot}.")
         val abbrev = f.abbrev.trim().uppercase().ifEmpty { f.slot }
+        // Checked only when it changes: a file's own odd abbreviation stays until it is.
+        if (abbrev != abbrevOf(f.slot)) {
+            if (abbrev.length > ABBREV_MAX) return Edit.Refused("An abbreviation is at most $ABBREV_MAX characters.")
+            if (!abbrev.all(Char::isLetterOrDigit)) return Edit.Refused("An abbreviation is letters and digits only, no spaces.")
+        }
         slots.firstOrNull { it.abbrev != f.slot && abbrevOf(it.abbrev) == abbrev }?.let {
             return Edit.Refused("The ${nameOf(it)} already use $abbrev.")
         }

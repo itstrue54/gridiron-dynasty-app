@@ -263,4 +263,16 @@ class RosterDraftTest {
             league.playersById.getValue(it).let { p -> p.name == "Sam Example" && p.position == com.nflsim.engine.model.Position.LS }
         })
     }
+
+    @Test
+    fun `an abbreviation is up to four letters or digits`() {
+        val d = RosterDraft.empty()
+        listOf("BAYSX", "B Y", "B-Y", "B.Y").forEach {
+            assertIs<Edit.Refused>(d.withClub(ClubFields("BOS", abbrev = it)), it)
+        }
+        assertEquals("BAY2", ok(d.withClub(ClubFields("BOS", abbrev = "bay2"))).club("BOS").abbrev)
+        // A file's own odd abbreviation stays until it is changed: the club's other fields still edit.
+        val odd = opened("""{"teams":[{"slot":"BOS","abbrev":"BOS-X"}]}""")
+        assertEquals("Knights", ok(odd.withClub(odd.club("BOS").copy(nickname = "Knights"))).club("BOS").nickname)
+    }
 }
