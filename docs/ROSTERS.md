@@ -106,7 +106,8 @@ The block can also name the playoff rounds - `wildCard`, `divisional` and
 
 A file may name things and list no players at all: a `league` block alone, or
 clubs with only a name or stadium, is a valid file, and the clubs you leave
-without players keep the game's own.
+without players keep the game's own. Players you do list still need clubs: a
+`players` list with no `team` on anyone is refused, `league` block or not.
 
 ## Slot and stadium
 

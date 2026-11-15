@@ -359,4 +359,20 @@ class LeagueImportTest {
         assertEquals("Example Field", league.teams.single { it.abbrev == "EXA" }.stadium.name)
         assertEquals("Conference Final", league.names.conferenceChampionship)
     }
+
+    @Test
+    fun `a players list with no clubs is still an error, league block or not`() {
+        val text = """{"league":{"name":"Example Football League"},"players":[{"name":"Sam Example","position":"QB"}]}"""
+        val r = LeagueImport.build(text, 2026, 7L)
+        assertNull(r.league)
+        assertTrue(r.errors.any { it.startsWith("no clubs") }, "${r.errors}")
+    }
+
+    @Test
+    fun `a slot that is taken is told apart from one no club has`() {
+        val taken = LeagueImport.build("""{"teams":[{"slot":"BOS","abbrev":"BAY"},{"slot":"BOS","abbrev":"HAR"}]}""", 2026, 7L)
+        assertTrue(taken.notes.any { it.startsWith("HAR:") && "already taken" in it }, "${taken.notes}")
+        val none = LeagueImport.build("""{"teams":[{"slot":"ZZZ","abbrev":"BAY"}]}""", 2026, 7L)
+        assertTrue(none.notes.any { it.startsWith("BAY:") && "no club in the game has the slot" in it }, "${none.notes}")
+    }
 }

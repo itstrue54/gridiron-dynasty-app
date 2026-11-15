@@ -67,7 +67,8 @@ object LeagueImport {
             else table.drop(1).mapNotNull { it.getOrNull(teamColumn)?.trim()?.uppercase()?.takeIf(String::isNotEmpty) }
                 .distinct().map { RosterJson.Club(it, null, null, null, null) }
         }
-        if (clubs.isEmpty() && names == null) {
+        // A league block alone names things; players with nowhere to go still need clubs.
+        if (clubs.isEmpty() && (names == null || table.size >= 2)) {
             return Result(null, null, notes, errors + "no clubs: give each player a \"team\", or list \"teams\"")
         }
         if (clubs.size > 32) return Result(null, null, notes, errors + "${clubs.size} clubs; a league has 32")
@@ -195,7 +196,9 @@ object LeagueImport {
                     (club.division == null || t.division == club.division)
             }
             val named = club.slot?.let { s -> base.teams.firstOrNull { free(it) && it.abbrev == s } }
-            if (club.slot != null && named == null) notes += "${club.abbrev}: no club in the game has the slot '${club.slot}', placed by its abbreviation and division"
+            if (club.slot != null && named == null) notes += "${club.abbrev}: " +
+                (if (base.teams.any { it.abbrev == club.slot }) "the slot '${club.slot}' is already taken by another club"
+                else "no club in the game has the slot '${club.slot}'") + ", placed by its abbreviation and division"
             val slot = named
                 ?: base.teams.firstOrNull { free(it) && it.abbrev == club.abbrev && fits(it) }
                 ?: base.teams.firstOrNull { free(it) && fits(it) }

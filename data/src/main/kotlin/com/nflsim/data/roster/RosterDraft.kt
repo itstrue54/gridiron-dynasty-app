@@ -114,7 +114,9 @@ class RosterDraft private constructor(
                     ?: slots.firstOrNull(::free)
                 // A 33rd club: the importer refuses the whole file, and says so.
                 if (seed == null) { kept += Kept(team, "${label(team)}: a league has 32 clubs"); return }
-                if (slot.isNotEmpty() && named == null) notes += "$abbrev: the slot $slot is not free, so it is in slot ${seed.abbrev}."
+                if (slot.isNotEmpty() && named == null) notes += "$abbrev: " +
+                    (if (slots.any { it.abbrev == slot }) "the slot $slot is already taken by another club"
+                    else "no club in the game has the slot $slot") + ", so it is in slot ${seed.abbrev}."
                 clubs[seed.abbrev] = team.withPlayers(team.players().map { p ->
                     // A player's team that says his own club's name says nothing - and would not follow a rename.
                     if (p is JsonObject && p.playerText(TEAM).uppercase() == abbrev) p.withPlayerField(TEAM, "", null) else p

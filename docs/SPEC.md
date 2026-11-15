@@ -1386,14 +1386,17 @@ becomes rows for the same importer, so both formats share every alias,
 fidelity level and report below. A team may also carry `slot` (the default
 abbreviation of the generated club it replaces, so a renamed club keeps that
 club's place instead of the first free one in its division; a `slot` no club
-has is noted and the club is placed as before) and `stadium` (a name, or an
+has, or one another club in the file took first, is noted - saying which - and
+the club is placed as before) and `stadium` (a name, or an
 object with `name`; only the name changes, every other stadium field keeps the
 slot's). The `teams.json` abbreviations are therefore a fixed contract.
 **Changed from the locked text (user-approved):** a file that names things
 but lists no players now imports - a `league` block, or a team with its own
 abbreviation, city, nickname or stadium, is laid over the generated league and
 a listed club without players keeps its generated roster; a file that names
-nothing and lists nobody is still an error. `RosterJson.template()` is a
+nothing and lists nobody is still an error, and so is one that lists players
+with no club to go to - a `league` block names the league, it does not stand in
+for clubs. `RosterJson.template()` is a
 self-describing starter file. `RosterExporter.template()` is the documented starting point,
 and whatever the exporter writes, the importer reads — round-tripping a
 generated roster through a spreadsheet and back is a supported workflow and a

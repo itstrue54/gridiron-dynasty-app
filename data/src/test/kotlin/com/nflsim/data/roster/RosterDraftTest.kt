@@ -227,4 +227,12 @@ class RosterDraftTest {
         assertEquals(emptyList(), gone.players("BOS"))
         assertEquals(emptySet(), gone.changedSlots)
     }
+
+    @Test
+    fun `a slot that is taken is told apart from one no club has`() {
+        val taken = RosterDraft.open("""{"teams":[{"slot":"BOS","abbrev":"BAY"},{"slot":"BOS","abbrev":"HAR"}]}""")
+        assertTrue(taken.notes.any { "HAR" in it && "already taken" in it }, "${taken.notes}")
+        val none = RosterDraft.open("""{"teams":[{"slot":"ZZZ","abbrev":"BAY"}]}""")
+        assertTrue(none.notes.any { "BAY" in it && "no club in the game has the slot ZZZ" in it }, "${none.notes}")
+    }
 }

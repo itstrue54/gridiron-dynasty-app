@@ -2692,7 +2692,7 @@ A punt names the man who fielded it, returned or fair caught. The words come fro
 
 **Context.** `LeagueImport.placeClubs` put a club with a new abbreviation in the first free slot of its division. A roster editor that renames the second club of a division would have it land on the first, so a saved file could import differently from what the maker saw.
 
-**Decision.** A team may carry `slot`, the default abbreviation of the slot it replaces; placement tries it first and falls back to the old rules (with a note if no club has it). The 32 abbreviations in `teams.json` are therefore frozen: renaming one breaks every shared file that names it. The same change lets a file that names things but lists no players import (SPEC 9.4, user-approved), and adds `stadium` and the three playoff-round names.
+**Decision.** A team may carry `slot`, the default abbreviation of the slot it replaces; placement tries it first and falls back to the old rules (with a note saying whether no club has it or another club in the file took it first). The 32 abbreviations in `teams.json` are therefore frozen: renaming one breaks every shared file that names it. The same change lets a file that names things but lists no players import (SPEC 9.4, user-approved; a players list with no clubs is still refused, `league` block or not), and adds `stadium` and the three playoff-round names.
 
 **Consequences.** Files without `slot` import exactly as before. Older builds ignore the new keys, so a renamed club can land in another slot and a names-only file fails there; the template's `_readme` says which version is needed. No engine or save change.
 
