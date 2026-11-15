@@ -89,4 +89,23 @@ class SeasonExporterTest {
         assertTrue(csv.drop(1).all { it.split(",").size == 10 }, "every row has every column")
         assertEquals("nflsimtext-2026-season.csv", SeasonExporter.fileName(SeasonExporter.current(d), "csv"))
     }
+
+    @Test
+    fun `every playoff round goes by the name the roster file gave it`() {
+        var d = start()
+        while (d.year == 2026) d = DynastyEngine.advance(d)
+        val record = d.league.history.seasons.single { it.year == 2026 }
+        val named = d.league.copy(names = LeagueNames(wildCard = "First Round", divisional = "Second Round",
+            conferenceChampionship = "{conference} Final", championship = "Example Bowl"))
+        val season = SeasonExporter.of(record, named)
+        val week = com.nflsim.engine.season.Schedule.WEEKS
+        // A club that played on wild card weekend, and the champion, who played the last three rounds.
+        val wildCard = season.games.first { it.week == week + 1 }.home
+        val champion = record.champion!!
+        val rows = listOf(wildCard, champion).flatMap { team ->
+            SeasonExporter.markdown(season, named, TeamId(team)).lines().filter { it.startsWith("| ") }.map { it.split(" | ").first().removePrefix("| ") }
+        }
+        listOf("First Round", "Second Round", "Conference Final", "Example Bowl").forEach { assertTrue(it in rows, "$it not in $rows") }
+        listOf("Wild card", "Divisional", "Conference", "Final").forEach { assertTrue(it !in rows, "$it in $rows") }
+    }
 }
