@@ -137,18 +137,7 @@ class DynastyStore(private val saveDir: File) {
                 message = "That roster file would not load: " + result.errors.joinToString("; ")
                 return
             }
-            val report = result.report
-            importSummary = buildList {
-                if (report != null) {
-                    add("${report.imported} players read" + if (report.skipped > 0) ", ${report.skipped} skipped." else ".")
-                }
-                addAll(result.notes)
-                addAll(result.errors.take(12))
-                if (result.errors.size > 12) add("... and ${result.errors.size - 12} more.")
-                if (report != null && report.warnings.isNotEmpty()) add("${report.warnings.size} warnings, e.g. " +
-                    report.warnings.take(3).joinToString("; ") { "${it.player}: ${it.message}" })
-                if (report != null && report.unknownColumns.isNotEmpty()) add("Not understood: " + report.unknownColumns.joinToString())
-            }
+            importSummary = importSummaryLines(result)
             pendingLeague = league
             pendingSeed = seed
             pendingSlot = into
@@ -919,6 +908,25 @@ class DynastyStore(private val saveDir: File) {
 
     companion object {
         const val YEAR = 2026
+
+        /**
+         * What a roster file did, line by line: players read, where each club went, what
+         * was skipped or not understood. The club picker shows it after an import, and the
+         * roster editor's Check before one.
+         */
+        fun importSummaryLines(result: com.nflsim.data.roster.LeagueImport.Result): List<String> = buildList {
+            val report = result.report
+            if (report != null) {
+                add("${report.imported} player${if (report.imported == 1) "" else "s"} read" +
+                    if (report.skipped > 0) ", ${report.skipped} skipped." else ".")
+            }
+            addAll(result.notes)
+            addAll(result.errors.take(12))
+            if (result.errors.size > 12) add("... and ${result.errors.size - 12} more.")
+            if (report != null && report.warnings.isNotEmpty()) add("${report.warnings.size} warnings, e.g. " +
+                report.warnings.take(3).joinToString("; ") { "${it.player}: ${it.message}" })
+            if (report != null && report.unknownColumns.isNotEmpty()) add("Not understood: " + report.unknownColumns.joinToString())
+        }
 
         @Volatile private var instance: DynastyStore? = null
 

@@ -140,4 +140,41 @@ class SnapCallerTest {
         assertTrue(his.isNotEmpty(), "he called some")
         assertTrue(his.count { it.quarter <= 2 } <= 3 && his.count { it.quarter in 3..4 } <= 3, "three a half: $his")
     }
+
+    @Test
+    fun `each playoff kickoff goes by the league's name for its round`() {
+        val names = com.nflsim.engine.model.LeagueNames(
+            conferences = mapOf(
+                com.nflsim.engine.model.Conference.AMERICAN to com.nflsim.engine.model.ConferenceName("Eastern Football Conference", "EFC"),
+                com.nflsim.engine.model.Conference.CONTINENTAL to com.nflsim.engine.model.ConferenceName("Western Football Conference", "WFC"),
+            ),
+            championship = "Example Bowl", wildCard = "First Round", divisional = "Second Round",
+            conferenceChampionship = "{conference} Final",
+        )
+        val base = postseason(seed = 2).let { it.copy(league = it.league.copy(names = names)) }
+        // The club that goes furthest from wild card weekend, as the coordinators would play it.
+        val wildCard = DynastyEngine.advance(base).playoffs.filter { it.round == com.nflsim.engine.season.PlayoffRound.WILD_CARD }
+        val furthest = wildCard.flatMap { listOf(it.home, it.away) }
+            .maxBy { t -> DynastyEngine.advance(base).playoffs.count { it.home == t || it.away == t } }
+        val d = base.copy(userTeam = furthest.v)
+        val kickoffs = mutableListOf<String>()
+        val echo = object : SnapCaller {
+            override fun offense(snap: Snap, suggested: OffensivePlayCall) = suggested
+            override fun defense(snap: Snap, suggested: DefensivePlayCall) = suggested
+            override fun kickoff(title: String, home: com.nflsim.engine.model.TeamId, away: com.nflsim.engine.model.TeamId) { kickoffs += title }
+        }
+        val his = DynastyEngine.advance(d, caller = echo).playoffs.filter { it.home == furthest || it.away == furthest }
+        val expected = his.map {
+            when (it.round) {
+                com.nflsim.engine.season.PlayoffRound.WILD_CARD -> "First Round"
+                com.nflsim.engine.season.PlayoffRound.DIVISIONAL -> "Second Round"
+                com.nflsim.engine.season.PlayoffRound.CONFERENCE -> "${names.conference(it.conference!!)} Final"
+                com.nflsim.engine.season.PlayoffRound.FINAL -> "Example Bowl"
+            }
+        }
+        assertTrue(his.map { it.round }.containsAll(listOf(com.nflsim.engine.season.PlayoffRound.WILD_CARD,
+            com.nflsim.engine.season.PlayoffRound.DIVISIONAL, com.nflsim.engine.season.PlayoffRound.CONFERENCE)), "$his")
+        assertEquals(expected, kickoffs)
+        assertTrue(kickoffs.any { it == "EFC Final" || it == "WFC Final" }, "$kickoffs")
+    }
 }

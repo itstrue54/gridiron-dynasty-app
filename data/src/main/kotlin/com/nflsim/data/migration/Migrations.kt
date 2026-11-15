@@ -134,6 +134,8 @@ object Migrations {
         Step(66, "every draft pick is graded (SPEC 8.5); nothing to move") { it },
         // The tuning table's AI gains draftNeedTaken, defaulted on read.
         Step(67, "a club's draft need is spent with each man it takes there (SPEC 8.5); nothing to move") { it },
+        // LeagueNames gains wildCard, divisional and conferenceChampionship, blank (the game's wording) on read.
+        Step(68, "playoff rounds can be named (SPEC 9.4); nothing to move") { it },
     )
 
     /**

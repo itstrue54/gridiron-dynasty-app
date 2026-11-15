@@ -33,4 +33,18 @@ class LeagueNamesTest {
         assertEquals("Example Football League", names.copy(short = "").leagueShort)
         assertEquals("Example Bowl champions", names.championsTitle)
     }
+
+    @Test
+    fun `rounds keep the game's names until a file names them`() {
+        val n = LeagueNames()
+        assertEquals("American championship", n.conferenceChampionship(Conference.AMERICAN))
+    }
+
+    @Test
+    fun `a conference championship name can carry the conference`() {
+        val n = LeagueNames(conferences = mapOf(Conference.AMERICAN to ConferenceName("Eastern Conference", "Eastern")),
+            conferenceChampionship = "{conference} Title Game")
+        assertEquals("Eastern Title Game", n.conferenceChampionship(Conference.AMERICAN))
+        assertEquals("Grand Final", LeagueNames(conferenceChampionship = "Grand Final").conferenceChampionship(Conference.CONTINENTAL))
+    }
 }

@@ -45,6 +45,8 @@ fun Scoreboard(
     status: String? = null,
     /** Off when the state was jumped to rather than played out. */
     animate: Boolean = true,
+    /** The stadium it is played in - the home club's, which a roster file can name (SPEC 9.4). */
+    venue: String? = null,
     modifier: Modifier = Modifier,
 ) {
     val c = NdTheme.colors
@@ -53,29 +55,52 @@ fun Scoreboard(
         Side.HOME -> home
         null -> null
     }
-    Row(
+    Column(
         modifier
             .fillMaxWidth()
             .padding(vertical = NdTheme.spacing.s)
             .clearAndSetSemantics {
-                contentDescription = "${away.name} ${away.score}, ${home.name} ${home.score}, " +
-                    (status ?: "${quarterWords(quarter)}, ${clockWords(clock)}") +
-                    (holder?.let { ", ${it.name} has the ball." } ?: ".")
+                contentDescription = scoreboardDescription(away, home, quarter, clock, status, holder, venue)
             },
-        verticalAlignment = Alignment.CenterVertically,
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        TeamColumn(away, possession == Side.AWAY, TextAlign.Start, Modifier.weight(1f), animate)
-        Column(Modifier.weight(0.9f), horizontalAlignment = Alignment.CenterHorizontally) {
-            if (status != null) {
-                Text(status, style = NdTheme.type.headline, color = c.chalkDim)
-            } else {
-                Text(if (quarter > 4) (if (quarter == 5) "OT" else "${quarter - 4}OT") else "Q$quarter", style = NdTheme.type.label, color = c.chalkDim)
-                Text(clock, style = NdTheme.type.headline, color = c.chalk)
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TeamColumn(away, possession == Side.AWAY, TextAlign.Start, Modifier.weight(1f), animate)
+            Column(Modifier.weight(0.9f), horizontalAlignment = Alignment.CenterHorizontally) {
+                if (status != null) {
+                    Text(status, style = NdTheme.type.headline, color = c.chalkDim)
+                } else {
+                    Text(if (quarter > 4) (if (quarter == 5) "OT" else "${quarter - 4}OT") else "Q$quarter", style = NdTheme.type.label, color = c.chalkDim)
+                    Text(clock, style = NdTheme.type.headline, color = c.chalk)
+                }
             }
+            TeamColumn(home, possession == Side.HOME, TextAlign.End, Modifier.weight(1f), animate)
         }
-        TeamColumn(home, possession == Side.HOME, TextAlign.End, Modifier.weight(1f), animate)
+        if (venue != null) {
+            Text(venueLine(venue), style = NdTheme.type.caption, color = c.chalkDim, textAlign = TextAlign.Center)
+        }
     }
 }
+
+/** The line under the score: "at Harbor Field". */
+internal fun venueLine(stadium: String): String = "at $stadium"
+
+/** The scoreboard as a screen reader says it: one sentence for the score, then where it is played. */
+internal fun scoreboardDescription(
+    away: TeamScore,
+    home: TeamScore,
+    quarter: Int,
+    clock: String,
+    status: String?,
+    holder: TeamScore?,
+    venue: String?,
+): String = "${away.name} ${away.score}, ${home.name} ${home.score}, " +
+    (status ?: "${quarterWords(quarter)}, ${clockWords(clock)}") +
+    (holder?.let { ", ${it.name} has the ball." } ?: ".") +
+    (venue?.let { " At $it." } ?: "")
 
 @Composable
 private fun TeamColumn(

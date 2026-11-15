@@ -127,4 +127,18 @@ class LeagueGeneratorTest {
             }
         }
     }
+
+    /**
+     * The 32 slots of teams.json, by default abbreviation, in the game's order: a frozen contract
+     * (ADR: `slot` pins a club to the slot it replaces). Shared roster files name these slots, and a
+     * file without `slot` is placed by this order, so renaming or reordering one breaks files in the wild.
+     */
+    @Test
+    fun `the slots roster files name never change`() {
+        assertEquals(
+            listOf("NYS", "BOS", "PHI", "BAL", "BUF", "CLE", "PIT", "CIN", "NSH", "JAX", "HOU", "IND", "DEN", "LV", "KC", "SD",
+                "WAS", "CHA", "ATL", "MIA", "CHI", "DET", "GB", "MIN", "NO", "TB", "AUS", "SA", "SEA", "POR", "SF", "LA"),
+            LeagueGenerator.teamSeeds.map { it.abbrev },
+        )
+    }
 }

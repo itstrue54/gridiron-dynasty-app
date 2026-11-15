@@ -1130,6 +1130,7 @@ fun BoxScoreScreen(dynasty: Dynasty, archived: ArchivedGame? = null) {
                 // Short enough for the scoreboard's middle column.
                 status = game?.let { "${it.year} ${weekLabel(it.week).let { w -> if (it.week > Schedule.WEEKS) w else "wk $w" }}" }
                     ?: "Final",
+                venue = home.stadium.name,
             )
         }
         if (plays.isNotEmpty()) {

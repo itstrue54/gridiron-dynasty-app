@@ -46,6 +46,10 @@ object RosterJson {
         val defenseScheme: String? = null,
         val staff: StaffJson.StaffSpec? = null,
         val gm: StaffJson.GmSpec? = null,
+        /** The default abbreviation of the slot this club replaces; null places it by its own abbreviation, then division. */
+        val slot: String? = null,
+        /** A stadium name for the slot; every other stadium field keeps the slot's default. */
+        val stadium: String? = null,
     )
 
     data class Parsed(
@@ -106,13 +110,15 @@ object RosterJson {
                         defenseScheme = StaffJson.scheme(team.text("defenseScheme"), SchemeSide.DEFENSE, abbrev, problems),
                         staff = StaffJson.staff(team.entries.firstOrNull { it.key.equals("staff", true) || it.key.equals("coaches", true) }?.value, abbrev, problems),
                         gm = StaffJson.gm(team.entries.firstOrNull { it.key.equals("gm", true) || it.key.equals("generalManager", true) }?.value, abbrev, problems),
+                        slot = team.text("slot")?.uppercase(),
+                        stadium = stadiumName(team.entries.firstOrNull { it.key.equals("stadium", true) }?.value),
                     )
                     (team["players"] as? JsonArray ?: team["roster"] as? JsonArray)
                         ?.forEachIndexed { j, p -> player(p, abbrev, "$abbrev player ${j + 1}") }
                 }
                 (root["players"] as? JsonArray)?.forEachIndexed { i, e -> player(e, null, "player ${i + 1}") }
                 names = leagueNames(root["league"], problems)
-                if (root["teams"] == null && root["players"] == null) problems += "no \"teams\" or \"players\" in the file"
+                if (root["teams"] == null && root["players"] == null && root["league"] == null) problems += "no \"teams\" or \"players\" in the file"
             }
             else -> problems += "the file is not a JSON object or array"
         }
@@ -135,17 +141,22 @@ object RosterJson {
     "Gridiron Dynasty roster file. Your own data: nothing like it ships with the game.",
     "List up to 32 teams. Each takes a place in the league by conference (American/Continental) and division (East/North/South/West); clubs you leave out stay fictional.",
     "A player needs a name and a position. Everything else is optional: overall (40-99) generates him to that level, or give ratings for exact numbers.",
-    "Positions: QB RB FB WR TE LT LG C RG RT EDGE DT LB CB S K P (DE, OLB, HB, FS, SS and others are understood).",
+    "Positions: QB RB FB WR TE LT LG C RG RT EDGE DT LB CB S K P LS (DE, OLB, HB, FS, SS and others are understood).",
     "Rating codes (0-99), any subset: spd acc str agi awr prc thp tas tam tad cth srr mrr drr rls rbk pbk tak pow mcv zcv kpw kac, and more - any the game does not know are listed after import.",
     "Up to 53 players per team go on the roster; more go to the practice squad (16 places, at most 6 veterans - more than two seasons of experience - and 3 a position). List 53 or more and nobody is added; list fewer and short positions are filled for you.",
     "Injuries: status IR (or PUP, NFI) puts a player on injured reserve, off the 53 until healed; Out or Doubtful costs him a game. injuryWeeks says how many games he misses.",
     "Optional per team: gm (a name, and aggression/winNow/loyalty/risk 0-1), offenseScheme and defenseScheme, and staff - headCoach, offensiveCoordinator, defensiveCoordinator, specialTeamsCoordinator, and positionCoaches for QB RB WR TE OL EDGE DT LB CB S ST. A coach can be just a name, or give age, scheme, ratings (development gameplan adjustments discipline motivation evaluation, 0-100), contractYears and tendencies.",
-    "Optional: a league block names the league, its title game and its conferences (keyed American/Continental); leave it out to keep the game's names.",
+    "Optional: a league block names the league, its playoff rounds (wildCard, divisional, conferenceChampionship, championship) and its conferences (keyed American/Continental); leave it out to keep the game's names. A file may name things and list no players.",
+    "Optional per team: slot (the default abbreviation of the club it replaces, so a renamed club keeps that club's place) and stadium (a name; the rest of the stadium stays the game's).",
+    "Files made with the roster editor need Gridiron Dynasty 1.1 or later.",
     "In the app: title screen -> Start with my own rosters -> pick this file."
   ],
   "league": {
     "name": "Example Football League",
     "short": "EFL",
+    "wildCard": "First Round",
+    "divisional": "Second Round",
+    "conferenceChampionship": "Conference Final",
     "championship": "Example Bowl",
     "conferences": {
       "American": { "name": "Eastern Football Conference", "short": "EFC" },
@@ -154,9 +165,11 @@ object RosterJson {
   },
   "teams": [
     {
+      "slot": "KC",
       "abbrev": "EXA",
       "city": "Example City",
       "nickname": "Examples",
+      "stadium": "Example Field",
       "conference": "American",
       "division": "West",
       "gm": { "name": "Pat Example", "aggression": 0.6, "winNow": 0.7 },
@@ -213,7 +226,18 @@ object RosterJson {
             short = obj.text("short", "abbrev", "abbreviation") ?: "",
             conferences = conferences,
             championship = obj.text("championship", "championshipGame", "final") ?: "",
+            wildCard = obj.text("wildCard") ?: "",
+            divisional = obj.text("divisional") ?: "",
+            conferenceChampionship = obj.text("conferenceChampionship") ?: "",
         )
+    }
+
+    /** A stadium is its name, or an object with one. */
+    private fun stadiumName(e: JsonElement?): String? = when (e) {
+        is JsonNull -> null
+        is JsonPrimitive -> e.content.trim().takeIf { it.isNotEmpty() }
+        is JsonObject -> e.text("name")
+        else -> null
     }
 
     private fun scalar(v: JsonElement): String? = when (v) {

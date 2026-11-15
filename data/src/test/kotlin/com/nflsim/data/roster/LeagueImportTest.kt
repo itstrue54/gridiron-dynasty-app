@@ -293,4 +293,86 @@ class LeagueImportTest {
         assertEquals(3, d.week)
         assertTrue(d.lastGame!!.playByPlay.isNotEmpty())
     }
+
+    @Test
+    fun `a renamed club takes the slot it names, not the first in its division`() {
+        val text = """{"teams":[{"slot":"BOS","abbrev":"BAY","nickname":"Knights","conference":"American","division":"East"}]}"""
+        val league = assertNotNull(LeagueImport.build(text, 2026, 7L).league)
+        val bay = league.teams.single { it.abbrev == "BAY" }
+        assertEquals("Boston", bay.city)
+        assertEquals("Knights", bay.nickname)
+        assertEquals("New York", league.teams.single { it.abbrev == "NYS" }.city)
+    }
+
+    @Test
+    fun `a stadium name replaces only the name`() {
+        val text = """{"teams":[{"slot":"NYS","abbrev":"NYS","stadium":"Example Park"}]}"""
+        val s = assertNotNull(LeagueImport.build(text, 2026, 7L).league).teams.single { it.abbrev == "NYS" }.stadium
+        assertEquals("Example Park", s.name)
+        assertEquals(82500, s.capacity)
+    }
+
+    @Test
+    fun `a stadium given as an object takes its name`() {
+        val text = """{"teams":[{"slot":"NYS","abbrev":"NYS","stadium":{"name":"Example Park"}}]}"""
+        val s = assertNotNull(LeagueImport.build(text, 2026, 7L).league).teams.single { it.abbrev == "NYS" }.stadium
+        assertEquals("Example Park", s.name)
+    }
+
+    @Test
+    fun `a slot no club has is noted and the club is placed by its division`() {
+        val text = """{"teams":[{"slot":"ZZZ","abbrev":"BAY","conference":"American","division":"East"}]}"""
+        val r = LeagueImport.build(text, 2026, 7L)
+        assertNotNull(r.league).teams.single { it.abbrev == "BAY" }
+        assertTrue(r.notes.any { "ZZZ" in it }, "${r.notes}")
+    }
+
+    @Test
+    fun `a file that only names things imports`() {
+        val text = """{"league":{"name":"Example Football League","wildCard":"First Round","divisional":"Second Round"}}"""
+        val r = LeagueImport.build(text, 2026, 7L)
+        val league = assertNotNull(r.league, "${r.errors}")
+        assertTrue(r.errors.isEmpty(), "${r.errors}")
+        assertEquals("Example Football League", league.names.league)
+        assertEquals("First Round", league.names.wildCard)
+        assertEquals("Second Round", league.names.divisional)
+    }
+
+    @Test
+    fun `a club with no players keeps its generated roster`() {
+        val text = """{"teams":[{"slot":"BOS","abbrev":"BAY"}]}"""
+        val r = LeagueImport.build(text, 2026, 7L)
+        val league = assertNotNull(r.league, "${r.errors}")
+        assertTrue(r.errors.isEmpty(), "${r.errors}")
+        assertTrue(league.teams.single { it.abbrev == "BAY" }.roster.size >= Transactions.ROSTER_LIMIT - 5)
+    }
+
+    @Test
+    fun `a file that names nothing and lists nobody is still an error`() {
+        assertNull(LeagueImport.build("""{"teams":[]}""", 2026, 7L).league)
+    }
+
+    @Test
+    fun `the template imports and names its stadium and rounds`() {
+        val r = LeagueImport.build(RosterJson.template(), 2026, 7L)
+        val league = assertNotNull(r.league, "${r.errors}")
+        assertEquals("Example Field", league.teams.single { it.abbrev == "EXA" }.stadium.name)
+        assertEquals("Conference Final", league.names.conferenceChampionship)
+    }
+
+    @Test
+    fun `a players list with no clubs is still an error, league block or not`() {
+        val text = """{"league":{"name":"Example Football League"},"players":[{"name":"Sam Example","position":"QB"}]}"""
+        val r = LeagueImport.build(text, 2026, 7L)
+        assertNull(r.league)
+        assertTrue(r.errors.any { it.startsWith("no clubs") }, "${r.errors}")
+    }
+
+    @Test
+    fun `a slot that is taken is told apart from one no club has`() {
+        val taken = LeagueImport.build("""{"teams":[{"slot":"BOS","abbrev":"BAY"},{"slot":"BOS","abbrev":"HAR"}]}""", 2026, 7L)
+        assertTrue(taken.notes.any { it.startsWith("HAR:") && "already taken" in it }, "${taken.notes}")
+        val none = LeagueImport.build("""{"teams":[{"slot":"ZZZ","abbrev":"BAY"}]}""", 2026, 7L)
+        assertTrue(none.notes.any { it.startsWith("BAY:") && "no club in the game has the slot" in it }, "${none.notes}")
+    }
 }

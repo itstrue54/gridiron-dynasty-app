@@ -206,9 +206,9 @@ object SeasonExporter {
     /** The title game goes by the league's name for it, if a roster file gave one (SPEC 9.4). */
     private fun weekLabel(week: Int, league: League): String = when (week - Schedule.WEEKS) {
         in Int.MIN_VALUE..0 -> "$week"
-        1 -> "Wild card"
-        2 -> "Divisional"
-        3 -> "Conference"
+        1 -> league.names.wildCard.ifBlank { "Wild card" }
+        2 -> league.names.divisional.ifBlank { "Divisional" }
+        3 -> league.names.conferenceChampionship.replace("{conference}", "Conference").ifBlank { "Conference" }
         else -> league.names.championship.ifBlank { "Final" }
     }
 

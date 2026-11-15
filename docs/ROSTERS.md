@@ -7,13 +7,29 @@ ratings.
 
 ## The quick way
 
+1. On the title screen, tap **Make a roster file**. Name the league, its
+   conferences, playoff rounds and clubs, and list players club by club.
+   Anything you leave blank keeps the game's default, shown greyed beside it.
+   Your draft is kept on the phone as you go.
+2. Tap **Check** to see what the game will make of it, then **Save to
+   Downloads**. It lands as `gridiron-dynasty-rosters.json`.
+3. Back on the title screen, tap **Start with my own rosters** and pick your
+   file.
+4. The club picker shows what was imported. Choose your club and play.
+
+The editor's **Open a file** picks up any roster file - one you made, or one
+you wrote by hand - to keep working on it. What it does not show (exact
+ratings, coaches, schemes, injuries and the like) stays in the file as it was.
+
+## By hand
+
+For a big file, or one you build from a spreadsheet, start from the template:
+
 1. On the title screen, tap **Save a roster template**. It lands in your
    phone's Downloads as `gridiron-dynasty-rosters.json`.
 2. Edit it (any text editor, or paste your data in): one entry per club, each
    with its players. Delete the example club.
-3. Back on the title screen, tap **Start with my own rosters** and pick your
-   file.
-4. The club picker shows what was imported. Choose your club and play.
+3. Load it with **Start with my own rosters**, as above.
 
 ## The file
 
@@ -38,7 +54,7 @@ ratings.
 - **Teams:** up to 32. `conference` is American or Continental, `division` East, North,
   South or West. Clubs you leave out stay fictional, so one team is fine.
 - **Players:** only `name` and `position` are required. Positions: QB RB FB
-  WR TE LT LG C RG RT EDGE DT LB CB S K P - and DE, OLB, HB, FS, SS and the
+  WR TE LT LG C RG RT EDGE DT LB CB S K P LS - and DE, OLB, HB, FS, SS and the
   like are understood.
 - **How good:** give `overall` (40-99) and a player is built to that level,
   or give `ratings` codes (0-99) for exact numbers: `spd acc str agi awr prc
@@ -83,6 +99,31 @@ names, standings, the hub, league history and the season export.
 
 Conferences are keyed American/Continental (or American/Continental), the same as a team's
 `conference`. Leave the block out and the league keeps the game's names.
+
+The block can also name the playoff rounds - `wildCard`, `divisional` and
+`conferenceChampionship` (which may contain `{conference}`) - next to
+`championship`. A name left out keeps the game's wording.
+
+A file may name things and list no players at all: a `league` block alone, or
+clubs with only a name or stadium, is a valid file, and the clubs you leave
+without players keep the game's own. Players you do list still need clubs: a
+`players` list with no `team` on anyone is refused, `league` block or not.
+
+## Slot and stadium
+
+A club takes the place of a generated club. Give `slot` - that club's default
+abbreviation, such as `"BOS"` - to pick which one, so renaming the second club
+of a division does not land on the first. Without `slot` a club is placed by
+its abbreviation, then its conference and division. `stadium` is a name (or
+`{ "name": "..." }`); the rest of the stadium stays as the slot's. The
+stadium's name shows under the score of every home game.
+
+```json
+{ "slot": "BOS", "abbrev": "BAY", "nickname": "Knights", "stadium": "Example Park" }
+```
+
+Files using `slot`, `stadium` or round names need Gridiron Dynasty 1.1 or
+later; older builds ignore them.
 
 ## Coaches and front office
 

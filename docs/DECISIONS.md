@@ -2688,3 +2688,18 @@ A punt names the man who fielded it, returned or fair caught. The words come fro
 
 **Consequences.** No engine behaviour, draw or save changes. How a cue sounds is a matter of taste that unit tests cannot judge; the synth's parameters are named in one file to tune by ear. Cues are played as static tracks and the bed loops, all hushed when the screen or the app leaves.
 
+## ADR-0xx — `slot` pins a club to the slot it replaces
+
+**Context.** `LeagueImport.placeClubs` put a club with a new abbreviation in the first free slot of its division. A roster editor that renames the second club of a division would have it land on the first, so a saved file could import differently from what the maker saw.
+
+**Decision.** A team may carry `slot`, the default abbreviation of the slot it replaces; placement tries it first and falls back to the old rules (with a note saying whether no club has it or another club in the file took it first). The 32 abbreviations in `teams.json` are therefore frozen: renaming one breaks every shared file that names it. The same change lets a file that names things but lists no players import (SPEC 9.4, user-approved; a players list with no clubs is still refused, `league` block or not), and adds `stadium` and the three playoff-round names.
+
+**Consequences.** Files without `slot` import exactly as before. Older builds ignore the new keys, so a renamed club can land in another slot and a names-only file fails there; the template's `_readme` says which version is needed. No engine or save change.
+
+## ADR-0xx — The editor edits the file, not a league
+
+**Context.** Real-player rosters reach the game only as files players make themselves (SPEC 9.4), and making one meant hand-editing JSON. An in-app editor could either show a generated league to change and export the difference, or edit the roster file directly.
+
+**Decision.** The editor edits the file. A `RosterDraft` holds the document, a field at a time; a blank field is taken out so the game's default stands, and what the editor does not show is carried through untouched. Check runs the draft through the real `LeagueImport`, so the maker sees what players will see. The draft is kept in app storage as the file it will become (`roster-draft.json`), written in order off the main thread at every edit, so it survives the app closing. A draft there that will not open is moved aside as `roster-draft.bad.json` rather than written over by the next edit, and the editor says it started a new one: the maker's work may still be in it.
+
+**Consequences.** The maker never sees generated players, only the open spots the game fills; a generated league would show men nobody else gets, and exporting a difference from it was the riskier path. The saved file holds only what was changed. Nothing real ships: the editor is a blank tool. No engine or save change.

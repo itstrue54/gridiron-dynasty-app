@@ -125,6 +125,7 @@ fun GameDayScreen(dynasty: Dynasty, onBoxScore: () -> Unit = {}, onBack: () -> U
                 animate = animate,
                 possession = if (done) null else if (offenseIsHome) BoardSide.HOME else BoardSide.AWAY,
                 status = if (done) "Final" else null,
+                venue = home.stadium.name,
             )
         }
 

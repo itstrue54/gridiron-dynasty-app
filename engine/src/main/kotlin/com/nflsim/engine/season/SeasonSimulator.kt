@@ -260,9 +260,9 @@ class SeasonSimulator(
 
     /** "Wild card round", "American championship", or the league's name for its title game. */
     private fun title(round: PlayoffRound, conference: Conference?): String = when (round) {
-        PlayoffRound.WILD_CARD -> "Wild card round"
-        PlayoffRound.DIVISIONAL -> "Divisional round"
-        PlayoffRound.CONFERENCE -> "${league.names.conference(conference ?: Conference.entries.first())} championship"
+        PlayoffRound.WILD_CARD -> league.names.wildCard.ifBlank { "Wild card round" }
+        PlayoffRound.DIVISIONAL -> league.names.divisional.ifBlank { "Divisional round" }
+        PlayoffRound.CONFERENCE -> league.names.conferenceChampionship(conference ?: Conference.entries.first())
         PlayoffRound.FINAL -> league.names.championship.ifBlank { "The championship" }
     }
 
