@@ -115,7 +115,8 @@ A club takes the place of a generated club. Give `slot` - that club's default
 abbreviation, such as `"BOS"` - to pick which one, so renaming the second club
 of a division does not land on the first. Without `slot` a club is placed by
 its abbreviation, then its conference and division. `stadium` is a name (or
-`{ "name": "..." }`); the rest of the stadium stays as the slot's.
+`{ "name": "..." }`); the rest of the stadium stays as the slot's. The
+stadium's name shows under the score of every home game.
 
 ```json
 { "slot": "BOS", "abbrev": "BAY", "nickname": "Knights", "stadium": "Example Park" }

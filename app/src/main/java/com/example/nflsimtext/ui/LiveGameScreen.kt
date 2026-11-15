@@ -122,6 +122,7 @@ fun LiveGameScreen(dynasty: Dynasty, store: DynastyStore, onDone: () -> Unit) {
                     away = TeamScore(away.abbrev, away.name, awayScore),
                     home = TeamScore(home.abbrev, home.name, homeScore),
                     quarter = 4, clock = "00:00", status = "Final",
+                    venue = home.stadium.name,
                 )
             }
             item {
@@ -169,6 +170,7 @@ fun LiveGameScreen(dynasty: Dynasty, store: DynastyStore, onDone: () -> Unit) {
                 quarter = state?.quarter ?: 1,
                 clock = state?.let { "%d:%02d".format(it.secondsLeft / 60, it.secondsLeft % 60) } ?: "15:00",
                 possession = state?.let { if (it.possession == EngineSide.HOME) BoardSide.HOME else BoardSide.AWAY },
+                venue = home.stadium.name,
             )
         }
         game.title?.let { title ->

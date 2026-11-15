@@ -1389,7 +1389,10 @@ club's place instead of the first free one in its division; a `slot` no club
 has, or one another club in the file took first, is noted - saying which - and
 the club is placed as before) and `stadium` (a name, or an
 object with `name`; only the name changes, every other stadium field keeps the
-slot's). The `teams.json` abbreviations are therefore a fixed contract.
+slot's). Every game is played at the home club's stadium, and its name
+shows under the scoreboard - on Game day, in a game he calls and on the box
+score ("at Example Park"), and a screen reader says it after the score. The
+`teams.json` abbreviations are therefore a fixed contract.
 **Changed from the locked text (user-approved):** a file that names things
 but lists no players now imports - a `league` block, or a team with its own
 abbreviation, city, nickname or stadium, is laid over the generated league and
