@@ -2,6 +2,7 @@ package com.nflsim.data.roster
 
 import com.nflsim.engine.gen.LeagueGenerator
 import com.nflsim.engine.model.Conference
+import com.nflsim.engine.model.LeagueNames
 import com.nflsim.engine.model.TeamSeed
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
@@ -320,6 +321,14 @@ class RosterDraft private constructor(
         return LeagueFields(l.text(NAME), l.text(SHORT), americanName, americanShort, continentalName, continentalShort,
             l.text(WILD_CARD), l.text(DIVISIONAL), l.text(CONFERENCE_CHAMPIONSHIP), l.text(CHAMPIONSHIP))
     }
+
+    /**
+     * The names the game will use, read from the league block by the importer itself: a
+     * conference given only a name takes it as its short too, and one given only a short
+     * takes it as its name - so a default shown beside a field is the one that imports.
+     */
+    fun names(): LeagueNames =
+        rest["league"]?.let { RosterJson.parse(JsonObject(mapOf("league" to it)).toString()).names } ?: LeagueNames()
 
     fun club(slot: String): ClubFields {
         require(slots.any { it.abbrev == slot }) { "no slot $slot" }

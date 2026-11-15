@@ -235,4 +235,21 @@ class RosterDraftTest {
         val none = RosterDraft.open("""{"teams":[{"slot":"ZZZ","abbrev":"BAY"}]}""")
         assertTrue(none.notes.any { "BAY" in it && "no club in the game has the slot ZZZ" in it }, "${none.notes}")
     }
+
+    @Test
+    fun `conference names show as the game reads them`() {
+        // A name alone is its short too, a short alone its name too, and a bare string both.
+        val named = RosterDraft.empty().withLeague(LeagueFields(
+            americanName = "Eastern Football Conference", continentalShort = "WFC"))
+        val bare = opened("""{"league":{"conferences":{"American":"Eastern Conference","Continental":{"short":"WFC"}}}}""")
+        listOf(named, bare).forEach { draft ->
+            val imported = assertNotNull(LeagueImport.build(draft.toJson(), 2026, 1L).league).names
+            assertEquals(imported, draft.names())
+        }
+        assertEquals("Eastern Football Conference", named.names().conference(com.nflsim.engine.model.Conference.AMERICAN))
+        assertEquals("WFC", named.names().conferenceFull(com.nflsim.engine.model.Conference.CONTINENTAL))
+        assertEquals("Eastern Conference", bare.names().conference(com.nflsim.engine.model.Conference.AMERICAN))
+        // Nothing named: the game's own.
+        assertEquals(com.nflsim.engine.model.LeagueNames(), RosterDraft.empty().names())
+    }
 }

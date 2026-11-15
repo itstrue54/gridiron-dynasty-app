@@ -1520,7 +1520,9 @@ that builds the same file on the phone, no dynasty needed. It edits the file,
 not a league (ADR: the editor edits the file, not a league): a `RosterDraft`
 holds the document, and every field left blank stays the game's default,
 shown greyed beside it - for a club and its stadium, the slot's own from
-`teams.json`. It sets the league's name and short name, each conference's
+`teams.json`; for a conference, its other name if it has one, since a
+conference given only a name or only a short name imports with it as both.
+Division names on the club pages follow the same reading. It sets the league's name and short name, each conference's
 name and short name, the four playoff rounds' names, each of the 32 slots'
 abbreviation, city, nickname and stadium name, and each club's players by
 name, position (one of the game's 17), overall (40-99), number (0-99) and

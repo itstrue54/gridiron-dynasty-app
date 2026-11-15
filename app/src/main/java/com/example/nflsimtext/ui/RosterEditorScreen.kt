@@ -336,8 +336,12 @@ private fun LeaguePage(draft: RosterDraft, latest: () -> RosterDraft?, change: (
         latest()?.let { d -> change(d.withLeague(d.league.set(v))) }
         null
     }
-    val american = l.americanShort.ifBlank { Conference.AMERICAN.label }
-    val continental = l.continentalShort.ifBlank { Conference.CONTINENTAL.label }
+    // What the game will call each conference, read as the importer reads the block.
+    val names = draft.names()
+    val american = names.conference(Conference.AMERICAN)
+    val continental = names.conference(Conference.CONTINENTAL)
+    /** A field's default: what the game calls it with that field left blank - a conference's other name, if it has one. */
+    fun blank(clear: LeagueFields.() -> LeagueFields) = draft.withLeague(l.clear()).names()
 
     ScreenList {
         item {
@@ -355,13 +359,13 @@ private fun LeaguePage(draft: RosterDraft, latest: () -> RosterDraft?, change: (
         }
         item {
             SituationBlock("Conferences") {
-                DraftField("American conference", l.americanName, "$american Conference", "league.americanName",
+                DraftField("American conference", l.americanName, blank { copy(americanName = "") }.conferenceFull(Conference.AMERICAN), "league.americanName",
                     onChange = edit { copy(americanName = it) })
-                DraftField("American short name", l.americanShort, Conference.AMERICAN.label, "league.americanShort",
+                DraftField("American short name", l.americanShort, blank { copy(americanShort = "") }.conference(Conference.AMERICAN), "league.americanShort",
                     onChange = edit { copy(americanShort = it) })
-                DraftField("Continental conference", l.continentalName, "$continental Conference", "league.continentalName",
+                DraftField("Continental conference", l.continentalName, blank { copy(continentalName = "") }.conferenceFull(Conference.CONTINENTAL), "league.continentalName",
                     onChange = edit { copy(continentalName = it) })
-                DraftField("Continental short name", l.continentalShort, Conference.CONTINENTAL.label, "league.continentalShort",
+                DraftField("Continental short name", l.continentalShort, blank { copy(continentalShort = "") }.conference(Conference.CONTINENTAL), "league.continentalShort",
                     onChange = edit { copy(continentalShort = it) })
             }
         }
@@ -386,15 +390,8 @@ private fun LeaguePage(draft: RosterDraft, latest: () -> RosterDraft?, change: (
 // The clubs
 // ---------------------------------------------------------------------------
 
-/** "American East", under the draft's names for the conferences. */
-private fun divisionName(draft: RosterDraft, seed: TeamSeed): String {
-    val l = draft.league
-    val conference = when (seed.conference) {
-        Conference.AMERICAN -> l.americanShort
-        Conference.CONTINENTAL -> l.continentalShort
-    }.ifBlank { seed.conference.label }
-    return "$conference ${seed.division.name.lowercase().replaceFirstChar { it.uppercase() }}"
-}
+/** "American East", under the names the game will read from the draft. */
+private fun divisionName(draft: RosterDraft, seed: TeamSeed): String = draft.names().division(seed.conference, seed.division)
 
 /** The club in [seed]'s slot as the draft has it: its own names, else the slot's. */
 private fun clubName(draft: RosterDraft, seed: TeamSeed): String {
