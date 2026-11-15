@@ -252,4 +252,15 @@ class RosterDraftTest {
         // Nothing named: the game's own.
         assertEquals(com.nflsim.engine.model.LeagueNames(), RosterDraft.empty().names())
     }
+
+    @Test
+    fun `every position the game has can be given, long snappers too`() {
+        assertEquals(com.nflsim.engine.model.Position.entries.map { it.label }, RosterDraft.positions)
+        val draft = ok(RosterDraft.empty().withPlayer("BOS", null, PlayerFields("Sam Example", "LS")))
+        assertEquals("LS", draft.players("BOS").single().position)
+        val league = assertNotNull(LeagueImport.build(draft.toJson(), 2026, 1L).league)
+        assertTrue(league.teams.single { it.abbrev == "BOS" }.roster.any {
+            league.playersById.getValue(it).let { p -> p.name == "Sam Example" && p.position == com.nflsim.engine.model.Position.LS }
+        })
+    }
 }

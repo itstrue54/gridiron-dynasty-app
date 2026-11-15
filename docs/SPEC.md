@@ -1525,7 +1525,7 @@ conference given only a name or only a short name imports with it as both.
 Division names on the club pages follow the same reading. It sets the league's name and short name, each conference's
 name and short name, the four playoff rounds' names, each of the 32 slots'
 abbreviation, city, nickname and stadium name, and each club's players by
-name, position (one of the game's 17), overall (40-99), number (0-99) and
+name, position (one of the game's 18, long snapper included), overall (40-99), number (0-99) and
 age (20-45), only name and position required; the club page says how many
 are listed and how many open spots the game fills. An edit the draft refuses
 - an abbreviation another club uses, a number out of range - says why under

@@ -54,7 +54,7 @@ For a big file, or one you build from a spreadsheet, start from the template:
 - **Teams:** up to 32. `conference` is American or Continental, `division` East, North,
   South or West. Clubs you leave out stay fictional, so one team is fine.
 - **Players:** only `name` and `position` are required. Positions: QB RB FB
-  WR TE LT LG C RG RT EDGE DT LB CB S K P - and DE, OLB, HB, FS, SS and the
+  WR TE LT LG C RG RT EDGE DT LB CB S K P LS - and DE, OLB, HB, FS, SS and the
   like are understood.
 - **How good:** give `overall` (40-99) and a player is built to that level,
   or give `ratings` codes (0-99) for exact numbers: `spd acc str agi awr prc

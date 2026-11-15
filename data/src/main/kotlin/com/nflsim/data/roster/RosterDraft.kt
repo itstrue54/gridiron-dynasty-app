@@ -3,6 +3,7 @@ package com.nflsim.data.roster
 import com.nflsim.engine.gen.LeagueGenerator
 import com.nflsim.engine.model.Conference
 import com.nflsim.engine.model.LeagueNames
+import com.nflsim.engine.model.Position
 import com.nflsim.engine.model.TeamSeed
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
@@ -67,9 +68,8 @@ class RosterDraft private constructor(
         /** The 32 slots, in the game's order; each one's defaults. */
         val slots: List<TeamSeed> get() = LeagueGenerator.teamSeeds
 
-        /** Positions a player can be given: the game's 17. */
-        val positions: List<String> = listOf("QB", "RB", "FB", "WR", "TE", "LT", "LG", "C", "RG", "RT",
-            "EDGE", "DT", "LB", "CB", "S", "K", "P")
+        /** Positions a player can be given: every one the game has, as the importer reads them. */
+        val positions: List<String> = Position.entries.map { it.label }
 
         private val OVERALL = 40..99
         private val NUMBER = 0..99

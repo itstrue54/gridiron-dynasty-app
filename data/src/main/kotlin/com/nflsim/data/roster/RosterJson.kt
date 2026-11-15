@@ -141,7 +141,7 @@ object RosterJson {
     "Gridiron Dynasty roster file. Your own data: nothing like it ships with the game.",
     "List up to 32 teams. Each takes a place in the league by conference (American/Continental) and division (East/North/South/West); clubs you leave out stay fictional.",
     "A player needs a name and a position. Everything else is optional: overall (40-99) generates him to that level, or give ratings for exact numbers.",
-    "Positions: QB RB FB WR TE LT LG C RG RT EDGE DT LB CB S K P (DE, OLB, HB, FS, SS and others are understood).",
+    "Positions: QB RB FB WR TE LT LG C RG RT EDGE DT LB CB S K P LS (DE, OLB, HB, FS, SS and others are understood).",
     "Rating codes (0-99), any subset: spd acc str agi awr prc thp tas tam tad cth srr mrr drr rls rbk pbk tak pow mcv zcv kpw kac, and more - any the game does not know are listed after import.",
     "Up to 53 players per team go on the roster; more go to the practice squad (16 places, at most 6 veterans - more than two seasons of experience - and 3 a position). List 53 or more and nobody is added; list fewer and short positions are filled for you.",
     "Injuries: status IR (or PUP, NFI) puts a player on injured reserve, off the 53 until healed; Out or Doubtful costs him a game. injuryWeeks says how many games he misses.",
