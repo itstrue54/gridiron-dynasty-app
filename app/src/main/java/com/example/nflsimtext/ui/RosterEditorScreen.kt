@@ -93,7 +93,13 @@ fun RosterEditorScreen(onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
 
     var draft by remember { mutableStateOf<RosterDraft?>(null) }
-    LaunchedEffect(Unit) { draft = withContext(draftIo) { RosterDraftFile.load(dir) } }
+    // Said once, when the draft on the phone would not open and was kept aside; kept through a rotation.
+    var notice by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) {
+        val loaded = withContext(draftIo) { RosterDraftFile.load(dir) }
+        draft = loaded.draft
+        if (loaded.notice != null) notice = loaded.notice
+    }
     var saveFailed by remember { mutableStateOf<String?>(null) }
 
     var page by rememberSaveable { mutableStateOf(Page.HOME) }
@@ -130,11 +136,13 @@ fun RosterEditorScreen(onBack: () -> Unit) {
 
     when (page) {
         Page.HOME -> EditorHome(
-            current, ::change, scope, saveFailed,
+            current, ::change, scope, listOfNotNull(notice, saveFailed),
             onLeague = { page = Page.LEAGUE },
             onClubs = { page = Page.CLUBS },
             onStartOver = {
                 draft = RosterDraft.empty()
+                notice = null
+                saveFailed = null
                 draftWriter.launch { runCatching { RosterDraftFile.clear(dir) } }
             },
             onBack = onBack,
@@ -164,7 +172,8 @@ private fun EditorHome(
     draft: RosterDraft,
     change: (RosterDraft) -> Unit,
     scope: CoroutineScope,
-    saveFailed: String?,
+    /** What went wrong keeping the draft on the phone, one line each. */
+    problems: List<String>,
     onLeague: () -> Unit,
     onClubs: () -> Unit,
     onStartOver: () -> Unit,
@@ -214,7 +223,7 @@ private fun EditorHome(
                 )
             }
         }
-        saveFailed?.let { why -> item { Text(why, style = NdTheme.type.body, color = c.pylonText) } }
+        problems.forEach { why -> item { Text(why, style = NdTheme.type.body, color = c.pylonText) } }
         item {
             val conferences = listOf(
                 league.americanName.isNotBlank() || league.americanShort.isNotBlank(),

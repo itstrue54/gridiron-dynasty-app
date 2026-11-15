@@ -1533,7 +1533,10 @@ anything but letters and digits, a number out of range - says why (under a
 club's field; on the player form, above Save) and leaves the draft as it was. The overall it shows is the
 number the maker typed into his file, not a player's rating, so the scouting
 lens (§4.6) has nothing to say about it. The draft is kept in app storage
-(`roster-draft.json`) at every edit and survives the app closing. **Check**
+(`roster-draft.json`) at every edit and survives the app closing. A draft
+there that will not open is moved aside as `roster-draft.bad.json` before the
+editor starts a new one, so the next edit cannot write over it, and the
+editor says so. **Check**
 runs the draft through `LeagueImport` and lists what the club picker would
 (players read, where each club went, what was skipped); **Save to
 Downloads** writes `gridiron-dynasty-rosters.json` and says where it went;
