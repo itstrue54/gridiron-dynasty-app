@@ -50,6 +50,9 @@ object CrowdReactions {
     /** Which side of the ball a flag falls on. */
     internal enum class FlagOn { OFFENSE, DEFENSE }
 
+    /** True if the line is a flag thrown, on either side: the play log marks it in yellow. */
+    fun isFlag(text: String): Boolean = flagOn(text) != null
+
     /** Whom a flag is on, by what the line says it is for; null if the line is not a flag. */
     internal fun flagOn(text: String): FlagOn? {
         val t = text.lowercase()

@@ -70,6 +70,7 @@ fun DesignGallery(onBack: () -> Unit = {}) {
                 PlayLogEntry("3rd & 7", "Harlan pass short right to Okafor, +9. First down.", event = PlayEvent.FIRST_DOWN)
                 PlayLogEntry("2nd & 7", "Dunn run middle, +0.")
                 PlayLogEntry("1st & 10", "Harlan sacked, −3.", event = PlayEvent.TURNOVER)
+                PlayLogEntry("2nd & 13", "A flag on the play: holding, Dunn. It will not count.", event = PlayEvent.PENALTY)
             }
         }
         item {

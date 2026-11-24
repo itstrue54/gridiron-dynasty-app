@@ -356,6 +356,14 @@ private fun OffenseCall(ask: LiveGame.Ask.Offense, game: LiveGame, book: Playboo
             style = NdTheme.type.body, color = c.chalk)
         PrimaryButton("Run the coordinator's call", { game.takeSuggestion() },
             Modifier.fillMaxWidth().padding(top = NdTheme.spacing.s))
+        // At the end of a half or the game, the spike sits up top where a
+        // hurried coach can find it: it stops the clock for a down.
+        if (spikeable(ask.snap.state)) {
+            SecondaryButton("Spike it - stop the clock", { game.answer(OffensivePlayCall.Spike()) },
+                Modifier.fillMaxWidth().padding(top = NdTheme.spacing.s))
+            Text("Costs a down: the ball stays where it is and the clock stops.", style = NdTheme.type.caption,
+                color = c.chalkDim)
+        }
         Text("Or call it yourself: a formation, then a play.", style = NdTheme.type.caption, color = c.chalkDim,
             modifier = Modifier.padding(top = NdTheme.spacing.m))
         FormationChips(book.formations, formation) { formation = it }
@@ -366,12 +374,17 @@ private fun OffenseCall(ask: LiveGame.Ask.Offense, game: LiveGame, book: Playboo
             game.answer(Playbooks.offense(formation, formation.plays.first { it.name == n }))
         }
         if (late) {
-            PlayChips("Clock", listOf("Kneel", "Spike")) { n ->
-                game.answer(if (n == "Kneel") OffensivePlayCall.Kneel() else OffensivePlayCall.Spike())
-            }
+            PlayChips("Clock", listOf("Kneel")) { game.answer(OffensivePlayCall.Kneel()) }
         }
     }
 }
+
+/**
+ * When the spike is offered: the last two minutes of the half or the game
+ * (overtime too), before fourth down - a spike on fourth hands the ball over.
+ */
+internal fun spikeable(s: com.nflsim.engine.sim.GameState): Boolean =
+    s.down < 4 && (s.quarter == 2 || s.quarter >= 4) && s.secondsLeft in 1..120
 
 @Composable
 private fun DefenseCall(ask: LiveGame.Ask.Defense, game: LiveGame, book: Playbook) {

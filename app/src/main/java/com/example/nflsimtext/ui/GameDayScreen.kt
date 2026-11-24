@@ -165,7 +165,7 @@ fun GameDayScreen(dynasty: Dynasty, onBoxScore: () -> Unit = {}, onBack: () -> U
                             if (hapticsOn) when (eventOf(plays, next)) {
                                 PlayEvent.SCORE, PlayEvent.TURNOVER ->
                                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                PlayEvent.FIRST_DOWN ->
+                                PlayEvent.FIRST_DOWN, PlayEvent.PENALTY ->
                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 null -> Unit
                             }

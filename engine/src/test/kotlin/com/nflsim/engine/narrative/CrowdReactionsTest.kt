@@ -42,6 +42,14 @@ class CrowdReactionsTest {
         }
     }
 
+    @Test fun `the play log's flag marks every penalty line and nothing else`() {
+        val root: JsonObject = Json.parseToJsonElement(
+            CrowdReactionsTest::class.java.getResourceAsStream("/narrative/plays.json")!!.bufferedReader().readText()).jsonObject
+        root.keys.filter { root.getValue(it) is JsonArray }.forEach { key ->
+            templates(key).forEach { assertEquals(key.startsWith("penalty."), CrowdReactions.isFlag(it), "$key: $it") }
+        }
+    }
+
     @Test fun `a flag on the home side is booed and one on the visitors cheered`() {
         // False start: on the side with the ball.
         val onHome = CrowdReactions.forPlay(line("False start on Smith. That is five yards.", Side.HOME), null, 80)!!
