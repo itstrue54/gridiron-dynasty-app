@@ -31,6 +31,7 @@ old Call Sheet's, kept so nothing outside the theme had to change.
 | stripe | `#22D3EE` | `#A6EAF7` | a caution tag, first downs in the play log, the drive tracker's line to gain |
 | accent | `#22D3EE` | `#0B8FA8` | the lower-third bar and a highlighted row's edge; never text (3:1 as a mark) |
 | rowHighlight | `#15304A` | `#DDF4FA` | a highlighted table row's ground |
+| flag / flagLine | `#FFD60A` / chalkDim | `#F5C400` / `#6B5300` | the penalty flag: its glyph and edge on a play-log line; a mark, never text (the outline holds its shape in daylight) |
 | sitThirdDown | `#5B9CFF` | `#2E6BC9` | situation edge |
 | sitRedZone | `#F0505A` | `#C22F38` | situation edge, turnovers |
 | sitTwoMinute | `#B98CF2` | `#7A4FC0` | situation edge |

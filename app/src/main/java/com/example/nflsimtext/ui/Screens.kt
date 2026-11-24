@@ -1331,6 +1331,8 @@ internal fun eventOf(plays: List<PlayLog>, i: Int): PlayEvent? {
     val text = play.text.lowercase()
     // The game calls every turnover by name, on downs too ("Turnover on downs!").
     if ("intercept" in text || "fumble" in text || "turnover" in text) return PlayEvent.TURNOVER
+    // A flag outranks the first down a penalty can give.
+    if (com.nflsim.engine.narrative.CrowdReactions.isFlag(play.text)) return PlayEvent.PENALTY
     if ("first down" in text) return PlayEvent.FIRST_DOWN
     return null
 }

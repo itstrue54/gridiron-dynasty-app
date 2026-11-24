@@ -39,11 +39,16 @@ data class NdColors(
     val accent: Color,
     /** A highlighted table row's ground: a tint, so the row stands out without shouting. */
     val rowHighlight: Color,
+    /** The penalty flag's yellow: its glyph and edge in the play log. A mark, never text. */
+    val flag: Color,
+    /** The flag glyph's outline and pole, so it holds its shape on a light ground. */
+    val flagLine: Color,
 ) {
     /** Touchdowns, field goals and safeties read as an action. */
     val eventScore: Color get() = pylon
     val eventTurnover: Color get() = sitRedZone
     val eventFirstDown: Color get() = stripe
+    val eventPenalty: Color get() = flag
 }
 
 val NightColors = NdColors(
@@ -67,6 +72,8 @@ val NightColors = NdColors(
     tierLow = Color(0xFFC9967A),
     accent = Color(0xFF22D3EE),
     rowHighlight = Color(0xFF15304A),
+    flag = Color(0xFFFFD60A),
+    flagLine = Color(0xFF9AABC8),
 )
 
 /** Every text colour here clears 4.5:1 on turf and turfRaised (lowest: third down, 4.60). */
@@ -91,6 +98,8 @@ val DayColors = NdColors(
     tierLow = Color(0xFF8A5F44),
     accent = Color(0xFF0B8FA8),
     rowHighlight = Color(0xFFDDF4FA),
+    flag = Color(0xFFF5C400),
+    flagLine = Color(0xFF6B5300),
 )
 
 /** A rating's tier colour. Always shown beside the number, never instead of it. */
