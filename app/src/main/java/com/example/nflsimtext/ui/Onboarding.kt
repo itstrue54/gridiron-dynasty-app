@@ -52,6 +52,8 @@ fun WelcomeCard(onGlossary: () -> Unit) {
                 "Needs attention lists what is yours to fix: an open roster spot, a player " +
                     "who wants a new deal, an injury.",
                 "Trades are open until week 10. After the season come retirements, the draft and free agency.",
+                "Everything else - your roster, the salary cap, trades, free agents, the league - is under " +
+                    "Where to go, further down this screen.",
             ).forEach { Text("· $it", style = NdTheme.type.body, color = c.chalk, modifier = Modifier.padding(bottom = NdTheme.spacing.xs)) }
             Text(
                 "New to a term? The glossary explains positions, ratings and the salary cap.",

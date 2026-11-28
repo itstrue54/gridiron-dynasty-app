@@ -413,35 +413,9 @@ fun HubScreen(
                         modifier = Modifier.padding(top = NdTheme.spacing.xs),
                     )
                 }
-                // Grouped by what they are for, so a new player can tell the
-                // club's work from the league's news, with settings out of the
-                // way. One flat row of fifteen equal links was the first thing
-                // every tester in the fresh-eyes review stumbled on.
-                HubGroup("Game day") {
-                    if (dynasty.lastGame != null) HubLink("Last game") { onNavigate(Tab.GAME) }
-                    HubLink("Game plan") { onNavigate(Tab.PLAN) }
-                }
-                HubGroup("Your club") {
-                    if (com.nflsim.engine.season.TradeDesk.open(dynasty)) {
-                        val calling = store.tradeOffers.size
-                        HubLink(if (calling > 0) "Trades ($calling calling)" else "Trades") { onNavigate(Tab.TRADES) }
-                    }
-                    HubLink("Free agents") { onNavigate(Tab.MARKET) }
-                    HubLink("Demands") { onNavigate(Tab.DEMANDS) }
-                    HubLink("Staff") { onNavigate(Tab.STAFF) }
-                    HubLink("Scouting") { onNavigate(Tab.SCOUTING) }
-                }
-                HubGroup("League") {
-                    HubLink("Transactions") { onNavigate(Tab.WIRE) }
-                    HubLink("News") { onNavigate(Tab.NEWS) }
-                    HubLink("Leaders") { onNavigate(Tab.LEADERS) }
-                    HubLink("Honours") { onNavigate(Tab.HONOURS) }
-                    HubLink("History") { onNavigate(Tab.HISTORY) }
-                }
-                Row {
-                    HubLink("Glossary") { onNavigate(Tab.GLOSSARY) }
-                    HubLink("Settings: theme, saves, tuning") { onNavigate(Tab.SETTINGS) }
-                }
+                // Game plan used to sit here among fifteen small links; it
+                // is a tile below now, beside the rest of the game's screens.
+                HubLink("Set your game plan") { onNavigate(Tab.PLAN) }
             }
         }
 
@@ -497,6 +471,21 @@ fun HubScreen(
                     }
                 }
             }
+        }
+
+        // Every screen in the game, grouped by the job it does and each with a
+        // line on what it is for: the old rows of bare links left new players
+        // guessing where the roster, the cap or trades lived.
+        item {
+            HubMenu(
+                hubSections(
+                    dynasty,
+                    tradesOpen = com.nflsim.engine.season.TradeDesk.open(dynasty),
+                    tradeCalls = store.tradeOffers.size,
+                    demands = demands.size,
+                ),
+                onNavigate,
+            )
         }
 
         val news = hubNews(dynasty.news, dynasty.userTeam)
@@ -650,16 +639,6 @@ private fun tone(kind: NewsKind) = when (kind) {
     NewsKind.POACHED -> TagTone.URGENT
     NewsKind.TRADE -> TagTone.INFO
     NewsKind.STORY -> TagTone.CAUTION
-}
-
-/** A labelled group of hub links; wrapped, not scrolled, so none sits off the edge. */
-@Composable
-private fun HubGroup(title: String, links: @Composable () -> Unit) {
-    Text(
-        title.uppercase(), style = NdTheme.type.label, color = NdTheme.colors.chalkDim,
-        modifier = Modifier.padding(top = NdTheme.spacing.m),
-    )
-    FlowRow(Modifier.fillMaxWidth()) { links() }
 }
 
 @Composable

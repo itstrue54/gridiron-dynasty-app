@@ -57,7 +57,8 @@ enum class Tab(val label: String) {
     STANDINGS("Standings"),
     ROSTER("Roster"),
     SCHEDULE("Schedule"),
-    OFFSEASON("Front office"),
+    /** The cap sheet, and after a season the offseason report: named for what a new GM comes for. */
+    OFFSEASON("Salary cap"),
     BOX("Box"),
     /** SPEC 12: behind the Hub's Advanced button, not on the bar. */
     TUNING("Tuning"),
@@ -136,6 +137,8 @@ fun DynastyApp(
     // The player being edited, and the screen the editor goes back to.
     var editing by remember { mutableStateOf<Int?>(null) }
     var editFrom by remember { mutableStateOf(Tab.EDIT_FIND) }
+    // The depth chart opens from the roster or the hub's Where to go, and back returns there.
+    var depthFrom by remember { mutableStateOf(Tab.ROSTER) }
     // The staff job open behind Staff; null is the general manager's chair.
     var staffJob by remember { mutableStateOf<com.nflsim.engine.offseason.StaffJob?>(null) }
     // A game opened from the schedule; null is the one just played.
@@ -157,7 +160,8 @@ fun DynastyApp(
     }
     BackHandler(enabled = dynasty != null && started && store.pendingLeague == null && tab != Tab.HUB) {
         tab = when (tab) {
-            Tab.DEPTH, Tab.PLAYER -> Tab.ROSTER
+            Tab.DEPTH -> depthFrom
+            Tab.PLAYER -> Tab.ROSTER
             Tab.BOX -> if (boxGame != null) Tab.SCHEDULE else Tab.HUB
             Tab.TRADES -> if (store.draftRoom != null) Tab.DRAFT else Tab.HUB
             Tab.TUNING, Tab.GALLERY, Tab.SAVES, Tab.EDIT_FIND, Tab.ABOUT -> Tab.SETTINGS
@@ -185,13 +189,13 @@ fun DynastyApp(
                 editingRosters && (dynasty == null || !started) -> RosterEditorScreen { editingRosters = false }
                 dynasty == null || !started -> StartScreen(store, scope, onMakeRosters = { editingRosters = true }) { begin() }
                 else -> when (tab) {
-                    Tab.HUB -> HubScreen(dynasty, store, scope, onNavigate = { tab = it },
+                    Tab.HUB -> HubScreen(dynasty, store, scope, onNavigate = { if (it == Tab.DEPTH) depthFrom = Tab.HUB; tab = it },
                         // The postseason played without him calling it: straight to his last playoff game, if he had one.
                         onPostseason = { d -> lastPlayoffGame(d)?.let { boxGame = it; tab = Tab.BOX } })
                     Tab.STANDINGS -> StandingsScreen(dynasty)
                     Tab.ROSTER -> RosterScreen(
                         dynasty,
-                        onDepthChart = { tab = Tab.DEPTH },
+                        onDepthChart = { depthFrom = Tab.ROSTER; tab = Tab.DEPTH },
                         onPlayer = { player = it; tab = Tab.PLAYER },
                         // A club from another save's league falls back to the user's.
                         club = rosterClub?.takeIf { id -> dynasty.league.teamsById.containsKey(id) } ?: dynasty.userTeamId,
@@ -203,7 +207,7 @@ fun DynastyApp(
                     Tab.OFFSEASON -> OffseasonScreen(dynasty)
                     Tab.BOX -> BoxScoreScreen(dynasty, boxGame)
                     Tab.TUNING -> TuningScreen(dynasty, store, scope) { tab = Tab.SETTINGS }
-                    Tab.DEPTH -> DepthChartScreen(dynasty, store, scope) { tab = Tab.ROSTER }
+                    Tab.DEPTH -> DepthChartScreen(dynasty, store, scope) { tab = depthFrom }
                     Tab.PLAN -> GamePlanScreen(dynasty, store, scope) { tab = Tab.HUB }
                     Tab.GALLERY -> DesignGallery { tab = Tab.SETTINGS }
                     Tab.PLAYER -> PlayerCardScreen(dynasty, player, store, scope, rosterMoves = true,
@@ -318,8 +322,7 @@ fun DynastyApp(
 @Composable
 private fun BottomBar(current: Tab, onSelect: (Tab) -> Unit) {
     Surface(color = NdTheme.colors.turfRaised, tonalElevation = 0.dp) {
-        // Scrolls, because the tab bar grows every milestone and six labels
-        // do not fit across a phone.
+        // Still scrolls, so a large font size cannot push a tab off the edge.
         Row(
             Modifier.fillMaxWidth()
                 // Edge to edge: without this the bar sits under the system
@@ -329,13 +332,9 @@ private fun BottomBar(current: Tab, onSelect: (Tab) -> Unit) {
                 .padding(vertical = 4.dp, horizontal = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            Tab.entries.filter {
-                it !in setOf(
-                    Tab.TUNING, Tab.DEPTH, Tab.PLAN, Tab.GALLERY, Tab.PLAYER, Tab.GAME, Tab.LIVE,
-                    Tab.SCOUTING, Tab.DRAFT, Tab.HISTORY, Tab.STAFF, Tab.STAFF_JOB, Tab.MARKET, Tab.WIRE, Tab.DEMANDS, Tab.SAVES, Tab.CONTRACTS, Tab.FREE_AGENCY, Tab.CUTDOWN,
-                    Tab.TRADES, Tab.NEWS, Tab.SETTINGS, Tab.GLOSSARY, Tab.EDIT_FIND, Tab.EDIT_PLAYER, Tab.ABOUT, Tab.LEADERS, Tab.HONOURS,
-                )
-            }.forEach { t ->
+            // Five tabs that fit across a phone, in the order a GM reaches
+            // for them. Everything else is a tile on the hub's Where to go.
+            listOf(Tab.HUB, Tab.ROSTER, Tab.SCHEDULE, Tab.STANDINGS, Tab.OFFSEASON).forEach { t ->
                 TextButton(onClick = { onSelect(t) }) {
                     Text(
                         t.label,

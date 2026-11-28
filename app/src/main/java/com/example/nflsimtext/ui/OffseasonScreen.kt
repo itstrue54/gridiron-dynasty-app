@@ -41,7 +41,7 @@ fun OffseasonScreen(dynasty: Dynasty) {
         ScreenList {
             item {
                 Column {
-                    Text("Front office", style = NdTheme.type.display, color = NdTheme.colors.chalk)
+                    Text("Salary cap", style = NdTheme.type.display, color = NdTheme.colors.chalk)
                     Text(
                         "Your cap as it stands. Play the season through the playoffs and the year " +
                             "turns over: players retire and develop, contracts expire, the draft runs, " +
