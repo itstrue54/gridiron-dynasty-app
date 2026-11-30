@@ -205,7 +205,7 @@ fun FreeAgentsScreen(
                                 { scope.launch { store.activateFromReserve(man.id.v) } },
                                 enabled = !full && !store.busy,
                             )
-                            ir.designateRefusal(league, team.id, man) == null && man.injuryWeeks <= ir.WINDOW_WEEKS -> SecondaryButton(
+                            ir.designateRefusal(league, team.id, man, dynasty.returnWindowGames(team.id)) == null && man.injuryWeeks <= ir.WINDOW_WEEKS -> SecondaryButton(
                                 "Designate him to return",
                                 { scope.launch { store.designateToReturn(man.id.v) } },
                                 enabled = !store.busy,

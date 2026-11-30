@@ -83,8 +83,27 @@ object InjuredReserve {
     /** Healthy, and free by the rules to take his place again. */
     fun readyToReturn(p: Player): Boolean = p.injuryWeeks == 0 && activateRefusal(p) == null
 
-    /** Why the club may not designate him to return, or null if it may. */
-    fun designateRefusal(league: League, team: TeamId, p: Player): String? = when {
+    /**
+     * The games [team] plays in a window opened before the game of [week]
+     * (the wire's week, 0 out of season): its [WINDOW_WEEKS] weeks less the
+     * club's bye if one falls in them. The CBA's 21 days are days, so a bye
+     * runs the window down like any other week, but it is not a game he
+     * misses. Weeks past the regular season are counted as games.
+     */
+    fun windowGames(schedule: Schedule, team: TeamId, week: Int): Int {
+        val first = week.coerceAtLeast(1)
+        return (first until first + WINDOW_WEEKS).count { w -> w > Schedule.WEEKS || schedule.week(w).any { it.involves(team) } }
+    }
+
+    /**
+     * Why the club may not designate him to return, or null if it may.
+     * [windowGames] is the games his club plays inside the window
+     * ([windowGames] of the schedule); left out, a game every week. A man
+     * designated short of his games must be able to miss the rest before the
+     * window's last week, or the designation only spends one of the eight
+     * and ends his season.
+     */
+    fun designateRefusal(league: League, team: TeamId, p: Player, windowGames: Int = WINDOW_WEEKS): String? = when {
         p.teamId != team || p.status != PlayerStatus.IR -> "${p.name} is not on this club's injured reserve."
         p.seasonEnding -> "${p.name} is out for the season."
         p.returnWindow != null -> "${p.name} is already designated to return."
@@ -92,15 +111,16 @@ object InjuredReserve {
             "${p.name} has been designated to return $PLAYER_DESIGNATIONS times this season, the most a man may be."
         designationsLeft(league, team) == 0 -> "All $DESIGNATIONS of the club's return designations are used."
         // His window would close before he had missed the games he must.
-        p.reserveGames + WINDOW_WEEKS < MIN_GAMES ->
-            "Too early: ${p.name} has missed ${p.reserveGames} of the $MIN_GAMES games he must, and the window is $WINDOW_WEEKS weeks."
+        p.reserveGames + windowGames < MIN_GAMES ->
+            "Too early: ${p.name} has missed ${p.reserveGames} of the $MIN_GAMES games he must, and the window is $WINDOW_WEEKS weeks" +
+                (if (windowGames < WINDOW_WEEKS) " with the club's bye in it." else ".")
         else -> null
     }
 
     /** Designate him to return: his window opens, and one of the club's eight is spent. */
-    fun designate(league: League, team: TeamId, id: PlayerId, week: Int = 0): Transactions.Outcome {
+    fun designate(league: League, team: TeamId, id: PlayerId, week: Int = 0, windowGames: Int = WINDOW_WEEKS): Transactions.Outcome {
         val p = league.playersById[id] ?: return Transactions.Outcome.Refused("There is no such player.")
-        designateRefusal(league, team, p)?.let { return Transactions.Outcome.Refused(it) }
+        designateRefusal(league, team, p, windowGames)?.let { return Transactions.Outcome.Refused(it) }
         val left = designationsLeft(league, team) - 1
         val next = league.copy(
             players = league.players.map {
@@ -160,9 +180,12 @@ object InjuredReserve {
      * `irDesignationsHeldBack` for the stretch until its last
      * `irSpendFreelyWeeks` weeks.
      */
-    fun staffCall(league: League, team: TeamId, p: Player, weeksLeft: Int): Call {
+    fun staffCall(league: League, team: TeamId, p: Player, weeksLeft: Int, windowGames: Int = WINDOW_WEEKS): Call {
         if (readyToReturn(p)) return Call.ACTIVATE
-        if (p.status != PlayerStatus.IR || designateRefusal(league, team, p) != null) return Call.WAIT
+        if (p.status != PlayerStatus.IR || designateRefusal(league, team, p, windowGames) != null) return Call.WAIT
+        // A game short at most: the wire (RosterMoves) knows no schedule, and a
+        // window opened on it has two more weeks before its last, so even with
+        // the bye in them he has missed his games by then.
         if (p.reserveGames < MIN_GAMES - 1 || p.injuryWeeks > WINDOW_WEEKS) return Call.WAIT
         val ai = league.tuning.ai
         val held = if (weeksLeft > ai.irSpendFreelyWeeks) ai.irDesignationsHeldBack else 0
@@ -192,7 +215,7 @@ object InjuredReserve {
      * or ruled out; and any of them left to the staff. Empty for a healthy
      * man on the 53, or one not the club's.
      */
-    fun options(league: League, team: TeamId, p: Player, weeksLeft: Int): List<Option> {
+    fun options(league: League, team: TeamId, p: Player, weeksLeft: Int, windowGames: Int = WINDOW_WEEKS): List<Option> {
         if (p.teamId != team || p.id !in league.team(team).roster) return emptyList()
         if (!onReserve(p)) {
             if (p.injuryWeeks == 0) return emptyList()
@@ -201,12 +224,12 @@ object InjuredReserve {
                 Option(Move.STAFF, null, suggested = false),
             )
         }
-        val call = staffCall(league, team, p, weeksLeft)
+        val call = staffCall(league, team, p, weeksLeft, windowGames)
         val activate = activateRefusal(p)
             ?: (if (p.injuryWeeks > 0) "${p.name} is still hurt: ${p.injuryWeeks} more ${games(p.injuryWeeks)}." else null)
             ?: (if (RosterMoves.active(league, team).size >= Transactions.ROSTER_LIMIT) "The 53 is full: release somebody first." else null)
         val out = mutableListOf<Option>()
-        if (p.status == PlayerStatus.IR) out += Option(Move.DESIGNATE, designateRefusal(league, team, p), call == Call.DESIGNATE)
+        if (p.status == PlayerStatus.IR) out += Option(Move.DESIGNATE, designateRefusal(league, team, p, windowGames), call == Call.DESIGNATE)
         out += Option(Move.ACTIVATE, activate, call == Call.ACTIVATE)
         out += Option(Move.END_SEASON, if (p.seasonEnding) "${p.name} is already out for the season." else null, suggested = false)
         out += Option(Move.STAFF, null, suggested = false)

@@ -832,7 +832,13 @@ interface Rng {
   club a season, at most 2 for one man, each counting. A designated man has
   the week he is designated and three more (the CBA's 21 days) to be
   activated, or he is out for the season; a club may also rule him out
-  itself. The league's clubs designate a healed man worth his place -
+  itself. The 21 days are days, so the window runs through a bye, but a
+  club may not open one he could not use: a man still short of his 4 games
+  is designated only if his club plays enough of them inside the window
+  (`InjuredReserve.windowGames`, from the schedule, the bye not counted) for
+  him to have missed them all by its last week. The league's clubs
+  designate on the wire, where no schedule is read, and only a man one game
+  short, which any window covers. The league's clubs designate a healed man worth his place -
   within `ai.irDesignateMargin` of the man he would put out, by roster value
   - keeping `ai.irDesignationsHeldBack` back until their last
   `ai.irSpendFreelyWeeks` weeks. The user designates his own, or leaves a man

@@ -418,7 +418,7 @@ fun PlayerCardScreen(
             val onSquad = player.id in team.practiceSquad
             val on53 = player.teamId == dynasty.userTeamId
             val injury = if (on53) com.nflsim.engine.season.InjuredReserve.options(
-                dynasty.league, dynasty.userTeamId, player, dynasty.weeksLeft) else emptyList()
+                dynasty.league, dynasty.userTeamId, player, dynasty.weeksLeft, dynasty.returnWindowGames()) else emptyList()
             if (injury.isNotEmpty()) item { InjuryMoves(dynasty, player, injury, store, scope) }
             if (onSquad || on53) item {
                 RosterMoves(dynasty, player, onSquad, store, scope, onGone = onBack)

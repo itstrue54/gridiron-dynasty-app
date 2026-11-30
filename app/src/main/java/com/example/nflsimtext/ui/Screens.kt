@@ -252,7 +252,7 @@ fun HubScreen(
         val closing = calls.filter { ir.designated(it) && it.returnWindow == 0 }
         val waiting = calls.filter { it.status == com.nflsim.engine.model.PlayerStatus.IR && !it.seasonEnding &&
             it.returnWindow == null && it.injuryWeeks == 0 && it.reserveGames >= ir.MIN_GAMES &&
-            ir.designateRefusal(dynasty.league, team.id, it) == null }
+            ir.designateRefusal(dynasty.league, team.id, it, dynasty.returnWindowGames(team.id)) == null }
         if ((closing.isNotEmpty() || waiting.isNotEmpty()) && dynasty.phase == DynastyPhase.REGULAR_SEASON) {
             item {
                 SituationBlock("Injured reserve calls", situation = Situation.THIRD_DOWN, onClick = { onNavigate(Tab.MARKET) }) {
