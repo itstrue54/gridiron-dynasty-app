@@ -112,6 +112,9 @@ data class Dynasty(
         else -> 0
     }
 
+    /** The games [team] plays inside a return window opened now (InjuredReserve.windowGames): its bye does not count. */
+    fun returnWindowGames(team: TeamId = userTeamId): Int = InjuredReserve.windowGames(schedule, team, wireWeek)
+
     /** Game cheques left to pay a man signed today (CBA Article 26). */
     val weeksLeft: Int get() = when (phase) {
         DynastyPhase.REGULAR_SEASON -> Schedule.WEEKS - week + 1

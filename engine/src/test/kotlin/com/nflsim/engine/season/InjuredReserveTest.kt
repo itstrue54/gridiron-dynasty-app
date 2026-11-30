@@ -183,4 +183,63 @@ class InjuredReserveTest {
         assertTrue("designated" in opts.getValue(InjuredReserve.Move.ACTIVATE).refusal!!)
         assertTrue(InjuredReserve.options(league, user, league.roster(user).first { it.injuryWeeks == 0 }, 10).isEmpty())
     }
+
+    // ---- a bye inside the window --------------------------------------
+
+    private val schedule = ScheduleGenerator.generate(league, 2026, com.nflsim.engine.rng.SplitMixRng(9L).split("schedule|2026"))
+    private val bye = schedule.byeWeek(user)!!
+
+    /**
+     * The user designates [id] before the game of [week], then the weeks run:
+     * his club's games count, its bye does not, and his window shuts a week
+     * at a time all the same. Returns him as the user sees him each week of
+     * the window, from the designation to its last.
+     */
+    private fun walkWindow(start: League, id: PlayerId, week: Int): List<Player> {
+        var l = done(InjuredReserve.designate(start, user, id, week = week,
+            windowGames = InjuredReserve.windowGames(schedule, user, week)))
+        val seen = mutableListOf(l.player(id))
+        var w = week
+        while (InjuredReserve.designated(l.player(id))) {
+            val played = schedule.week(w).any { it.involves(user) }
+            l = l.copy(players = l.players.map { if (it.id == id && played) it.copy(reserveGames = it.reserveGames + 1) else it })
+            l = RosterMoves.afterWeek(l, l.tuning, user, weeksLeft = Schedule.WEEKS - w)
+            w++
+            if (InjuredReserve.designated(l.player(id))) seen += l.player(id)
+        }
+        return seen
+    }
+
+    @Test
+    fun `a window with his club's bye in it counts only the games his club plays`() {
+        // Designated before the game ahead of the bye, one game missed: the old
+        // count (one game a week) let it through, and the window's last week
+        // came with him a game short - nothing the user could do.
+        val (l, ids) = onList(league, user, games = 1, weeks = 10)
+        val week = bye - 1
+        assertEquals(InjuredReserve.WINDOW_WEEKS - 1, InjuredReserve.windowGames(schedule, user, week))
+        val refusal = InjuredReserve.designateRefusal(l, user, l.player(ids.single()),
+            windowGames = InjuredReserve.windowGames(schedule, user, week))
+        assertNotNull(refusal, "a window he cannot use is not opened")
+        assertTrue("bye" in refusal, refusal)
+
+        // A game more and the window is his to use, bye and all.
+        val (l2, ids2) = onList(league, user, games = 2, weeks = 10)
+        val last = walkWindow(l2, ids2.single(), week).last()
+        assertEquals(0, last.returnWindow)
+        assertTrue(last.reserveGames >= InjuredReserve.MIN_GAMES, "his last week, and he has missed his games")
+    }
+
+    @Test
+    fun `no designation the rules allow reaches the window's last week with him short of his games`() {
+        for (week in (bye - InjuredReserve.WINDOW_WEEKS)..(bye + 1)) for (games in 0 until InjuredReserve.MIN_GAMES) {
+            val (l, ids) = onList(league, user, games = games, weeks = 10)
+            val windowGames = InjuredReserve.windowGames(schedule, user, week)
+            if (InjuredReserve.designateRefusal(l, user, l.player(ids.single()), windowGames = windowGames) != null) continue
+            val last = walkWindow(l, ids.single(), week).last()
+            assertEquals(0, last.returnWindow, "week $week, $games missed")
+            assertNull(InjuredReserve.activateRefusal(last)?.takeIf { "more game" in it },
+                "week $week, $games missed: the last week of his window, and he may be activated")
+        }
+    }
 }

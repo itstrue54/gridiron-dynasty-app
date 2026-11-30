@@ -639,7 +639,8 @@ class DynastyStore(private val saveDir: File) {
     /** Designates a man on injured reserve to return: his window opens, one of the club's eight is spent. */
     suspend fun designateToReturn(playerId: Int) = transact { league, team ->
         com.nflsim.engine.season.InjuredReserve.designate(
-            league, team, com.nflsim.engine.model.PlayerId(playerId), week = wireWeek())
+            league, team, com.nflsim.engine.model.PlayerId(playerId), week = wireWeek(),
+            windowGames = dynasty?.returnWindowGames(team) ?: com.nflsim.engine.season.InjuredReserve.WINDOW_WEEKS)
     }
 
     /** Rules a man on a reserve list out for the season. */
