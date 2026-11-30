@@ -111,6 +111,8 @@ enum class Tab(val label: String) {
     LEADERS("Leaders"),
     /** A season's awards, All-Pro, Pro Bowl and All-Rookie teams, behind the Hub. */
     HONOURS("Honours"),
+    /** Everything on the club that waits on the user, grouped, from the hub's Needs attention. */
+    ATTENTION("Needs attention"),
     /** The version, the privacy policy in short, and support: behind Settings. */
     ABOUT("About"),
 }
@@ -139,6 +141,8 @@ fun DynastyApp(
     var editFrom by remember { mutableStateOf(Tab.EDIT_FIND) }
     // The depth chart opens from the roster or the hub's Where to go, and back returns there.
     var depthFrom by remember { mutableStateOf(Tab.ROSTER) }
+    // A player's card opens from the roster or from Needs attention, and back returns there.
+    var cardFrom by remember { mutableStateOf(Tab.ROSTER) }
     // The staff job open behind Staff; null is the general manager's chair.
     var staffJob by remember { mutableStateOf<com.nflsim.engine.offseason.StaffJob?>(null) }
     // A game opened from the schedule; null is the one just played.
@@ -161,7 +165,7 @@ fun DynastyApp(
     BackHandler(enabled = dynasty != null && started && store.pendingLeague == null && tab != Tab.HUB) {
         tab = when (tab) {
             Tab.DEPTH -> depthFrom
-            Tab.PLAYER -> Tab.ROSTER
+            Tab.PLAYER -> cardFrom
             Tab.BOX -> if (boxGame != null) Tab.SCHEDULE else Tab.HUB
             Tab.TRADES -> if (store.draftRoom != null) Tab.DRAFT else Tab.HUB
             Tab.TUNING, Tab.GALLERY, Tab.SAVES, Tab.EDIT_FIND, Tab.ABOUT -> Tab.SETTINGS
@@ -196,7 +200,7 @@ fun DynastyApp(
                     Tab.ROSTER -> RosterScreen(
                         dynasty,
                         onDepthChart = { depthFrom = Tab.ROSTER; tab = Tab.DEPTH },
-                        onPlayer = { player = it; tab = Tab.PLAYER },
+                        onPlayer = { player = it; cardFrom = Tab.ROSTER; tab = Tab.PLAYER },
                         // A club from another save's league falls back to the user's.
                         club = rosterClub?.takeIf { id -> dynasty.league.teamsById.containsKey(id) } ?: dynasty.userTeamId,
                         onClub = { rosterClub = it },
@@ -211,7 +215,11 @@ fun DynastyApp(
                     Tab.PLAN -> GamePlanScreen(dynasty, store, scope) { tab = Tab.HUB }
                     Tab.GALLERY -> DesignGallery { tab = Tab.SETTINGS }
                     Tab.PLAYER -> PlayerCardScreen(dynasty, player, store, scope, rosterMoves = true,
-                        onEdit = { editing = it; editFrom = Tab.PLAYER; tab = Tab.EDIT_PLAYER }) { tab = Tab.ROSTER }
+                        onEdit = { editing = it; editFrom = Tab.PLAYER; tab = Tab.EDIT_PLAYER },
+                        backLabel = if (cardFrom == Tab.ATTENTION) "Back to Needs attention" else "Back to the roster") { tab = cardFrom }
+                    Tab.ATTENTION -> NeedsAttentionScreen(dynasty, store, scope,
+                        onNavigate = { if (it == Tab.DEPTH) depthFrom = Tab.ATTENTION; tab = it },
+                        onPlayer = { player = it; cardFrom = Tab.ATTENTION; tab = Tab.PLAYER }) { tab = Tab.HUB }
                     Tab.EDIT_FIND -> PlayerFinderScreen(dynasty,
                         onEdit = { editing = it; editFrom = Tab.EDIT_FIND; tab = Tab.EDIT_PLAYER }) { tab = Tab.SETTINGS }
                     Tab.EDIT_PLAYER -> PlayerEditScreen(dynasty, editing, store, scope) { tab = editFrom }

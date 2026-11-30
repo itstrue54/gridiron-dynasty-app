@@ -430,6 +430,8 @@ fun HubScreen(
                 SituationBlock(
                     "Needs attention",
                     situation = if (hurt.isNotEmpty()) Situation.RED_ZONE else Situation.NORMAL,
+                    // The whole block opens the list: every man by what he needs, each with what to do.
+                    onClick = { onNavigate(Tab.ATTENTION) },
                 ) {
                     hurt.take(3).forEach { p ->
                         Row(
@@ -469,6 +471,11 @@ fun HubScreen(
                             style = NdTheme.type.body, color = c.chalkDim,
                         )
                     }
+                    Text(
+                        "Tap to see everyone and what to do ›",
+                        style = NdTheme.type.label, color = c.pylonText,
+                        modifier = Modifier.padding(top = NdTheme.spacing.s),
+                    )
                 }
             }
         }
