@@ -41,4 +41,16 @@ class HubMenuTest {
         assertEquals("3", items.first { it.tab == Tab.DEMANDS }.badge)
         assertFalse(items.any { it.tab == Tab.GAME })
     }
+
+    @Test
+    fun `free agency and the draft room are a tap from the hub while they are open`() {
+        val closed = hubSections(dynasty, false, 0, 0).flatMap { it.items }
+        assertTrue(closed.any { it.tab == Tab.MARKET })
+        assertFalse(closed.any { it.tab == Tab.FREE_AGENCY || it.tab == Tab.DRAFT })
+        val spring = hubSections(dynasty, false, 0, 0, freeAgencyOpen = true).flatMap { it.items }
+        assertEquals("Open", spring.first { it.tab == Tab.FREE_AGENCY }.badge)
+        assertFalse("one way to the market at a time", spring.any { it.tab == Tab.MARKET })
+        val draft = hubSections(dynasty, false, 0, 0, draftOpen = true)
+        assertEquals(Tab.DRAFT, draft.first { it.title == "Add players" }.items.first().tab)
+    }
 }

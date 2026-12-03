@@ -1269,6 +1269,26 @@ market at least: "Pay him", the 90% and 80% offers and the league clubs'
 second offer all price from it, and any offer under it is turned down again
 naming the same figure.
 
+**Talking to free agents** (`offseason.FreeAgentTalk`). Before the market
+opens the user can ask any free agent how he sees himself in the club's
+scheme, what role he wants, what matters most to him, and what he makes of
+the club; the answers come from `narrative/talk.json`. What he says is what
+the auction will do. His interest is the non-money part of an offer as the
+auction weighs it - his fit to the club's scheme against his average fit
+across the league's schemes (`ai.faFitAppeal`), the club's win percentage
+against .500 (`ai.faWinningAppeal`), and his old club's pull on a loyal man
+(`ai.faHomeLoyalty`) - read as a share of salary: keen from +5% (another
+club must outbid this one by that much), open from 0, lukewarm to -5%,
+cold below. What he wants most is his old club for a loyal man leaving it
+(loyalty 65+), winning past the age a club values (`ai.valueAgeCliff`),
+money for a big ego (65+), the system for a man who cannot play out of
+scheme (versatility 35 or less), a role at 26 or younger, money otherwise.
+Talking moves nothing in the auction and draws on a stream of its own, so
+the same question gets the same answer. The market is one list, filtered by
+position and by everyone, those who would start, those interested, or those
+the user has offered; tapping a man opens his interest, the conversation,
+the standing offer and the offer to his agent on one sheet.
+
 Still to do: the league's clubs do not talk to a free agent's agent
 before the market opens, and there are no incentives or guarantee terms
 to trade against, only the annual figure.
@@ -1326,6 +1346,50 @@ took a tackle in round one is no longer shopping for tackles in round two.
 clock, or every pick he has left, to his GM, who makes it as the league's
 clubs do theirs: the board as the club's scouts read it, its needs, its
 scheme. The draft room stays open on the picks and their grades.
+
+**The combine** (`offseason.Combine`). The top 330 of the league's boards
+are measured in six drills - the 40, the bench (225 lb), the vertical, the
+broad jump, the 3-cone and the shuttle - the same numbers for every club.
+Each is read from the man's true physical ratings against his position's
+typical result (ratings are relative to a position), with a stopwatch's
+noise: receivers and corners run about 4.47, linemen about 5.25.
+Quarterbacks, kickers, punters and snappers do not bench. 6% of invitees
+nurse a hamstring and sit out the running and jumping drills, and among the
+top 40 nearly half sit out by choice - letting their tape speak (no running
+drills) or saving the 40 for a pro day. The rest of the class is not
+invited. Measurements only: no rating, board or pick moves.
+
+**Interviews** (`offseason.DraftInterview`). The user's club has 10 a
+draft, in the draft room. An interview reads four traits - work ethic,
+coachability, football IQ, ego - each with an error of its own (sd 7, fixed
+for the man and the club), and answers in words from `narrative/draft.json`.
+Compatibility, 0-99, comes from the reads: a quarter each coachability and
+work ethic, a fifth football IQ, three tenths the scheme fit, less a clash
+when an ego over 60 meets a disciplined head coach; A from 70, B 60, C 50,
+D 40. Interviews live with the draft room in memory, like its picks.
+
+**Draft night** (`narrative.DraftCommentary`). The picks before the user's
+are played out live: the podium announces each, the analyst gives his take,
+and the crowd reacts. The analyst goes by the pick's grade - loves an A,
+likes an A- or B+, shrugs at a B or C+, doubts a C, pans a D or F - with
+the grade's reasons (value or a reach, a need filled or a deep position,
+the fit). The crowd goes by the same grade a step up for a scheme fit of
+0.90+ and a step down under 0.60, and by the round: roars and loud boos in
+the first, cheers and murmurs in the second and third, and from the fourth
+only the best and worst picks draw a sound. The first round is read in
+full; the second and third announced, with the analyst for a steal or a
+howler; later rounds go quickly. The user's own picks always get the full
+treatment, and he can skip to his pick. When commentary is on (Settings)
+and the crowd is not off, a male commentator reads it aloud from recorded
+clips (`assets/draft_voice`, made with tools/draft-voice): the slot or the
+round, the club and the position from the podium ("With the seventh pick in
+the draft, / the Boston Colonials select / a wide receiver."), then the
+analyst's verdict and reasons, each line its own clip
+(`DraftCommentary.voiceClips` names them all). The recordings cannot know a
+generated man's name, so the voice says what he plays and the screen says
+who he is; a club with no recording of its own (a league of the user's own
+rosters) is "the pick is in". Words and sound only: nothing moves a pick or a
+grade.
 
 **Board depth is the point (ADR-005).** The class must be far larger than the
 draft: ~507 prospects for 224 picks, so teams take the top third rather than
@@ -1607,9 +1671,9 @@ Dense, tabular, readable, dark-mode-first. Think a well-set spreadsheet with goo
 | **League leaders** | The season's top fifteen in one category at a time (pass yards and TDs, rush yards, receiving yards and catches, scrimmage TDs, tackles, sacks, interceptions), from the stats the sim keeps; it reads "so far" in season and "final" once it ends. Tapping a man opens his card. Behind the Hub's League links. |
 | **Honours** | A season's awards with their stat lines, the All-Pro first and second teams, each conference's Pro Bowl squad and the All-Rookie team, one year at a time from the record (a year joins it when the offseason starts). Behind the Hub's League links; tapping a man opens his card if he has not retired. |
 | **Finances** | Cap table, dead money, future years, restructure/cut tool with live cap impact |
-| **Free agency** | Board, offers, negotiation, day-by-day market. Each man shows the user's read and his fit in the user's schemes, and opens his card. |
+| **Free agency** | One list of the market - position, age, the user's read, fit, asking price and the man's mood toward the club - filtered by position and by everyone, would start, interested or offered. Tapping a man opens his sheet: his interest and what it is worth against other clubs' money, the conversation (§8.3), the standing offer and its length, the offer to his agent now, and his card. The hub's Free agents tile leads here while the spring market is open. |
 | **Expiring contracts** | Offseason: each expiring man's market and ask, the staff's read of him and his fit in the user's schemes, a recommendation and why, every way to write a re-signing, the two tags, let him go (§7). Each man opens his player card over the list, the calls made so far waiting underneath. |
-| **Draft room** | Big board, your board vs consensus, needs, live picks, trade offers. The board filters by position group, like every list of players; filtered to WR or CB it adds each man's slot rating as the scouts read it. "Let the GM pick" makes the pick on the clock, "Let the GM make the rest" every pick left (§8.5). Every pick in the live list carries its grade, the user's own with the line that explains it, and once his picks are in, his class grade. Tapping a prospect opens his scouting report: college, age, build and type; his overall and his read in the user's scheme with his fit; and the six ratings his position is judged on most, each as the scouts see it. He is drafted from the report. |
+| **Draft room** | Draft night's stage on top - each pick before the user's played out live with the analyst and the crowd (§8.5), skippable, with the voice on or off - then four tabs: Board, Combine (the class ranked by any drill, and who sat out), Interviews (who the user has sat down and his compatibility) and Picks. The hub has a Draft room tile while it is open. Big board, your board vs consensus, needs, live picks, trade offers. The board filters by position group, like every list of players; filtered to WR or CB it adds each man's slot rating as the scouts read it. "Let the GM pick" makes the pick on the clock, "Let the GM make the rest" every pick left (§8.5). Every pick in the live list carries its grade, the user's own with the line that explains it, and once his picks are in, his class grade. Tapping a prospect opens his scouting report: college, age, build and type; his overall and his read in the user's scheme with his fit; his combine; his interview, or the button to hold one; and the six ratings his position is judged on most, each as the scouts see it. He is drafted from the report, once draft night has reached the user's pick. |
 | **Camp** | Offseason: the camp roster with dead money if cut (a hurt man's with his settlement), the street to sign from, suggested cuts and why, the 46–53 bounds (§7). Each man camp hurt has his place at the cut: kept on the 53, PUP or NFI where his injury allows, or injured reserve - with a way back for two at most, or for the season - the staff's place chosen to start and marked; a man on a list is not counted in the 53 |
 | **Trades** | Three views, one at a time: **Calls** (clubs' offers, with a count), **Build a deal** and **Your block**. It opens on Calls when a club has called. Building a deal: the club as one line (Change club opens the list), then *On the table*, which lists every piece both ways (tap one to take it off) with the other club's answer and how far short it is (§8.4). Below that is one roster at a time, yours or theirs, as a table filtered by position (tap a row to add or remove him), with each man's fit in the user's schemes, then the picks. The answer and Make the trade stay pinned at the top while the rosters scroll. Every man in every view opens his player card: hold his row in a roster or on the table, or tap him in a call or on the block. The card opens over the trade, so the deal being built waits underneath. Another club's man reads there as a newcomer would (§4.6), his traits unscouted, with his fit in the user's schemes and in his own club's. Only the user's own men can be restructured or put on the block from it. Open to the deadline and at the draft room before the first pick. |
 | **Edit players** | With player editing on (§10.5): a finder by club, position group and name over the whole league, and an editor with the player's position, true ratings by group and hidden traits. Behind Settings, and *Edit player* on the user's own players' cards. |

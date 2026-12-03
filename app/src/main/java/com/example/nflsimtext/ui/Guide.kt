@@ -59,7 +59,7 @@ val TUTORIAL: List<TutorialPage> = listOf(
     TutorialPage("Building the team", listOf(
         "Every contract counts against the salary cap. Release a man and his guaranteed money still counts.",
         "Trade with any club until the deadline, and sign free agents to fill open spots.",
-        "After the season: re-sign your own players, run the draft room, then bid in free agency.",
+        "After the season: re-sign your own players, bid in free agency, then run the draft room.",
     ), showMe = Tab.MARKET, showMeLabel = "Show me free agents"),
     TutorialPage("When you need help", listOf(
         "The first time you open a screen, a few tips point out what it is for.",
@@ -176,8 +176,10 @@ val HELP: List<HelpTopic> = listOf(
         HelpEntry("How do I fill an open spot?", "Sign a free agent. During the season anyone left signs for the league minimum for one year."),
     ), goTo = Tab.MARKET, goLabel = "Open free agents"),
     HelpTopic("The offseason", listOf(
-        HelpEntry("What happens after the season?", "In order: hire and fire your staff, decide your expiring contracts, the draft, free agency, then training camp and the cut to 53."),
-        HelpEntry("How does the draft work?", "In the draft room you pick when you are on the clock, or let your GM pick. Scout grades are opinions, and every pick is graded."),
+        HelpEntry("What happens after the season?", "In order: hire and fire your staff, decide your expiring contracts, free agency, the draft, then training camp and the cut to 53."),
+        HelpEntry("How does free agency work?", "Tap a player to talk to him and see what he thinks of your club. Put offers on the table for the ten days, or sign him now by meeting his agent's price."),
+        HelpEntry("How does the draft work?", "Draft night plays out live until you are on the clock - skip to your pick if you like. Pick a man or let your GM pick. Scout grades are opinions, and every pick is graded."),
+        HelpEntry("What are the combine and interviews?", "The combine measures the top of the class in six drills; some stars sit out. You get ${com.nflsim.engine.offseason.DraftInterview.SLOTS} interviews a draft, each showing a man's character and his compatibility with your coach and scheme."),
         HelpEntry("What is the franchise tag?", "A one-year deal at a set price that keeps a player whose contract has ended from reaching free agency."),
     )),
     HelpTopic("Staff and scouting", listOf(

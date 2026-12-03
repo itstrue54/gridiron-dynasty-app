@@ -1,0 +1,148 @@
+{
+  "draft.announce": [
+    "With the {ordinal} pick in the {year} draft, the {club} select {name}, {position}, {college}.",
+    "The {club} are on the board. With pick number {pick}, they take {name}, {position} out of {college}.",
+    "Pick {pick}. The {club} select {name}, {position}, {college}."
+  ],
+  "draft.announce.traded": [
+    "With the {ordinal} pick, acquired from {from}, the {club} select {name}, {position}, {college}.",
+    "Pick {pick}, a pick the {club} traded for. They take {name}, {position}, {college}."
+  ],
+  "draft.verdict.love": [
+    "Oh, that is a home run! The steal of the round, right there!",
+    "I love it. I love it! Right player, right place - they nailed this one.",
+    "Are you kidding me? He should never have lasted this long. Fantastic pick!",
+    "That's the pick of the night so far. Value, need, fit - they checked every box!"
+  ],
+  "draft.verdict.like": [
+    "Good pick. That makes a lot of sense for them.",
+    "I like it. Solid value, and he fits what they do.",
+    "Smart, sensible pick. They got better right there.",
+    "That works for me. He's a football player, and they needed one."
+  ],
+  "draft.verdict.fine": [
+    "About where I expected. Nothing wrong with it.",
+    "Fair pick. Not a home run, not a mistake.",
+    "That's a reasonable selection. We'll see what they do with him.",
+    "Fine. I might have gone another way, but I understand it."
+  ],
+  "draft.verdict.doubt": [
+    "Hmm. I'm not sure about that one. There were better players on the board.",
+    "That's a bit early for him, if you ask me. They could have waited.",
+    "I have questions. I don't see how he fits what they want to do.",
+    "Not the pick I'd have made. I hope they know something we don't."
+  ],
+  "draft.verdict.hate": [
+    "Oh, that's a reach. Plain and simple, that is a reach!",
+    "I don't get it. Not here. They left real value on the board.",
+    "Wow. That is the head-scratcher of the draft so far.",
+    "I'm sorry, I can't defend that one. They're going to hear about it."
+  ],
+  "draft.reason.value": [
+    "Most boards had him going a lot higher.",
+    "He was way up on the league's boards."
+  ],
+  "draft.reason.reach": [
+    "Most boards had him going a lot later.",
+    "The consensus had him well down the board."
+  ],
+  "draft.reason.need": [
+    "And it fills their biggest hole.",
+    "They had to come out of this draft with that position."
+  ],
+  "draft.reason.deep": [
+    "Odd, though - they were already deep there.",
+    "I'm surprised. They have plenty at that spot."
+  ],
+  "draft.reason.fit_good": [
+    "He's tailor-made for their scheme.",
+    "Perfect fit for what they run."
+  ],
+  "draft.reason.fit_bad": [
+    "My worry is the fit. He's not built for their scheme.",
+    "I just don't see him in their system."
+  ],
+  "interview.q.work": [
+    "Walk me through a week of yours in season."
+  ],
+  "interview.q.coach": [
+    "What do you do when a coach corrects you in front of the room?"
+  ],
+  "interview.q.iq": [
+    "Draw up the last play you saw coming before the snap."
+  ],
+  "interview.q.ego": [
+    "Where do you see yourself in five years?"
+  ],
+  "interview.work.high": [
+    "First one in, last one out. I watch film before the coaches get there.",
+    "I don't take days off. My trainer has to kick me out of the building.",
+    "Lift at six, film at seven, practice, then more film. That's every day."
+  ],
+  "interview.work.mid": [
+    "I put in the work. Lift, practice, film. I do what's asked.",
+    "Pretty normal, I'd say. I'm there on time and I get my work done."
+  ],
+  "interview.work.low": [
+    "I mean, practice is practice. I play my best on Saturdays.",
+    "I'm more of a gamer than a practice guy, honestly.",
+    "Film's not really my thing. I play by feel."
+  ],
+  "interview.coach.high": [
+    "Say thank you, and fix it. That's what coaching is for.",
+    "Write it down. Then I make sure he never has to tell me twice.",
+    "I want to be corrected. That's how I got here."
+  ],
+  "interview.coach.mid": [
+    "Depends how he says it, but I'll listen.",
+    "I take it. Might not love it in the moment, but I take it."
+  ],
+  "interview.coach.low": [
+    "If I think he's wrong, I'm going to tell him.",
+    "I know my game better than most coaches, to be honest.",
+    "Coaches yell. I tune it out and go play."
+  ],
+  "interview.iq.high": [
+    "He draws up a red-zone coverage on the whiteboard, names the check, and explains why it broke down. Sharp.",
+    "He walks through the protection call, the rotation and the hot route without stopping. He sees the whole field.",
+    "He diagrams three plays from memory and the adjustment on each. This kid gets it."
+  ],
+  "interview.iq.mid": [
+    "He gets most of the way through it. A couple of gaps, nothing alarming.",
+    "He knows his own job cold. The rest of the play is a bit hazy."
+  ],
+  "interview.iq.low": [
+    "He struggles at the whiteboard. He knows what he did, not why.",
+    "He loses the thread halfway through. The staff will have to keep it simple for him.",
+    "He can't really explain it. He plays on instinct."
+  ],
+  "interview.ego.high": [
+    "The best in the league. Everybody's going to know my name.",
+    "Gold jacket. I'm not here to be a role player.",
+    "Face of the franchise. Put me on the billboard."
+  ],
+  "interview.ego.mid": [
+    "Starting, and helping us win. The rest takes care of itself.",
+    "A Pro Bowl or two would be nice. But winning first."
+  ],
+  "interview.ego.low": [
+    "Wherever the team needs me. I just want to be part of it.",
+    "Still on a roster, still getting better. That's all I ask.",
+    "Being a good teammate. I'll let other people talk about me."
+  ],
+  "combine.skip.tape": [
+    "Standing on his tape: skipped the running drills."
+  ],
+  "combine.skip.pro_day": [
+    "Saving the 40 for his pro day."
+  ],
+  "combine.skip.hamstring": [
+    "Tight hamstring: sat out the running and jumping drills."
+  ],
+  "combine.skip.uninvited": [
+    "Not invited to the combine."
+  ],
+  "draft.clock": [
+    "And now, you are on the clock!"
+  ]
+}

@@ -37,7 +37,16 @@ internal data class HubSection(val title: String, val items: List<HubDestination
  * get help. Each says in a line what it is for, so nobody has to open a
  * screen to learn what it holds.
  */
-internal fun hubSections(dynasty: Dynasty, tradesOpen: Boolean, tradeCalls: Int, demands: Int): List<HubSection> = listOf(
+internal fun hubSections(
+    dynasty: Dynasty,
+    tradesOpen: Boolean,
+    tradeCalls: Int,
+    demands: Int,
+    /** The spring market is open (the offseason stopped at free agency): Free agents goes there. */
+    freeAgencyOpen: Boolean = false,
+    /** The draft room is open: it gets a tile of its own, first among the ways to add players. */
+    draftOpen: Boolean = false,
+): List<HubSection> = listOf(
     HubSection("Game day", listOfNotNull(
         HubDestination("Game plan", "How your coordinators call your games", Tab.PLAN),
         HubDestination("Depth chart", "Who starts at every position", Tab.DEPTH),
@@ -52,9 +61,13 @@ internal fun hubSections(dynasty: Dynasty, tradesOpen: Boolean, tradeCalls: Int,
             badge = demands.takeIf { it > 0 }?.toString()),
     )),
     HubSection("Add players", listOfNotNull(
+        HubDestination("Draft room", "Draft night: the board, the combine and interviews", Tab.DRAFT,
+            badge = "Open").takeIf { draftOpen },
         HubDestination("Trades", "Swap players and picks with other teams", Tab.TRADES,
             badge = tradeCalls.takeIf { it > 0 }?.let { "$it calling" }).takeIf { tradesOpen },
-        HubDestination("Free agents", "Sign unsigned players and fill the practice squad", Tab.MARKET),
+        if (freeAgencyOpen) HubDestination("Free agency", "Talk to free agents and make offers before the market opens",
+            Tab.FREE_AGENCY, badge = "Open")
+        else HubDestination("Free agents", "Sign unsigned players and fill the practice squad", Tab.MARKET),
         HubDestination("Scouting", "Point your scouts at the positions you need", Tab.SCOUTING),
     )),
     HubSection("Around the league", listOf(

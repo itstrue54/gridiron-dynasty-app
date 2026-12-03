@@ -1,0 +1,95 @@
+{
+  "talk.q.scheme": ["How do you see yourself in what we run?"],
+  "talk.q.role": ["What kind of role are you looking for?"],
+  "talk.q.priority": ["What matters most to you in your next club?"],
+  "talk.q.club": ["Straight up: what do you make of the {club}?"],
+
+  "talk.scheme.A": [
+    "I watched your tape all winter. Your {scheme} is built for a guy like me - I'd be home from day one.",
+    "Honestly? Your {scheme} is the system I'd draw up for myself. I wouldn't have to change a thing.",
+    "That {scheme} asks for exactly what I do best. That's not something I hear from every club."
+  ],
+  "talk.scheme.B": [
+    "Your {scheme} suits me. There's a thing or two I'd adjust, but I'd be playing fast by camp.",
+    "I fit what you do. Not perfectly, but well - I'd be comfortable in that {scheme}.",
+    "Good fit, I think. Most of what your {scheme} asks, I already do."
+  ],
+  "talk.scheme.C": [
+    "I can play in a {scheme}. It's not what I did best last year, but I'd figure it out.",
+    "It'd take some learning. Your {scheme} isn't my natural game, but I'm not afraid of it.",
+    "I'd make it work. I'll be honest, though - other systems suit me better."
+  ],
+  "talk.scheme.D": [
+    "I'll be straight with you: your {scheme} isn't really my game. I'd be fighting it.",
+    "That {scheme}? I'd be asked to do a lot of things I don't do well. I'd want to hear how you'd use me.",
+    "Not a natural fit. I've seen guys like me get lost in a {scheme}."
+  ],
+  "talk.scheme.F": [
+    "Coach, I don't see it. Your {scheme} wants a different kind of player than me.",
+    "Your {scheme} would take away everything I'm good at. I'd be a square peg.",
+    "I'll save us both the time: I don't fit a {scheme}. Somebody's going to pay me to be what I am."
+  ],
+
+  "talk.role.start": [
+    "I've looked at your depth chart. I start for you - that's a big part of why I'm on this call.",
+    "From where I sit, I'm your best option at {position}. I want to be on the field every snap.",
+    "I'd be starting for you, and I think we both know it."
+  ],
+  "talk.role.sit.wants": [
+    "You've got guys ahead of me at {position}. I'm not signing anywhere to stand on the sideline.",
+    "If I come in behind your starter, that's a problem. I need snaps, not a clipboard.",
+    "I didn't get here to be a backup. Unless you see me starting, I'm probably not your guy."
+  ],
+  "talk.role.sit.ok": [
+    "I know you've got a starter at {position}. I'll compete, and I'll help however you need me.",
+    "Depth's fine by me if the situation's right. I just want to be part of something good.",
+    "I'm not asking to start. I'll push the guy in front of me and be ready when you call."
+  ],
+
+  "talk.priority.money": [
+    "I'm not going to pretend. This is my one shot at a real contract, and I'm going to take the best one.",
+    "The money. I've outplayed my deal for years and I want to be paid like it.",
+    "Respect, and respect comes with a number on it."
+  ],
+  "talk.priority.winning": [
+    "Rings. I've got a few good years left and I want to spend them playing in January.",
+    "At this point in my career I want to win. Show me a contender and we'll talk.",
+    "Winning. I've had the money. I don't have the ring."
+  ],
+  "talk.priority.role": [
+    "I want to play. Give me the field and I'll show you what I can be.",
+    "Snaps. I'm still getting better, and I can't do that from the bench.",
+    "A real role. I want a club that's going to build around what I do."
+  ],
+  "talk.priority.home": [
+    "This place. I'd like to finish what I started here, if we can find a number that works.",
+    "I'd be lying if I said I didn't want to stay. This locker room is family.",
+    "Honestly, I'd rather be here than anywhere. Make it close and I'm not going far."
+  ],
+  "talk.priority.scheme": [
+    "The system. I've seen what happens when I'm asked to be somebody else, and I'm not doing it again.",
+    "Fit. Put me where I can play my game and the rest takes care of itself.",
+    "A coaching staff that knows what to do with me. That matters more than people think."
+  ],
+
+  "talk.club.keen": [
+    "I like it a lot. The {club} would be near the top of my list.",
+    "You're one of the places I've been hoping would call. Let's find a way.",
+    "I'll be honest, the {club} have a real shot with me."
+  ],
+  "talk.club.open": [
+    "I'm open to it. The {club} are in the conversation.",
+    "There's a lot to like. You're in the mix.",
+    "I'd listen. Bring me a good offer and we'll see."
+  ],
+  "talk.club.lukewarm": [
+    "You're on the list, but I'll be honest, you're not at the top of it.",
+    "I've got some questions about the fit. You'd have to make it worth my while.",
+    "I'd need to be convinced. Other clubs are making a better case."
+  ],
+  "talk.club.cold": [
+    "I don't really see myself with the {club}. It'd take a lot.",
+    "Respectfully, it's not a great match. I'd have to be overpaid to come.",
+    "I'll take your call, but I'm not going to string you along. It's a long shot."
+  ]
+}

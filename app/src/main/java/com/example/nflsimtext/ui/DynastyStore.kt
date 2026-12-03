@@ -291,9 +291,29 @@ class DynastyStore(private val saveDir: File) {
         val pause: com.nflsim.engine.offseason.OffseasonEngine.DraftPause,
         val picks: Map<Int, Int>,
         val board: com.nflsim.engine.offseason.DraftRunner.Result,
+        /** The prospects the club has interviewed, and what it took away (DraftInterview). */
+        val interviews: Map<Int, com.nflsim.engine.offseason.DraftInterview.Result> = emptyMap(),
     ) {
         /** The overall number the club is on the clock for, if it still is. */
         val onTheClock: Int? get() = board.stoppedAt
+
+        /** Interviews the club has left this draft. */
+        val interviewsLeft: Int get() = com.nflsim.engine.offseason.DraftInterview.SLOTS - interviews.size
+    }
+
+    /**
+     * How many of the draft's picks draft night has shown, live, with the
+     * analyst and the crowd. Kept here so leaving the room for the trade
+     * screen does not replay the picks already shown.
+     */
+    var draftShown by mutableStateOf(0)
+
+    /** Sits [playerId] down for an interview, if the club has one left. */
+    fun interview(playerId: Int) {
+        val room = draftRoom ?: return
+        if (playerId in room.interviews || room.interviewsLeft <= 0) return
+        val result = room.pause.interview(playerId) ?: return
+        draftRoom = DraftRoom(room.pause, room.picks, room.board, room.interviews + (playerId to result))
     }
 
     /** Runs the offseason up to the club's first pick and stops there. */
@@ -361,6 +381,7 @@ class DynastyStore(private val saveDir: File) {
                 DraftRoom(draft, emptyMap(), draft.boardFor(current.userTeamId))
             }
             draftRoom = room
+            draftShown = 0
             freeAgency = null
             message = offers?.let { freeAgencyReport(current, pause, room.pause, it) }
         } catch (e: Exception) {
@@ -423,6 +444,7 @@ class DynastyStore(private val saveDir: File) {
                 DraftRoom(pause, emptyMap(), pause.boardFor(current.userTeamId))
             }
             draftRoom = room
+            draftShown = 0
         } catch (e: Exception) {
             message = e.message ?: "The draft would not open."
         } finally {
@@ -443,7 +465,7 @@ class DynastyStore(private val saveDir: File) {
         try {
             val next = withContext(Dispatchers.Default) {
                 val picks = room.pause.gmPicks(current.userTeamId, room.picks, all)
-                DraftRoom(room.pause, picks, room.pause.boardFor(current.userTeamId, picks))
+                DraftRoom(room.pause, picks, room.pause.boardFor(current.userTeamId, picks), room.interviews)
             }
             draftRoom = next
         } finally {
@@ -460,7 +482,7 @@ class DynastyStore(private val saveDir: File) {
         try {
             val next = withContext(Dispatchers.Default) {
                 val picks = room.picks + (slot to playerId)
-                DraftRoom(room.pause, picks, room.pause.boardFor(current.userTeamId, picks))
+                DraftRoom(room.pause, picks, room.pause.boardFor(current.userTeamId, picks), room.interviews)
             }
             draftRoom = next
         } finally {
@@ -496,7 +518,7 @@ class DynastyStore(private val saveDir: File) {
             }
             val room = draftRoom?.takeIf { it.picks.isEmpty() } ?: return false
             val next = withContext(Dispatchers.Default) {
-                room.pause.trade(proposal)?.let { pause -> DraftRoom(pause, room.picks, pause.boardFor(current.userTeamId, room.picks)) }
+                room.pause.trade(proposal)?.let { pause -> DraftRoom(pause, room.picks, pause.boardFor(current.userTeamId, room.picks), room.interviews) }
             } ?: return false
             draftRoom = next
             val farewell = com.nflsim.engine.season.TradeDesk.farewell(room.pause.tradeBook, current.userTeamId, proposal)

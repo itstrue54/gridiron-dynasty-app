@@ -1,0 +1,194 @@
+{
+  "voice": {
+    "name": "Jacob L. - Energetic Radio & Promo",
+    "voice_id": "WV8PvMTIHvdxZNEKvPFU",
+    "model": "eleven_v4"
+  },
+  "lead_a": {
+    "keys": [
+      "lead_1",
+      "lead_2",
+      "lead_3",
+      "lead_4",
+      "lead_5",
+      "lead_6",
+      "lead_7",
+      "lead_8"
+    ],
+    "prompt": "[confident] With the first pick in the draft, [long pause] With the second pick in the draft, [long pause] With the third pick in the draft, [long pause] With the fourth pick in the draft, [long pause] With the fifth pick in the draft, [long pause] With the sixth pick in the draft, [long pause] With the seventh pick in the draft, [long pause] With the eighth pick in the draft,"
+  },
+  "lead_b": {
+    "keys": [
+      "lead_9",
+      "lead_10",
+      "lead_11",
+      "lead_12",
+      "lead_13",
+      "lead_14",
+      "lead_15",
+      "lead_16"
+    ],
+    "prompt": "[confident] With the ninth pick in the draft, [long pause] With the tenth pick in the draft, [long pause] With the eleventh pick in the draft, [long pause] With the twelfth pick in the draft, [long pause] With the thirteenth pick in the draft, [long pause] With the fourteenth pick in the draft, [long pause] With the fifteenth pick in the draft, [long pause] With the sixteenth pick in the draft,"
+  },
+  "lead_c": {
+    "keys": [
+      "lead_17",
+      "lead_18",
+      "lead_19",
+      "lead_20",
+      "lead_21",
+      "lead_22",
+      "lead_23",
+      "lead_24"
+    ],
+    "prompt": "[confident] With the seventeenth pick in the draft, [long pause] With the eighteenth pick in the draft, [long pause] With the nineteenth pick in the draft, [long pause] With the twentieth pick in the draft, [long pause] With the twenty-first pick in the draft, [long pause] With the twenty-second pick in the draft, [long pause] With the twenty-third pick in the draft, [long pause] With the twenty-fourth pick in the draft,"
+  },
+  "lead_d": {
+    "keys": [
+      "lead_25",
+      "lead_26",
+      "lead_27",
+      "lead_28",
+      "lead_29",
+      "lead_30",
+      "lead_31",
+      "lead_32"
+    ],
+    "prompt": "[confident] With the twenty-fifth pick in the draft, [long pause] With the twenty-sixth pick in the draft, [long pause] With the twenty-seventh pick in the draft, [long pause] With the twenty-eighth pick in the draft, [long pause] With the twenty-ninth pick in the draft, [long pause] With the thirtieth pick in the draft, [long pause] With the thirty-first pick in the draft, [long pause] With the thirty-second pick in the draft,"
+  },
+  "rounds": {
+    "keys": [
+      "round_2",
+      "round_3",
+      "round_4",
+      "round_5",
+      "round_6",
+      "round_7",
+      "club_any"
+    ],
+    "prompt": "[confident] In round two, [long pause] In round three, [long pause] In round four, [long pause] In round five, [long pause] In round six, [long pause] In round seven, [long pause] the pick is in..."
+  },
+  "clubs_a": {
+    "keys": [
+      "club_nys",
+      "club_bos",
+      "club_phi",
+      "club_bal",
+      "club_buf",
+      "club_cle",
+      "club_pit",
+      "club_cin",
+      "club_nsh",
+      "club_jax",
+      "club_hou"
+    ],
+    "prompt": "[confident] the New York Sentinels select... [long pause] the Boston Colonials select... [long pause] the Philadelphia Ironsides select... [long pause] the Baltimore Watchmen select... [long pause] the Buffalo Gale select... [long pause] the Cleveland Forge select... [long pause] the Pittsburgh Furnace select... [long pause] the Cincinnati Rivermen select... [long pause] the Nashville Stampede select... [long pause] the Jacksonville Anchors select... [long pause] the Houston Wildcatters select..."
+  },
+  "clubs_b": {
+    "keys": [
+      "club_ind",
+      "club_den",
+      "club_lv",
+      "club_kc",
+      "club_sd",
+      "club_was",
+      "club_cha",
+      "club_atl",
+      "club_mia",
+      "club_chi",
+      "club_det"
+    ],
+    "prompt": "[confident] the Indianapolis Speed select... [long pause] the Denver Summit select... [long pause] the Las Vegas Highrollers select... [long pause] the Kansas City Drovers select... [long pause] the San Diego Armada select... [long pause] the Washington Monuments select... [long pause] the Charlotte Crowns select... [long pause] the Atlanta Firebirds select... [long pause] the Miami Tarpons select... [long pause] the Chicago Ironmen select... [long pause] the Detroit Diesels select..."
+  },
+  "clubs_c": {
+    "keys": [
+      "club_gb",
+      "club_min",
+      "club_no",
+      "club_tb",
+      "club_aus",
+      "club_sa",
+      "club_sea",
+      "club_por",
+      "club_sf",
+      "club_la"
+    ],
+    "prompt": "[confident] the Green Bay Loggers select... [long pause] the Minneapolis Voyageurs select... [long pause] the New Orleans Krewe select... [long pause] the Tampa Bay Corsairs select... [long pause] the Austin Armadillos select... [long pause] the San Antonio Vaqueros select... [long pause] the Seattle Evergreens select... [long pause] the Portland Rain select... [long pause] the San Francisco Fog select... [long pause] the Los Angeles Condors select..."
+  },
+  "positions": {
+    "keys": [
+      "pos_qb",
+      "pos_rb",
+      "pos_fb",
+      "pos_wr",
+      "pos_te",
+      "pos_lt",
+      "pos_lg",
+      "pos_c",
+      "pos_rg",
+      "pos_rt",
+      "pos_edge",
+      "pos_dt",
+      "pos_lb",
+      "pos_cb",
+      "pos_s",
+      "pos_k",
+      "pos_p",
+      "pos_ls"
+    ],
+    "prompt": "[confident] a quarterback. [long pause] a running back. [long pause] a fullback. [long pause] a wide receiver. [long pause] a tight end. [long pause] a left tackle. [long pause] a guard. [long pause] a center. [long pause] a guard. [long pause] a right tackle. [long pause] an edge rusher. [long pause] a defensive tackle. [long pause] a linebacker. [long pause] a cornerback. [long pause] a safety. [long pause] a kicker. [long pause] a punter. [long pause] a long snapper."
+  },
+  "verdicts_a": {
+    "keys": [
+      "verdict_love_0",
+      "verdict_love_1",
+      "verdict_love_2",
+      "verdict_love_3",
+      "verdict_like_0",
+      "verdict_like_1",
+      "verdict_like_2",
+      "verdict_like_3",
+      "verdict_fine_0",
+      "verdict_fine_1"
+    ],
+    "prompt": "[excited] Oh, that is a home run! The steal of the round, right there! [long pause] [excited] I love it. I love it! Right player, right place - they nailed this one. [long pause] [excited] Are you kidding me? He should never have lasted this long. Fantastic pick! [long pause] [excited] That's the pick of the night so far. Value, need, fit - they checked every box! [long pause] [upbeat] Good pick. That makes a lot of sense for them. [long pause] [upbeat] I like it. Solid value, and he fits what they do. [long pause] [upbeat] Smart, sensible pick. They got better right there. [long pause] [upbeat] That works for me. He's a football player, and they needed one. [long pause] [casual] About where I expected. Nothing wrong with it. [long pause] [casual] Fair pick. Not a home run, not a mistake."
+  },
+  "verdicts_b": {
+    "keys": [
+      "verdict_fine_2",
+      "verdict_fine_3",
+      "verdict_doubt_0",
+      "verdict_doubt_1",
+      "verdict_doubt_2",
+      "verdict_doubt_3",
+      "verdict_hate_0",
+      "verdict_hate_1",
+      "verdict_hate_2",
+      "verdict_hate_3"
+    ],
+    "prompt": "[casual] That's a reasonable selection. We'll see what they do with him. [long pause] [casual] Fine. I might have gone another way, but I understand it. [long pause] [skeptical] Hmm. I'm not sure about that one. There were better players on the board. [long pause] [skeptical] That's a bit early for him, if you ask me. They could have waited. [long pause] [skeptical] I have questions. I don't see how he fits what they want to do. [long pause] [skeptical] Not the pick I'd have made. I hope they know something we don't. [long pause] [disbelief] Oh, that's a reach. Plain and simple, that is a reach! [long pause] [disbelief] I don't get it. Not here. They left real value on the board. [long pause] [disbelief] Wow. That is the head-scratcher of the draft so far. [long pause] [disbelief] I'm sorry, I can't defend that one. They're going to hear about it."
+  },
+  "reasons": {
+    "keys": [
+      "reason_value_0",
+      "reason_value_1",
+      "reason_reach_0",
+      "reason_reach_1",
+      "reason_need_0",
+      "reason_need_1",
+      "reason_deep_0",
+      "reason_deep_1",
+      "reason_fit_good_0",
+      "reason_fit_good_1",
+      "reason_fit_bad_0",
+      "reason_fit_bad_1"
+    ],
+    "prompt": "[upbeat] Most boards had him going a lot higher. [long pause] [upbeat] He was way up on the league's boards. [long pause] [skeptical] Most boards had him going a lot later. [long pause] [skeptical] The consensus had him well down the board. [long pause] [confident] And it fills their biggest hole. [long pause] [confident] They had to come out of this draft with that position. [long pause] [curious] Odd, though - they were already deep there. [long pause] [curious] I'm surprised. They have plenty at that spot. [long pause] [confident] He's tailor-made for their scheme. [long pause] [confident] Perfect fit for what they run. [long pause] [concerned] My worry is the fit. He's not built for their scheme. [long pause] [concerned] I just don't see him in their system."
+  },
+  "clock": {
+    "keys": [
+      "clock"
+    ],
+    "prompt": "[excited] And now, you are on the clock!"
+  }
+}

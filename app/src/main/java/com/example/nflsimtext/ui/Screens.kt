@@ -490,6 +490,8 @@ fun HubScreen(
                     tradesOpen = com.nflsim.engine.season.TradeDesk.open(dynasty),
                     tradeCalls = store.tradeOffers.size,
                     demands = demands.size,
+                    freeAgencyOpen = store.freeAgency != null,
+                    draftOpen = store.draftRoom != null,
                 ),
                 onNavigate,
             )

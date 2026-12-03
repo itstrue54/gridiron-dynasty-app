@@ -44,6 +44,13 @@ fun SettingsScreen(
                     com.example.nflsimtext.audio.CrowdSound.set(context.applicationContext, com.example.nflsimtext.audio.CrowdSound.volume.next())
                     crowd.play(com.nflsim.engine.narrative.CrowdReaction(com.nflsim.engine.narrative.CrowdCue.CHEER, 0.8f))
                 }, wide)
+                // Draft night read aloud by the phone's own voice; quiet with the crowd off too.
+                androidx.compose.runtime.remember { com.example.nflsimtext.audio.CommentaryVoice.load(context.applicationContext); 0 }
+                SecondaryButton(
+                    if (com.example.nflsimtext.audio.CommentaryVoice.on) "Draft commentary voice: on" else "Draft commentary voice: off",
+                    { com.example.nflsimtext.audio.CommentaryVoice.set(context.applicationContext, !com.example.nflsimtext.audio.CommentaryVoice.on) },
+                    wide,
+                )
             }
         }
         item {

@@ -33,10 +33,14 @@ object About {
         "Files you import, export or share go only where you choose.",
     )
 
-    /** Who recorded the crowd (docs/AUDIO-CREDITS.md); the CC BY credit is a condition of using it. */
+    /**
+     * Who recorded the crowd and the draft-night voice (docs/AUDIO-CREDITS.md);
+     * the CC BY credit is a condition of using the crowd.
+     */
     val CROWD_CREDITS = listOf(
         "Crowd cheering and stadium ambience: \"Free Crowd Cheering Sounds\" by Gregor Quendel, CC BY 4.0 (creativecommons.org/licenses/by/4.0), trimmed and mixed.",
         "Booing, groans, gasps and more crowd: recordings by ShangusBurger (GameSoundCon 2024 walla session), TRP, bmadore and stomachache on Freesound, released under CC0.",
+        "Draft night commentary: voice generated with ElevenLabs (elevenlabs.io).",
     )
 
     /** "1.0 (1)": what the player tells support. */
@@ -91,7 +95,7 @@ fun AboutScreen(onBack: () -> Unit) {
             }
         }
         item {
-            SituationBlock("Crowd sound") {
+            SituationBlock("Sound") {
                 About.CROWD_CREDITS.forEach {
                     Text("· $it", style = NdTheme.type.body, color = c.chalk, modifier = Modifier.padding(bottom = NdTheme.spacing.xs))
                 }
