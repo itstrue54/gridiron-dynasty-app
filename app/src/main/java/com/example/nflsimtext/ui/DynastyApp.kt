@@ -191,8 +191,11 @@ fun DynastyApp(
     BackHandler(enabled = editingRosters && store.pendingLeague == null && (dynasty == null || !started)) { editingRosters = false }
     // Back from the hub goes to the title screen, where Continue picks the
     // dynasty up again; back from the title screen leaves the app.
-    BackHandler(enabled = dynasty != null && started && store.pendingLeague == null && tab == Tab.HUB) {
-        started = false
+    // Back from the hub would leave the dynasty for the title screen: it asks
+    // first, offering the title screen or leaving the app (ExitDialog).
+    var confirmFromHub by remember { mutableStateOf(false) }
+    BackHandler(enabled = dynasty != null && started && store.pendingLeague == null && tab == Tab.HUB && !confirmFromHub) {
+        confirmFromHub = true
     }
     BackHandler(enabled = dynasty != null && started && store.pendingLeague == null && tab != Tab.HUB) {
         tab = when (tab) {
@@ -211,6 +214,10 @@ fun DynastyApp(
     // The title screen is a night game in either theme, and so is the frame
     // around it, under the status and navigation bars.
     val onTitle = store.pendingLeague == null && !editingRosters && (dynasty == null || !started)
+    // Back from the title screen leaves the app, so it asks first: a stray
+    // press of the system back gesture should not close a dynasty mid-thought.
+    var confirmExit by remember { mutableStateOf(false) }
+    BackHandler(enabled = onTitle && !confirmExit) { confirmExit = true }
     // The tour (Tour.kt): controls report where they are, and the overlay spotlights them.
     val tour = remember { TourRegistry() }
     androidx.compose.runtime.CompositionLocalProvider(LocalTour provides tour) {
@@ -366,7 +373,30 @@ fun DynastyApp(
     }
     // Over everything but the title screen and a week being played.
     TourOverlay(tab, enabled = !onTitle && store.pendingLeague == null && !store.busy, registry = tour)
+    if (confirmExit) ExitDialog(hasDynasty = dynasty != null, onStay = { confirmExit = false })
+    if (confirmFromHub) ExitDialog(hasDynasty = true, onStay = { confirmFromHub = false },
+        onTitle = { confirmFromHub = false; started = false })
     }
+    }
+}
+
+/** Asked before Back leaves the app from the title screen, or leaves the dynasty from the hub. */
+@Composable
+private fun ExitDialog(hasDynasty: Boolean, onStay: () -> Unit, onTitle: (() -> Unit)? = null) {
+    val activity = androidx.compose.ui.platform.LocalContext.current as? android.app.Activity
+    com.example.nflsimtext.ui.components.ActionDialog("Leave Gridiron Dynasty?", onDismiss = onStay) {
+        Text(
+            if (hasDynasty) "Your dynasty is saved as you play. Continue picks it up right where you left off."
+            else "Everything is saved as you play, so nothing is lost when you leave.",
+            style = NdTheme.type.body, color = NdTheme.colors.chalk,
+        )
+        com.example.nflsimtext.ui.components.PrimaryButton("Stay", onStay,
+            Modifier.fillMaxWidth().padding(top = NdTheme.spacing.m))
+        com.example.nflsimtext.ui.components.SecondaryButton("Leave the app", { onStay(); activity?.finish() },
+            Modifier.fillMaxWidth().padding(top = NdTheme.spacing.s))
+        // From inside a dynasty, the title screen is the other way out: saves and a new dynasty.
+        if (onTitle != null) com.example.nflsimtext.ui.components.SecondaryButton("Go to the title screen", onTitle,
+            Modifier.fillMaxWidth().padding(top = NdTheme.spacing.s))
     }
 }
 
