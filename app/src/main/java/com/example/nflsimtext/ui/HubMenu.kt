@@ -66,6 +66,7 @@ internal fun hubSections(dynasty: Dynasty, tradesOpen: Boolean, tradeCalls: Int,
         HubDestination("History", "Past champions and records", Tab.HISTORY),
     )),
     HubSection("Help", listOf(
+        HubDestination("Help", "How every part of the game works, the tutorial and screen tips", Tab.HELP),
         HubDestination("Glossary", "Positions, ratings and the salary cap explained", Tab.GLOSSARY),
         HubDestination("Settings", "Theme, saves, sound and the title screen", Tab.SETTINGS),
     )),

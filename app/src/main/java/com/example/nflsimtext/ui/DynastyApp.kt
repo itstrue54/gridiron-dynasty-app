@@ -113,6 +113,10 @@ enum class Tab(val label: String) {
     HONOURS("Honours"),
     /** Everything on the club that waits on the user, grouped, from the hub's Needs attention. */
     ATTENTION("Needs attention"),
+    /** The five-page tutorial, from the welcome card and Help. */
+    TUTORIAL("Tutorial"),
+    /** The reference: every topic, the tutorial and the tips switch. */
+    HELP("Help"),
     /** The version, the privacy policy in short, and support: behind Settings. */
     ABOUT("About"),
 }
@@ -143,6 +147,10 @@ fun DynastyApp(
     var depthFrom by remember { mutableStateOf(Tab.ROSTER) }
     // A player's card opens from the roster or from Needs attention, and back returns there.
     var cardFrom by remember { mutableStateOf(Tab.ROSTER) }
+    // The glossary opens from the hub, Settings or Help, and back returns there.
+    var glossaryFrom by remember { mutableStateOf(Tab.HUB) }
+    var lastTab by remember { mutableStateOf(Tab.HUB) }
+    androidx.compose.runtime.LaunchedEffect(tab) { if (tab == Tab.GLOSSARY && lastTab != Tab.GLOSSARY) glossaryFrom = lastTab; lastTab = tab }
     // The staff job open behind Staff; null is the general manager's chair.
     var staffJob by remember { mutableStateOf<com.nflsim.engine.offseason.StaffJob?>(null) }
     // A game opened from the schedule; null is the one just played.
@@ -171,6 +179,7 @@ fun DynastyApp(
             Tab.TUNING, Tab.GALLERY, Tab.SAVES, Tab.EDIT_FIND, Tab.ABOUT -> Tab.SETTINGS
             Tab.EDIT_PLAYER -> editFrom
             Tab.STAFF_JOB -> Tab.STAFF
+            Tab.GLOSSARY -> glossaryFrom
             else -> Tab.HUB
         }
     }
@@ -178,6 +187,10 @@ fun DynastyApp(
     // The title screen is a night game in either theme, and so is the frame
     // around it, under the status and navigation bars.
     val onTitle = store.pendingLeague == null && !editingRosters && (dynasty == null || !started)
+    // The tour (Tour.kt): controls report where they are, and the overlay spotlights them.
+    val tour = remember { TourRegistry() }
+    androidx.compose.runtime.CompositionLocalProvider(LocalTour provides tour) {
+    Box(Modifier.fillMaxSize()) {
     Scaffold(
         containerColor = if (onTitle) com.example.nflsimtext.ui.theme.NightColors.turf else NdTheme.colors.turf,
         // No tabs while choosing a club: they lead to the dynasty being left behind.
@@ -217,6 +230,8 @@ fun DynastyApp(
                     Tab.PLAYER -> PlayerCardScreen(dynasty, player, store, scope, rosterMoves = true,
                         onEdit = { editing = it; editFrom = Tab.PLAYER; tab = Tab.EDIT_PLAYER },
                         backLabel = if (cardFrom == Tab.ATTENTION) "Back to Needs attention" else "Back to the roster") { tab = cardFrom }
+                    Tab.HELP -> HelpScreen(onNavigate = { if (it == Tab.DEPTH) depthFrom = Tab.HELP; tab = it }) { tab = Tab.HUB }
+                    Tab.TUTORIAL -> TutorialScreen(onShowMe = { tab = it }) { tab = Tab.HUB }
                     Tab.ATTENTION -> NeedsAttentionScreen(dynasty, store, scope,
                         onNavigate = { if (it == Tab.DEPTH) depthFrom = Tab.ATTENTION; tab = it },
                         onPlayer = { player = it; cardFrom = Tab.ATTENTION; tab = Tab.PLAYER }) { tab = Tab.HUB }
@@ -255,7 +270,7 @@ fun DynastyApp(
                     Tab.NEWS -> NewsScreen(dynasty) { tab = Tab.HUB }
                     Tab.DEMANDS -> DemandsScreen(dynasty, store, scope) { tab = Tab.HUB }
                     Tab.SAVES -> SavesScreen(store, scope) { tab = Tab.SETTINGS }
-                    Tab.GLOSSARY -> GlossaryScreen { tab = Tab.HUB }
+                    Tab.GLOSSARY -> GlossaryScreen { tab = glossaryFrom }
                     Tab.SETTINGS -> SettingsScreen(theme, onTheme, haptics, onHaptics,
                         editPlayers = dynasty.editPlayers,
                         onEditPlayers = { on -> scope.launch { store.setEditPlayers(on) } },
@@ -325,6 +340,10 @@ fun DynastyApp(
             }
         }
     }
+    // Over everything but the title screen and a week being played.
+    TourOverlay(tab, enabled = !onTitle && store.pendingLeague == null && !store.busy, registry = tour)
+    }
+    }
 }
 
 @Composable
@@ -333,6 +352,7 @@ private fun BottomBar(current: Tab, onSelect: (Tab) -> Unit) {
         // Still scrolls, so a large font size cannot push a tab off the edge.
         Row(
             Modifier.fillMaxWidth()
+                .tourAnchor(TourAnchor.BOTTOM_BAR)
                 // Edge to edge: without this the bar sits under the system
                 // gesture bar and its tabs cannot be tapped.
                 .navigationBarsPadding()

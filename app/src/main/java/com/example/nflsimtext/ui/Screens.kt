@@ -314,7 +314,7 @@ fun HubScreen(
         if (dynasty.league.history.seasons.isEmpty() && dynasty.week == 1 &&
             dynasty.phase == DynastyPhase.REGULAR_SEASON && dynasty.results.isEmpty()
         ) {
-            item { WelcomeCard(onGlossary = { onNavigate(Tab.GLOSSARY) }) }
+            item { WelcomeCard(onGlossary = { onNavigate(Tab.GLOSSARY) }, onTutorial = { onNavigate(Tab.TUTORIAL) }) }
         }
 
         item {
@@ -365,7 +365,7 @@ fun HubScreen(
                             }
                         }
                     },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().tourAnchor(TourAnchor.HUB_PLAY),
                     enabled = !store.busy,
                 )
                 // The spring window for the staff (offseason.Staffing): it
@@ -403,7 +403,7 @@ fun HubScreen(
                         {
                             scope.launch { launch { store.playLive() }; onNavigate(Tab.LIVE) }
                         },
-                        Modifier.fillMaxWidth().padding(top = NdTheme.spacing.s),
+                        Modifier.fillMaxWidth().padding(top = NdTheme.spacing.s).tourAnchor(TourAnchor.HUB_CALL),
                         enabled = !store.busy && store.live == null,
                     )
                     Text(
@@ -803,7 +803,7 @@ fun RosterScreen(
                 }
                 if (own) SecondaryButton(
                     "Set the depth chart", onDepthChart,
-                    Modifier.padding(top = NdTheme.spacing.s),
+                    Modifier.padding(top = NdTheme.spacing.s).tourAnchor(TourAnchor.ROSTER_DEPTH),
                 )
                 // SPEC 9.4: the roster leaves in the shape the game reads back.
                 var exported by remember { mutableStateOf<String?>(null) }
