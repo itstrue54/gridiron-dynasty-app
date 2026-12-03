@@ -9,35 +9,75 @@ one as keyword spam; "Football Sim" says what this is in words nobody owns.
 
 ## Short description (80 characters max)
 
-Draft, trade and call the plays. Build a football dynasty that lasts decades.
+American football GM sim: draft, trade, call plays. Build a dynasty offline.
 
 ## Full description (4,000 characters max)
 
-Take over a pro football club and build a dynasty that lasts for decades. Draft the players, sign them, trade for them, and call the plays when it matters - or let your coordinators run the game while you run the club.
+Play Console shows this as plain text, so the headings are capitals, not
+Markdown: copy everything between the two lines.
 
-Thirty-two fictional clubs and seventeen hundred players you will come to know: rookies you drafted, veterans you kept, and the ones that got away.
+---
 
-**Build the roster**
-- Scout the draft through your own scouts. You never see a player's true ratings, only what your people believe - and a range narrows as you get to know him.
-- Run your own draft room. Clubs call with offers for your players, and you can deal picks and players before the first pick.
-- Trade with any club before the deadline. Their general managers answer in their own words, call you with offers, and come knocking for anyone you put on the trade block.
-- Re-sign your stars, use the franchise tag, and bid in free agency under a real salary cap. Cut a bad contract and you still pay for it.
+Be the general manager and head coach of a pro American football club, and build a dynasty that lasts for decades. Draft the players, sign them, trade for them, and call the plays when it matters - or let your coordinators run the game while you run the franchise.
 
-**Run the team**
-- Hire and fire your coaches and general manager each spring, from the men out of work and new candidates. Promote another club's coordinator to head coach: his club can't stop you, and yours can't stop them. A new coordinator brings his own scheme and tendencies.
-- Set your depth chart and a game plan: how often you pass, when you blitz, how often you go for it on fourth down.
-- Watch every game play by play, call the plays yourself, or skip straight to the final.
-- Want to play commissioner? Turn on player editing and rewrite any player's position, ratings and traits. Or leave it off and play it straight.
+Gridiron Dynasty is a deep football sim you play offline: thirty-two fictional clubs and seventeen hundred players you will come to know. Rookies you drafted, veterans you kept, and the ones that got away.
 
-**Live with the consequences**
-- Agents haggle over every contract. Underpaid stars hold out of camp. Fans want the rookie quarterback when the veteran struggles.
-- Rival clubs make deadline deals, and players ask out of losing teams.
-- Every career is kept season by season: champions, awards, league records and a hall of fame.
+BUILD THE ROSTER
+• Scout the draft through your own scouts. You never see a player's true ratings, only what your people believe - and a range narrows as you get to know him.
+• Run your own draft room. Clubs call with offers for your players, and you can deal picks and players before the first pick.
+• Trade with any club before the trade deadline. Rival general managers answer in their own words, call you with offers, and come knocking for anyone you put on the trade block.
+• Re-sign your stars, use the franchise tag, and bid in free agency under a real salary cap. Cut a bad contract and you still pay for it.
 
-**Built to feel real**
-Calibrated against real league statistics - how often teams run and pass, how many points they score, how often the ball comes loose - with fatigue, injuries and weather. Play it Realistic, Arcade or Grinder, or tune every value yourself.
+COACH THE TEAM
+• Hire and fire your coaches and general manager each spring, from the men out of work and new candidates. Promote another club's coordinator to head coach: his club can't stop you, and yours can't stop them. A new coordinator brings his own scheme and tendencies.
+• Set your depth chart and a game plan: how often you pass, when you blitz, how often you go for it on fourth down.
+• Watch every game play by play, call the plays yourself, or sim straight to the final score.
+• Want to play commissioner? Turn on player editing and rewrite any player's position, ratings and traits. Or leave it off and play it straight.
 
-Buy it once and it is yours: no ads, no in-app purchases, no accounts, no internet connection needed.
+LIVE WITH THE CONSEQUENCES
+• Agents haggle over every contract. Underpaid stars hold out of camp. Fans want the rookie quarterback when the veteran struggles.
+• Rival clubs make deadline deals, and players ask out of losing teams.
+• Every career is kept season by season: champions, awards, league leaders, league records and a hall of fame.
+
+A FOOTBALL SIMULATION BUILT TO FEEL REAL
+Calibrated against real pro football statistics - how often teams run and pass, how many points they score, how often the ball comes loose - with fatigue, injuries and weather. Play it Realistic, Arcade or Grinder, or tune every value yourself.
+
+BUY ONCE, PLAY OFFLINE
+Buy it once and it is yours: no ads, no in-app purchases, no accounts, and no internet connection needed. A football management game for long seasons wherever you are.
+
+---
+
+## Keywords
+
+Chosen in December 2026 from the titles and descriptions of the other
+American football management games (Pocket GM, Football Legacy Manager,
+Ultimate Pro Football GM, Football Coach, Sports Dynasty), not from
+search-volume data. Measure them once the app is live: Play Console ->
+Grow users -> Store performance shows the search terms people found it by.
+
+| Keyword | Where | Why |
+|---|---|---|
+| American football | short, full (opening line) | "football" alone is soccer to most of the world; Play's results for "football manager" are soccer games |
+| football sim / simulation | title, full | what this genre calls itself |
+| GM / general manager | short, full | the role the player takes, and the genre's other name |
+| head coach, coach | full | the other way people search for this game |
+| dynasty, franchise | title, short, full | the long-career promise; "franchise" is also the tag and the mode |
+| draft, trade, free agency, salary cap | short, full | the features people look for by name |
+| call plays, play calling | short, full | sets it apart from a pure GM game |
+| offline, no ads | short, full | searched terms, and both true |
+| gridiron | title | the game's name and a word for American football |
+
+Rules for changing them:
+- **Never** "Football GM", "Football Manager", "Madden", "NFL" or "Super Bowl":
+  other games' names and the league's marks. Play treats them as keyword
+  spam or a trademark claim. "Football management game" is the generic phrase.
+- No "best", "top", "#1", "new", "free" or a price in the title, icon or
+  short description (Play's metadata policy).
+- Name each keyword where it is true, a few times at most. Play reads the
+  title and both descriptions together; repetition reads as spam to it and
+  to people.
+- The first two sentences are all most people see before "More": they carry
+  American football, general manager, head coach, sim and offline.
 
 ## Price
 
