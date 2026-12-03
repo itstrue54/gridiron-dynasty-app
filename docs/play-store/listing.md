@@ -100,7 +100,9 @@ never shown in the store.
 
 ## Screenshots
 
-`assets/screenshots/` holds eight phone screenshots, in the order to upload them: game day leads, because the first two are what most people judge the game by. They were taken on a Galaxy (1080x2340) on 10 October 2026, from fictional clubs of generated leagues - the Cleveland Forge throughout.
+`assets/screenshots/` holds eight phone screenshots. **Upload the `promo-` files**, in their numbered order (see *Captioned screenshots* below); the plain files are their source.
+
+The plain screens: They were taken on a Galaxy (1080x2340) on 10 October 2026, from fictional clubs of generated leagues - the Cleveland Forge throughout.
 
 | File | Screen |
 |---|---|
@@ -117,6 +119,25 @@ There are two versions of each:
 - **The plain file** is the phone's screen with the status bar and the navigation bar cropped off: 1080x2108. The status bar carries the owner's notifications, and neither bar is part of the app.
 - **The `store-` version** is the same image scaled onto 1080x1920 in the app's own background colour, because Play asks for 16:9 or 9:16.
 
-Play needs at least two; all eight are worth uploading. Nothing in them is a mock-up: every number was played.
+- **The `promo-` version** is the plain screen in a phone frame on the title screen's night stadium, under a headline naming the feature. These are the ones to upload.
+
+Play needs at least two; all eight are worth uploading. Nothing in them is a mock-up: every number was played, and the frames never edit the screen inside them.
+
+### Captioned screenshots
+
+`assets/draw-screenshots.py` builds them (`python3 draw-screenshots.py` from `assets/`): 1080x1920, 24-bit PNG, in the app's own type (Big Shoulders Display, IBM Plex Sans) and colours. The order leads with what the game is about - the draft, trades, calling the plays - because the first three are all most people see before scrolling.
+
+| # | File | Headline | Line |
+|---|---|---|---|
+| 1 | promo-1-draft-report | Draft your future stars | Your scouts give you ranges, not answers. |
+| 2 | promo-2-trade-call | Work the phones | Rival GMs call with offers. Take it, counter, or hang up. |
+| 3 | promo-3-call-the-play | Call every play | Pick the formation and the play, or trust your coordinator. |
+| 4 | promo-4-touchdown | Win it on the field | Every snap told the way it happened. |
+| 5 | promo-5-hub | Run the whole club | Roster, depth chart, staff, free agents and the cap. |
+| 6 | promo-6-player-card | Know your players | Ratings as your people see them, and how he fits your scheme. |
+| 7 | promo-7-training-camp | Build it in camp | Young players grow, veterans fade, and the cuts are yours. |
+| 8 | promo-8-game-recap | Write your legacy | No ads. No accounts. Plays offline. |
+
+Captions follow the listing's rules (*Keywords*): nothing another game or the league owns, no "best" or "#1", and no price. Each one says only what its screen shows.
 
 **When to retake:** after any change to a screen they show. Take them from a fictional club, never from a save loaded from a real-roster file: Play will not accept real league club or player names.
