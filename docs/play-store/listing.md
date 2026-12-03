@@ -100,23 +100,44 @@ never shown in the store.
 
 ## Screenshots
 
-`assets/screenshots/` holds eight phone screenshots, in the order to upload them: game day leads, because the first two are what most people judge the game by. They were taken on a Galaxy (1080x2340) on 10 October 2026, from fictional clubs of generated leagues - the Cleveland Forge throughout.
+`assets/screenshots/` holds eight phone screenshots. **Upload the `promo-` files**, in their numbered order (see *Captioned screenshots* below); the plain files are their source.
+
+The plain screens: They were taken on a Galaxy S24 Ultra (1080x2340, default display and font size) on 3 December 2026, from the build at `3d1e80ac`, in one fictional dynasty - the Cleveland Forge throughout.
 
 | File | Screen |
 |---|---|
-| 1-touchdown | a called game: the Last play box with the touchdown call, both clubs' calls, the corner who was beaten, the kickoff after it, and the field's possession banner |
+| 1-touchdown | a called game: the scoreboard, the Last play box with the goal-line touchdown, both clubs' calls, the kickoff after it, and the field's possession banner |
 | 2-call-the-play | calling a play: the coordinator's suggestion, or a formation and then a run or pass |
 | 3-draft-report | the draft room's scouting report on a receiver: build, school, his read in the user's scheme, his six key ratings as the scouts' ranges, and the Draft button |
 | 4-training-camp | what camp showed, group by group: each group's most improved man, its size and its average change |
-| 5-trade-call | another club's general manager calling about a man on the block, with a player and a first-round pick |
-| 6-hub | the club at 9-3, what needs attention, and next week's game |
-| 7-player-card | a corner's card: the ratings his position asks for, as ranges, and his scheme fit |
-| 8-game-recap | a 37-34 comeback told by the plays that swung it |
+| 5-trade-call | another club's general manager calling about the Forge's running back, offering a defensive tackle and a second-round pick |
+| 6-hub | the club at 10-1, a contract demand waiting for an answer, a front-office note and the season calendar |
+| 7-player-card | another club's defensive tackle: an estimated overall, the ratings his position asks for as ranges, and what a range means |
+| 8-game-recap | a 41-35 comeback from 11 down, told by the plays that swung it |
 
 There are two versions of each:
 - **The plain file** is the phone's screen with the status bar and the navigation bar cropped off: 1080x2108. The status bar carries the owner's notifications, and neither bar is part of the app.
 - **The `store-` version** is the same image scaled onto 1080x1920 in the app's own background colour, because Play asks for 16:9 or 9:16.
 
-Play needs at least two; all eight are worth uploading. Nothing in them is a mock-up: every number was played.
+- **The `promo-` version** is the plain screen in a phone frame on the title screen's night stadium, under a headline naming the feature. These are the ones to upload.
+
+Play needs at least two; all eight are worth uploading. Nothing in them is a mock-up: every number was played, and the frames never edit the screen inside them.
+
+### Captioned screenshots
+
+`assets/draw-screenshots.py` builds them (`python3 draw-screenshots.py` from `assets/`): 1080x1920, 24-bit PNG, in the app's own type (Big Shoulders Display, IBM Plex Sans) and colours. The order leads with what the game is about - the draft, trades, calling the plays - because the first three are all most people see before scrolling.
+
+| # | File | Headline | Line |
+|---|---|---|---|
+| 1 | promo-1-draft-report | Draft your future stars | Your scouts give you ranges, not answers. |
+| 2 | promo-2-trade-call | Work the phones | Rival GMs call with offers. Take it, counter, or hang up. |
+| 3 | promo-3-call-the-play | Call every play | Pick the formation and the play, or trust your coordinator. |
+| 4 | promo-4-touchdown | Win it on the field | Every snap told the way it happened. |
+| 5 | promo-5-hub | Run the whole club | Every contract, injury and deadline lands on your desk. |
+| 6 | promo-6-player-card | Know your players | Ratings as your scouts see them, and how sure they are. |
+| 7 | promo-7-training-camp | Build it in camp | Young players grow, veterans fade, and the cuts are yours. |
+| 8 | promo-8-game-recap | Write your legacy | No ads. No accounts. Plays offline. |
+
+Captions follow the listing's rules (*Keywords*): nothing another game or the league owns, no "best" or "#1", and no price. Each one says only what its screen shows.
 
 **When to retake:** after any change to a screen they show. Take them from a fictional club, never from a save loaded from a real-roster file: Play will not accept real league club or player names.

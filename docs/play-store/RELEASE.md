@@ -59,12 +59,14 @@ rejects a code it has seen) and set `versionName`.
 3. **Store listing**: copy from `listing.md`. Assets needed:
    - app icon: `assets/icon-512.png`
    - feature graphic: `assets/feature-graphic-1024x500.png`
-   - phone screenshots: the eight `store-*.png` files in
-     `assets/screenshots/` (see `listing.md`)
+   - phone screenshots: the eight `promo-*.png` files in
+     `assets/screenshots/`, in numbered order (see `listing.md`)
 
    Both images are drawn by `assets/draw-assets.py`, which reuses the
    launcher icon's mark. Run `python3 assets/draw-assets.py assets` to
    redraw them if the palette changes.
+   The captioned screenshots are drawn by `assets/draw-screenshots.py`
+   from the plain ones; run it again after retaking any of them.
 4. **Testing**: internal test first, then the closed test Play may require
    (12 testers, 14 days), with the full tour - all in `TESTING.md`. Nothing
    goes to production until its checklist is done.
