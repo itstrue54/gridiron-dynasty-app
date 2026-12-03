@@ -2728,3 +2728,11 @@ A punt names the man who fielded it, returned or fair caught. The words come fro
 
 **Consequences.** A side-loaded or debug build asks but nothing shows; only a Play-installed copy can show the sheet. The library adds no permission and the app sends nothing, which the privacy policy now says.
 
+
+## ADR-0xx — Draft night and free-agent talk are words and sound, outside the tuning table
+
+**Context.** Free agency and the draft read as lists. Conversations with free agents, a combine, interviews and a live draft with commentary and a crowd make them an event, but each new number could move the league's calibration, the save format or the determinism contract.
+
+**Decision.** None of it touches the simulation's draws. A free agent's interest is the auction's own non-money appeal (`faFitAppeal`, `faWinningAppeal`, `faHomeLoyalty`), read, not changed. Combine results, interview reads and draft-night lines come from streams split from the league seed by year and player, never from the league's own streams, so the same draft always measures and sounds the same. Their scales and thresholds (drill baselines, interview weights, crowd levels) live beside the code that uses them, as `CrowdReactions` and `Banter` do, because they translate the game's state into words and sound and govern no outcome. Interviews live with the draft room in memory and are not saved, like its picks. Spoken commentary is recorded clips, not the phone's text-to-speech: a phone's voice sounded flat and robotic for a sports broadcast, and the player asked for a natural, male commentator. A commentator voice from ElevenLabs records every podium fragment (32 slots, six rounds, 32 clubs, 18 positions) and every analyst line, about 2 MB, stitched in order at run time; the app stays offline. The price is that a generated man's name is not spoken - the screen shows it - and that a changed analyst line has to be recorded again (`DraftVoiceClipsTest` fails until it is).
+
+**Consequences.** No calibration band moves, no tuning field and no save version are added. Interviews held before closing the app mid-draft are lost with the draft room, as its picks are. Clubs a user imports get "the pick is in" for their name.

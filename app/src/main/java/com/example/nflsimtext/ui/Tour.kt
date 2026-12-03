@@ -142,8 +142,16 @@ val TOURS: Map<Tab, List<TourStep>> = mapOf(
             "What every contract costs this year and what room you have. Release a man and his guaranteed money still counts - that is dead money."),
     ),
     Tab.DRAFT to listOf(
-        TourStep(null, "The draft room",
-            "Scout grades are your scouts' opinions, not the truth. When you are on the clock, pick a man or let your GM pick for you; every pick gets a grade."),
+        TourStep(null, "Draft night",
+            "Every pick before yours plays out live: the podium, an analyst who agrees or disagrees, and a crowd that cheers or boos. Skip to your pick any time, and turn the voice on or off."),
+        TourStep(null, "Know who you are drafting",
+            "Scout grades are your scouts' opinions, not the truth. The Combine tab has everyone's numbers; open a prospect to interview him and learn how compatible he is with your coach and scheme."),
+    ),
+    Tab.FREE_AGENCY to listOf(
+        TourStep(null, "The free agent market",
+            "Tap a player to talk to him. His mood says what he thinks of your club - your scheme, your record - and how much that is worth against other clubs' money."),
+        TourStep(null, "Making offers",
+            "Put offers on the table and open the market, or sign a man now by meeting his agent's price. Filter to the players who would start for you."),
     ),
     Tab.CONTRACTS to listOf(
         TourStep(null, "Your expiring contracts",

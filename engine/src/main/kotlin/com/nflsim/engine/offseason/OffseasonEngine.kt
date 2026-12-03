@@ -1210,6 +1210,33 @@ object OffseasonEngine {
             return userPicks + made.associate { it.overallPick to it.player }
         }
 
+        /** The league's boards: each prospect's consensus rank, 1 the best, as the draft's grades read it. */
+        val consensus: Map<Int, Int> by lazy {
+            DraftGrades.consensus(prospectsById.values.toList(), ctx.league.tuning.ai, ctx.league.tuning.scouting)
+        }
+
+        /** The class's combine (Combine), the same numbers for every club. */
+        val combine: Map<Int, Combine.Workout> by lazy {
+            Combine.of(prospectsById.values.toList(), consensus, ctx.league.seed, ctx.newYear)
+        }
+
+        /** The user's club's interview of [playerId] (DraftInterview), or null if he is not in the class. */
+        fun interview(playerId: Int): DraftInterview.Result? {
+            val p = prospectsById[playerId] ?: return null
+            val team = ctx.league.team(ctx.dynasty.userTeamId)
+            val fit = com.nflsim.engine.ratings.schemeFit(p, ctx.scheme(team.id, p.position))
+            return DraftInterview.of(p, team.id.v, ctx.league.coach(team.staff.headCoach), fit, ctx.league.seed, ctx.newYear)
+        }
+
+        /** [pick] as draft night hears it (DraftCommentary), with its [grade]. */
+        fun call(pick: DraftPick, grade: DraftGrades.Grade?): com.nflsim.engine.narrative.DraftCommentary.Call? {
+            val p = prospectsById[pick.player] ?: return null
+            val club = ctx.league.teams.firstOrNull { it.id.v == pick.team } ?: return null
+            val from = pick.original.takeIf { it != 0 && it != pick.team }
+                ?.let { o -> ctx.league.teams.firstOrNull { it.id.v == o } }
+            return com.nflsim.engine.narrative.DraftCommentary.call(ctx.league.seed, ctx.newYear, pick, p, club, from, grade)
+        }
+
         /** The draft run to the end, and then the rest of the offseason. */
         fun finish(userPicks: Map<Int, Int> = emptyMap()): Pair<Dynasty, OffseasonReport> =
             finishFromDraft(this, userPicks)

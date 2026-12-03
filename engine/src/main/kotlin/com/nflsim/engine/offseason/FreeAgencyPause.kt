@@ -98,6 +98,31 @@ class FreeAgencyPause internal constructor(
         }
     }
 
+    /**
+     * What [c] weighs about the user's club, for talking to him
+     * (FreeAgentTalk): his fit to its scheme against his average fit across
+     * the league's, how much it wins, whether he would start, whether he
+     * played for it last year.
+     */
+    fun situation(c: Candidate): FreeAgentTalk.Situation {
+        val p = c.player
+        val scheme = ctx.scheme(userTeam, p.position)
+        val leagueFit = ctx.league.teams.map { com.nflsim.engine.ratings.schemeFit(p, ctx.scheme(it.id, p.position)) }
+            .average().toFloat()
+        return FreeAgentTalk.Situation(
+            player = p, year = year, club = ctx.league.team(userTeam).nickname, schemeName = scheme.name,
+            fit = com.nflsim.engine.ratings.schemeFit(p, scheme), leagueFit = leagueFit,
+            winPct = ctx.winPct(userTeam), starts = startsHere(p), wasHere = c.from == userTeam,
+        )
+    }
+
+    /** [c]'s answer to [topic] (FreeAgentTalk). */
+    fun ask(c: Candidate, topic: FreeAgentTalk.Topic): FreeAgentTalk.Exchange =
+        FreeAgentTalk.ask(ctx.league.seed, situation(c), topic, ctx.league.tuning.ai)
+
+    /** What [c] thinks of the user's club (FreeAgentTalk). */
+    fun interest(c: Candidate): FreeAgentTalk.Read = FreeAgentTalk.read(situation(c), ctx.league.tuning.ai)
+
     /** Whether he would start for this club as its roster stands. */
     private fun startsHere(p: Player): Boolean {
         val scheme = ctx.scheme(userTeam, p.position)
