@@ -355,7 +355,7 @@ private fun OffenseCall(ask: LiveGame.Ask.Offense, game: LiveGame, book: Playboo
         Text("Coordinator: " + (named?.let { "${it.first.name} - ${it.second.name}" } ?: "his own call"),
             style = NdTheme.type.body, color = c.chalk)
         PrimaryButton("Run the coordinator's call", { game.takeSuggestion() },
-            Modifier.fillMaxWidth().padding(top = NdTheme.spacing.s))
+            Modifier.fillMaxWidth().padding(top = NdTheme.spacing.s).tourAnchor(TourAnchor.LIVE_TAKE))
         // At the end of a half or the game, the spike sits up top where a
         // hurried coach can find it: it stops the clock for a down.
         if (spikeable(ask.snap.state)) {
@@ -395,7 +395,7 @@ private fun DefenseCall(ask: LiveGame.Ask.Defense, game: LiveGame, book: Playboo
         Text("Coordinator: " + (named?.let { "${it.first.name} - ${it.second.name}" } ?: "his own call"),
             style = NdTheme.type.body, color = c.chalk)
         PrimaryButton("Play the coordinator's call", { game.takeSuggestion() },
-            Modifier.fillMaxWidth().padding(top = NdTheme.spacing.s))
+            Modifier.fillMaxWidth().padding(top = NdTheme.spacing.s).tourAnchor(TourAnchor.LIVE_TAKE))
         Text("Or call it yourself: a front, then a coverage or pressure.", style = NdTheme.type.caption,
             color = c.chalkDim, modifier = Modifier.padding(top = NdTheme.spacing.m))
         FormationChips(book.formations, formation) { formation = it }

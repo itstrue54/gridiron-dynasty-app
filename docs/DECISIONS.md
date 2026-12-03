@@ -2711,3 +2711,12 @@ A punt names the man who fielded it, returned or fair caught. The words come fro
 **Decision.** The window keeps running through the bye, as the CBA's 21 days do. The designation check counts the games the club actually plays in the window (`InjuredReserve.windowGames`, from the schedule) and refuses a window he could not use, saying the bye is in it. Not ticking the window on a bye was rejected because the CBA counts days; holding the window open while he cannot be activated was rejected for the same reason, and because it would lengthen the window past three weeks. The count is a parameter (default a game a week) passed by the app, which holds the schedule; the wire (`RosterMoves`) does not read the schedule, and needs not to: its staff designate only a man one game short, and a window opened there has two weeks before its last, which holds a game even with the bye in them.
 
 **Consequences.** A user designating a man one game in during the three weeks up to and including his bye is told it is too early; a game later the designation stands and the window is his to use. The league's clubs designate exactly as before, so no league statistic or calibration band moves. A save already holding a man stranded this way still ends his season when the window shuts. No tuning or save change.
+
+## ADR-0xx — The tour spotlights by anchors reported to one overlay
+
+**Context.** New players were asked to learn a dense management game from a welcome card and a glossary. A tour that points at the control it explains teaches faster than text alone, but Compose has no built-in coach marks, and the controls live in lazy lists that compose only what is on screen.
+
+**Decision.** Controls the tour can point at carry `Modifier.tourAnchor(id)`, which reports their window bounds to a `TourRegistry` provided at the app root; one `TourOverlay` above the whole app reads the registry for the screen in hand and draws a dimmed scrim with the control cut out. Tips are data (`TOURS`, by screen), and a tip whose control is not composed or not on screen is skipped rather than scrolled to. Seen screens and the on/off switch are app preferences, like the theme.
+
+**Consequences.** A screen gets tips by adding entries and, optionally, an anchor; nothing else changes. A control far down a list is never spotlighted, so tips about those are written for the whole screen. No engine or save change.
+

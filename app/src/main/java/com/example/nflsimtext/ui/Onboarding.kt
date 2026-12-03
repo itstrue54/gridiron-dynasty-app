@@ -38,7 +38,7 @@ object WelcomeStore {
  * idea what to press first. Shown until dismissed, once per install.
  */
 @Composable
-fun WelcomeCard(onGlossary: () -> Unit) {
+fun WelcomeCard(onGlossary: () -> Unit, onTutorial: () -> Unit = {}) {
     val context = LocalContext.current
     var seen by remember { mutableStateOf(WelcomeStore.seen(context)) }
     if (seen) return
@@ -59,9 +59,11 @@ fun WelcomeCard(onGlossary: () -> Unit) {
                 "New to a term? The glossary explains positions, ratings and the salary cap.",
                 style = NdTheme.type.caption, color = c.chalkDim,
             )
+            PrimaryButton("Take the one-minute tutorial", { WelcomeStore.markSeen(context); seen = true; onTutorial() },
+                Modifier.fillMaxWidth().padding(top = NdTheme.spacing.s))
             Row(Modifier.padding(top = NdTheme.spacing.s)) {
                 SecondaryButton("Glossary", onGlossary, Modifier.weight(1f).padding(end = NdTheme.spacing.s))
-                PrimaryButton("Got it", { WelcomeStore.markSeen(context); seen = true }, Modifier.weight(1f))
+                SecondaryButton("Got it", { WelcomeStore.markSeen(context); seen = true }, Modifier.weight(1f))
             }
         }
     }
