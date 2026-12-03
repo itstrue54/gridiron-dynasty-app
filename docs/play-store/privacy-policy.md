@@ -1,6 +1,6 @@
 # Privacy policy
 
-_Gridiron Dynasty. Last updated: 6 October 2026._
+_Gridiron Dynasty. Last updated: 3 December 2026._
 
 This app does not collect, store, transmit or share any personal information.
 
@@ -20,6 +20,11 @@ This app does not collect, store, transmit or share any personal information.
 - **Exports are yours.** If you export a roster, a roster template or a
   season's standings, the app writes the file to your device's Downloads
   folder. It goes nowhere else.
+- **Ratings go through Google Play.** Now and then, after a good moment in a
+  game, the app asks Google Play to show its standard rating window. Google
+  Play draws that window and handles any rating or review you leave, under
+  Google's own terms; the app is not told whether you rated it or what you
+  said, and sends nothing itself.
 - **Sharing is up to you.** If you share a season summary, the app hands it
   to your phone's share sheet, and it goes only where you send it.
 

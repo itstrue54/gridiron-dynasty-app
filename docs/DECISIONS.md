@@ -2720,3 +2720,11 @@ A punt names the man who fielded it, returned or fair caught. The words come fro
 
 **Consequences.** A screen gets tips by adding entries and, optionally, an anchor; nothing else changes. A control far down a list is never spotlighted, so tips about those are written for the whole screen. No engine or save change.
 
+## ADR-0xx — The rating prompt is Play's own sheet, at a won moment
+
+**Context.** Ratings help a paid game be found, but a prompt at the wrong moment annoys the player and Play's policy forbids prompting with incentives or asking first whether he likes the app.
+
+**Decision.** Use Google Play's In-App Review API (`review-ktx`), which shows Play's native sheet in the app without the player leaving it. Ask only after something good his club just did, on the calm hub screen, after six weeks of play on the install, at most three times and 45 days apart. The app keeps these limits itself because Play's quota is undisclosed and the API never reports whether the sheet appeared.
+
+**Consequences.** A side-loaded or debug build asks but nothing shows; only a Play-installed copy can show the sheet. The library adds no permission and the app sends nothing, which the privacy policy now says.
+

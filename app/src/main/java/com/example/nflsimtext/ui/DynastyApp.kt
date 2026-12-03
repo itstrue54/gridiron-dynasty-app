@@ -158,6 +158,30 @@ fun DynastyApp(
     val scope = rememberCoroutineScope()
     val dynasty = store.dynasty
 
+    // Play's in-app review (ReviewPrompt): a week played is counted, a good
+    // moment noted, and the sheet asked for once he is back on the hub.
+    val appContext = androidx.compose.ui.platform.LocalContext.current
+    var reviewMoment by remember { mutableStateOf<ReviewPrompt.Moment?>(null) }
+    var lastDynasty by remember { mutableStateOf(dynasty) }
+    androidx.compose.runtime.LaunchedEffect(dynasty) {
+        val before = lastDynasty
+        lastDynasty = dynasty
+        // The same dynasty moved on by playing - not a save loaded or a new one started.
+        if (before == null || dynasty == null || before.seed != dynasty.seed || before.userTeamId != dynasty.userTeamId) return@LaunchedEffect
+        if (dynasty.week > before.week || dynasty.phase != before.phase) {
+            if (before.phase == com.nflsim.engine.season.DynastyPhase.REGULAR_SEASON) ReviewPrompt.countWeek(appContext)
+            ReviewPrompt.momentOf(before, dynasty)?.let { reviewMoment = it }
+        }
+    }
+    androidx.compose.runtime.LaunchedEffect(tab, reviewMoment, store.busy, store.live) {
+        val moment = reviewMoment ?: return@LaunchedEffect
+        if (tab != Tab.HUB || store.busy || store.live != null) return@LaunchedEffect
+        // Let the hub settle first; a sheet over a screen still drawing reads as a glitch.
+        kotlinx.coroutines.delay(1500)
+        reviewMoment = null
+        ReviewPrompt.maybeAsk(appContext, moment)
+    }
+
     // The system back button belongs to the app's own navigation: from a
     // screen behind the hub it goes back, not out of the dynasty.
     // Back from choosing a club returns to where he chose to start one.
