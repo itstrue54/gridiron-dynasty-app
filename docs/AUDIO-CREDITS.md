@@ -22,14 +22,16 @@ its head to loop.
 The commentator in `app/src/main/assets/draft_voice/*.ogg` (SPEC 8.5) is
 synthetic speech generated with [ElevenLabs](https://elevenlabs.io): the voice
 "Jacob L. - Energetic Radio & Promo" from the ElevenLabs voice library, model
-eleven_v4, recorded on 2026-12-03. `tools/draft-voice/` has every line
+eleven_v4, recorded on 2026-12-03 on a paid (Starter) ElevenLabs plan, which
+grants a commercial licence to the audio. `tools/draft-voice/` has every line
 (`clips.json`), the takes it was recorded in with their delivery tags
 (`batches.json`) and the script that cut the takes into clips (`split.py`).
 The original takes are not kept in the repository.
 
-Licence: ElevenLabs' terms. Commercial use of generated audio needs a paid
-ElevenLabs plan, and audio generated on the free plan must credit
-ElevenLabs; the app's About screen does.
+Licence: ElevenLabs' terms for paid plans - commercial use allowed. The
+clips must be re-recorded on a paid plan too if a line changes; audio made
+on the free plan is not licensed for commercial use. The app's About screen
+credits ElevenLabs anyway.
 
 Changes made: each take cut at its pauses into one clip per line, gain set
 by loudness (EBU R128), mixed to mono 24 kHz, encoded as Ogg Vorbis.

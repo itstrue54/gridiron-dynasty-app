@@ -27,5 +27,5 @@ reasons.
    and pass `--accept` once the longest pauses are the right ones.
 5. `./gradlew :app:testDebugUnitTest --tests '*DraftVoiceClipsTest'`.
 
-Commercial use of the audio needs a paid ElevenLabs plan; see
-docs/AUDIO-CREDITS.md.
+Record on a paid ElevenLabs plan: free-plan audio is not licensed for
+commercial use (docs/AUDIO-CREDITS.md).
