@@ -75,6 +75,8 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.kotlinx.coroutines.core)
+    // Google Play's in-app review: the native rating sheet, shown by the Play Store app.
+    implementation(libs.play.review.ktx)
 
     // The whole simulation. :data brings :engine with it.
     implementation(project(":data"))
