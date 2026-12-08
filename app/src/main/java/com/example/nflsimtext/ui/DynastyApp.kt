@@ -10,7 +10,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -222,13 +229,25 @@ fun DynastyApp(
     val tour = remember { TourRegistry() }
     androidx.compose.runtime.CompositionLocalProvider(LocalTour provides tour) {
     Box(Modifier.fillMaxSize()) {
+    // No tabs while choosing a club: they lead to the dynasty being left behind.
+    // Nor while a called game is waiting on him: it would be left mid-snap.
+    val showTabs = dynasty != null && started && store.pendingLeague == null && tab != Tab.LIVE
+    val selectTab: (Tab) -> Unit = { boxGame = null; tab = it }
+    // A wide window - a phone on its side, a tablet, a foldable open - has the
+    // tabs down the side and the screen's content centred (SPEC 10.1).
+    val rail = Adaptive.sideRail(windowWidthDp())
     Scaffold(
         containerColor = if (onTitle) com.example.nflsimtext.ui.theme.NightColors.turf else NdTheme.colors.turf,
-        // No tabs while choosing a club: they lead to the dynasty being left behind.
-        // Nor while a called game is waiting on him: it would be left mid-snap.
-        bottomBar = { if (dynasty != null && started && store.pendingLeague == null && tab != Tab.LIVE) BottomBar(tab) { boxGame = null; tab = it } },
+        // On its side, a phone's camera cutout is at one edge: nothing goes under it.
+        contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout),
+        bottomBar = { if (showTabs && !rail) BottomBar(tab, selectTab) },
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding)) {
+        Row(Modifier.fillMaxSize().padding(padding)) {
+        if (showTabs && rail) SideRail(tab, selectTab)
+        Box(Modifier.weight(1f).fillMaxHeight()) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+            // The title screen's art runs edge to edge and caps its own content.
+            Box(if (onTitle) Modifier.fillMaxSize() else Modifier.widthIn(max = Adaptive.CONTENT_MAX).fillMaxSize()) {
             when {
                 // Choosing a club takes the whole screen, whether or not a
                 // dynasty is already in hand.
@@ -340,6 +359,8 @@ fun DynastyApp(
                     )
                 }
             }
+            }
+            }
 
             if (store.busy) {
                 Box(
@@ -369,6 +390,7 @@ fun DynastyApp(
                     }
                 }
             }
+        }
         }
     }
     // Over everything but the title screen and a week being played.
@@ -400,6 +422,9 @@ private fun ExitDialog(hasDynasty: Boolean, onStay: () -> Unit, onTitle: (() -> 
     }
 }
 
+/** The five tabs along the foot on a phone, down the side on a wide window. */
+private val MAIN_TABS = listOf(Tab.HUB, Tab.ROSTER, Tab.SCHEDULE, Tab.STANDINGS, Tab.OFFSEASON)
+
 @Composable
 private fun BottomBar(current: Tab, onSelect: (Tab) -> Unit) {
     Surface(color = NdTheme.colors.turfRaised, tonalElevation = 0.dp) {
@@ -416,12 +441,39 @@ private fun BottomBar(current: Tab, onSelect: (Tab) -> Unit) {
         ) {
             // Five tabs that fit across a phone, in the order a GM reaches
             // for them. Everything else is a tile on the hub's Where to go.
-            listOf(Tab.HUB, Tab.ROSTER, Tab.SCHEDULE, Tab.STANDINGS, Tab.OFFSEASON).forEach { t ->
+            MAIN_TABS.forEach { t ->
                 TextButton(onClick = { onSelect(t) }) {
                     Text(
                         t.label,
                         style = NdTheme.type.label,
                         color = if (t == current) NdTheme.colors.pylonText else NdTheme.colors.chalkDim,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** The same five tabs as [BottomBar], down the side of a wide window. */
+@Composable
+private fun SideRail(current: Tab, onSelect: (Tab) -> Unit) {
+    Surface(color = NdTheme.colors.turfRaised, tonalElevation = 0.dp, modifier = Modifier.fillMaxHeight()) {
+        // Scrolls, so a large font size on a short window cannot push a tab off the foot.
+        Column(
+            Modifier.fillMaxHeight()
+                .width(IntrinsicSize.Max)
+                .tourAnchor(TourAnchor.BOTTOM_BAR)
+                .verticalScroll(rememberScrollState())
+                .padding(vertical = 8.dp, horizontal = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            MAIN_TABS.forEach { t ->
+                TextButton(onClick = { onSelect(t) }, modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        t.label,
+                        style = NdTheme.type.label,
+                        color = if (t == current) NdTheme.colors.pylonText else NdTheme.colors.chalkDim,
+                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
             }
@@ -474,10 +526,12 @@ private fun TitleScreen(
         )
         // At least a screen tall, so the title sits up top and the actions at
         // the foot; taller at big font sizes, and then it scrolls.
-        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         val screen = maxHeight
         Column(
             Modifier
+                // On a tablet the mark and buttons would balloon to the window's width.
+                .widthIn(max = Adaptive.TITLE_MAX)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .heightIn(min = screen)
