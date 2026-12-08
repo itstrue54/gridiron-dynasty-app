@@ -101,7 +101,7 @@ val TOURS: Map<Tab, List<TourStep>> = mapOf(
         TourStep(TourAnchor.HUB_CALL, "Or call it yourself",
             "The same week, but your game stops at each of your snaps so you pick the play."),
         TourStep(TourAnchor.BOTTOM_BAR, "Your main screens",
-            "Roster, schedule, standings and the salary cap are always one tap away down here."),
+            "Roster, schedule, standings and the salary cap are always one tap away on this bar."),
         TourStep(null, "Everything else",
             "Scroll the hub for Needs attention, the news, and Where to go: every screen in the game, each with a line on what it is for. Help is there too."),
     ),
@@ -228,16 +228,36 @@ fun TourOverlay(tab: Tab, enabled: Boolean, registry: TourRegistry) {
             }
         }
         val heightPx = with(density) { maxHeight.toPx() }
-        // Under the control when it sits in the top half, over it otherwise; centred for a tip about the screen.
+        val widthPx = with(density) { maxWidth.toPx() }
         val card = Modifier.padding(horizontal = 16.dp).widthIn(max = 480.dp).fillMaxWidth()
-        when {
-            target == null -> TourCard(step, index, steps.size, next, close, context, card.align(Alignment.Center))
-            target.center.y < heightPx / 2 -> TourCard(step, index, steps.size, next, close, context,
-                card.align(Alignment.TopCenter).offset { IntOffset(0, (target.bottom + pad).toInt()) })
-            else -> TourCard(step, index, steps.size, next, close, context,
-                card.align(Alignment.BottomCenter).offset { IntOffset(0, -(heightPx - target.top + pad).toInt()) })
+        when (tourCardPlace(target?.top, target?.bottom, target?.right, heightPx, widthPx)) {
+            TourCardPlace.CENTER -> TourCard(step, index, steps.size, next, close, context, card.align(Alignment.Center))
+            TourCardPlace.BESIDE -> TourCard(step, index, steps.size, next, close, context,
+                Modifier.align(Alignment.CenterStart)
+                    .padding(start = with(density) { target!!.right.toDp() } + 16.dp, end = 16.dp)
+                    .widthIn(max = 480.dp).fillMaxWidth())
+            TourCardPlace.BELOW -> TourCard(step, index, steps.size, next, close, context,
+                card.align(Alignment.TopCenter).offset { IntOffset(0, (target!!.bottom + pad).toInt()) })
+            TourCardPlace.ABOVE -> TourCard(step, index, steps.size, next, close, context,
+                card.align(Alignment.BottomCenter).offset { IntOffset(0, -(heightPx - target!!.top + pad).toInt()) })
         }
     }
+}
+
+/** Where a tip's card goes, relative to the control it spotlights. */
+enum class TourCardPlace { CENTER, BESIDE, BELOW, ABOVE }
+
+/**
+ * Centred for a tip about the screen; beside a narrow control that runs most
+ * of the screen's height (the side rail on a wide screen), since neither under
+ * nor over it has room; under a control in the top half, over one in the bottom.
+ */
+fun tourCardPlace(top: Float?, bottom: Float?, right: Float?, height: Float, width: Float): TourCardPlace = when {
+    top == null || bottom == null || right == null -> TourCardPlace.CENTER
+    bottom - top > height / 2 && right < width / 3 -> TourCardPlace.BESIDE
+    bottom - top > height / 2 -> TourCardPlace.CENTER
+    (top + bottom) / 2 < height / 2 -> TourCardPlace.BELOW
+    else -> TourCardPlace.ABOVE
 }
 
 @Composable
