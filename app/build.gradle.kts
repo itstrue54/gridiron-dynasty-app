@@ -27,7 +27,7 @@ android {
         applicationId = "io.github.itstrue54.gridirondynasty"
         minSdk = 26
         targetSdk = 36
-        versionCode = 10
+        versionCode = 11
         versionName = "1.7"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -77,6 +77,9 @@ dependencies {
     implementation(libs.kotlinx.coroutines.core)
     // Google Play's in-app review: the native rating sheet, shown by the Play Store app.
     implementation(libs.play.review.ktx)
+    // review-ktx (and Play services under it) asks for fragment 1.1.0, which Play
+    // Console flags as outdated; the app uses no fragments itself, this only lifts it.
+    implementation(libs.androidx.fragment)
 
     // The whole simulation. :data brings :engine with it.
     implementation(project(":data"))
