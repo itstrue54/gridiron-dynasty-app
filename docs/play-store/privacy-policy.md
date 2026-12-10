@@ -1,6 +1,6 @@
 # Privacy policy
 
-_Gridiron Dynasty. Last updated: 3 December 2026._
+_Fourth & Forever. Last updated: 9 December 2026._
 
 This app does not collect, store, transmit or share any personal information.
 

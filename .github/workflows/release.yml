@@ -100,7 +100,7 @@ jobs:
       - name: Upload the bundle
         uses: actions/upload-artifact@v6
         with:
-          name: gridiron-dynasty-release-aab
+          name: fourth-and-forever-release-aab
           path: app/build/outputs/bundle/release/app-release.aab
           retention-days: 14
           if-no-files-found: error

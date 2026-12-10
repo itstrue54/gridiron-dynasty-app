@@ -8,8 +8,8 @@ nobody had tried. This is the plan that finds the next one before a buyer does.
 
 1. Build the signed bundle (`RELEASE.md` step 3) and upload it to **Testing ->
    Internal testing**. Add yourself as a tester.
-2. Install it from the opt-in link. It installs as **Gridiron Dynasty**,
-   beside the debug build ("Gridiron Dynasty (debug)"), with its own saves.
+2. Install it from the opt-in link. It installs as **Fourth & Forever**,
+   beside the debug build ("Fourth & Forever (debug)"), with its own saves.
 3. Play the **full loop** on it, start to finish - the tour below - before
    inviting anyone.
 4. Read **Quality -> Pre-launch report** a few hours after the upload. Google

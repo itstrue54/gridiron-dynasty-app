@@ -20,6 +20,6 @@ class AboutTest {
 
     @Test
     fun `an email to support names the version`() {
-        assertEquals("Gridiron Dynasty 1.0 (1)", About.subject("1.0 (1)"))
+        assertEquals("Fourth & Forever 1.0 (1)", About.subject("1.0 (1)"))
     }
 }

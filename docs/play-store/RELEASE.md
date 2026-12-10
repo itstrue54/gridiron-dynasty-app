@@ -43,7 +43,7 @@ rejects a code it has seen) and set `versionName`.
    can later be made free, but a free one can never be made paid - and a
    paid app made free cannot go back.
 2. **App content**
-   - Privacy policy: https://itstrue54.github.io/gridiron-dynasty/ (see
+   - Privacy policy: https://itstrue54.github.io/fourth-and-forever/ (see
      *Hosting the privacy policy* below).
    - Contact email: amfootballsimtext@gmail.com.
    - Data safety: **no data collected, no data shared.** The app declares no
@@ -102,10 +102,10 @@ for 1.0.1.
 ## Hosting the privacy policy
 
 The policy is served from a small public repository of its own,
-[itstrue54/gridiron-dynasty](https://github.com/itstrue54/gridiron-dynasty),
+[itstrue54/fourth-and-forever](https://github.com/itstrue54/fourth-and-forever),
 by GitHub Pages:
 
-**https://itstrue54.github.io/gridiron-dynasty/**
+**https://itstrue54.github.io/fourth-and-forever/**
 
 That is the URL for Play Console. The page there is `site/index.html`. To
 change the policy, change `privacy-policy.md` and `site/index.html` together,
@@ -138,7 +138,7 @@ not need a particular computer.
 
 1. Raise `versionCode` in `app/build.gradle.kts` on `main`.
 2. Actions tab -> Release bundle -> Run workflow (branch: main).
-3. When it finishes, open the run and download `gridiron-dynasty-release-aab`.
+3. When it finishes, open the run and download `fourth-and-forever-release-aab`.
    Upload the `.aab` to Play Console.
 
 The workflow refuses to run from any branch but `main` and deletes the key

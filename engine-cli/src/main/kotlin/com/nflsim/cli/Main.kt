@@ -69,7 +69,7 @@ private fun seedFrom(args: Array<String>): Long =
 private fun help() {
     println(
         """
-        Gridiron Dynasty - headless engine tools
+        Fourth & Forever - headless engine tools
 
           league [--seed=N]       Generate a 32-team league and show the divisions
           roster ABBR [--seed=N]  Print one team's 53-man roster
@@ -102,7 +102,7 @@ private fun league(seed: Long) {
     val league = LeagueGenerator.generate(YEAR, seed)
     val ms = (System.nanoTime() - t0) / 1_000_000
 
-    println("Gridiron Dynasty - ${league.year} league  (seed $seed)")
+    println("Fourth & Forever - ${league.year} league  (seed $seed)")
     println("${league.teams.size} teams, ${league.players.size} players, generated in ${ms}ms")
     println()
 

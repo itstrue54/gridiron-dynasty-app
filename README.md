@@ -1,4 +1,6 @@
-# Gridiron Dynasty
+# Fourth & Forever
+
+_Formerly Gridiron Dynasty: renamed because other football games already use that name._
 
 A text-based pro football dynasty simulator for Android. No graphics — you run the front office, call your own plays if you want to, and the game reports back in drive summaries, box scores, and league news.
 

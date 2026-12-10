@@ -2,7 +2,8 @@
 Builds the app's icon, title art and store assets from the Broadcast source
 art (docs/DESIGN.md 11), generated with Nano Banana and kept in source/:
 
-    source/gd-monogram.png       the GD score-bug mark on navy, in a frame
+    source/ff-monogram.png       Fourth & Forever's FF score-bug mark on plain navy
+                                 (gd-monogram.png, the Gridiron Dynasty mark in a frame, is kept)
     source/title-background.png  the title screen's night stadium
 
 The mark is cut out of its navy square with a soft edge and placed in the
@@ -30,20 +31,8 @@ DENSITIES = {"mdpi": 1, "hdpi": 1.5, "xhdpi": 2, "xxhdpi": 3, "xxxhdpi": 4}
 
 
 def mark():
-    """The GD mark alone, on transparency, cropped tight."""
-    im = Image.open(os.path.join(HERE, "source/gd-monogram.png")).convert("RGB")
-    w, h = im.size
-
-    def frame(p):
-        return p[2] > 150 and p[0] > 60
-
-    row = [im.getpixel((x, h // 2)) for x in range(w)]
-    col = [im.getpixel((w // 2, y)) for y in range(h)]
-    x0 = next(x for x in range(w) if not frame(row[x]))
-    x1 = w - 1 - next(x for x in range(w) if not frame(row[w - 1 - x]))
-    y0 = next(y for y in range(h) if not frame(col[y]))
-    y1 = h - 1 - next(y for y in range(h) if not frame(col[h - 1 - y]))
-    inner = im.crop((x0 + 4, y0 + 4, x1 - 4, y1 - 4))
+    """The FF mark alone, on transparency, cropped tight."""
+    inner = Image.open(os.path.join(HERE, "source/ff-monogram.png")).convert("RGB")
     bg = inner.getpixel((6, 6))
     px = inner.load()
     iw, ih = inner.size
@@ -126,8 +115,8 @@ def main():
     mk = m.resize((260, round(m.height * 260 / m.width)), Image.LANCZOS)
     feature.alpha_composite(mk, (70, (fh - mk.height) // 2))
     d = ImageDraw.Draw(feature)
-    d.text((370, 150), "GRIDIRON", font=font(120), fill=CHALK)
-    d.text((370, 260), "DYNASTY", font=font(120), fill=ORANGE)
+    d.text((370, 150), "FOURTH &", font=font(120), fill=CHALK)
+    d.text((370, 260), "FOREVER", font=font(120), fill=ORANGE)
     d.rectangle((372, 392, 700, 398), fill=CYAN)
     feature.convert("RGB").save(os.path.join(HERE, "feature-graphic-1024x500.png"))
 
