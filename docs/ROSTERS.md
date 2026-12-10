@@ -1,6 +1,6 @@
 # Bring your own rosters
 
-Gridiron Dynasty ships with a fictional league. If you want to play with real
+Fourth & Forever ships with a fictional league. If you want to play with real
 players - an official pro football roster, last season's, your fantasy league - you
 supply the file yourself. The game never includes or downloads real names or
 ratings.
@@ -12,7 +12,7 @@ ratings.
    Anything you leave blank keeps the game's default, shown greyed beside it.
    Your draft is kept on the phone as you go.
 2. Tap **Check** to see what the game will make of it, then **Save to
-   Downloads**. It lands as `gridiron-dynasty-rosters.json`.
+   Downloads**. It lands as `fourth-and-forever-rosters.json`.
 3. Back on the title screen, tap **Start with my own rosters** and pick your
    file.
 4. The club picker shows what was imported. Choose your club and play.
@@ -26,7 +26,7 @@ ratings, coaches, schemes, injuries and the like) stays in the file as it was.
 For a big file, or one you build from a spreadsheet, start from the template:
 
 1. On the title screen, tap **Save a roster template**. It lands in your
-   phone's Downloads as `gridiron-dynasty-rosters.json`.
+   phone's Downloads as `fourth-and-forever-rosters.json`.
 2. Edit it (any text editor, or paste your data in): one entry per club, each
    with its players. Delete the example club.
 3. Load it with **Start with my own rosters**, as above.
@@ -122,7 +122,7 @@ stadium's name shows under the score of every home game.
 { "slot": "BOS", "abbrev": "BAY", "nickname": "Knights", "stadium": "Example Park" }
 ```
 
-Files using `slot`, `stadium` or round names need Gridiron Dynasty 1.1 or
+Files using `slot`, `stadium` or round names need Fourth & Forever 1.1 or
 later; older builds ignore them.
 
 ## Coaches and front office

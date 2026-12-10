@@ -10,13 +10,13 @@
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.GridironDynasty">
+        android:theme="@style/Theme.FourthAndForever">
         <!-- Folding, unfolding, rotating and resizing keep the activity, and with it
              every screen and dialog in hand: Compose lays out again for the new size (SPEC 10.1). -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:theme="@style/Theme.GridironDynasty"
+            android:theme="@style/Theme.FourthAndForever"
             android:windowSoftInputMode="adjustResize"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation">
             <intent-filter>

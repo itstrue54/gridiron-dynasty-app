@@ -168,7 +168,7 @@ object SeasonExporter {
             season.leaders.forEach { appendLine("- **${it.category}:** ${it.name}, ${thousands(it.value)}") }
         }
         appendLine()
-        append("_From a Gridiron Dynasty league._")
+        append("_From a Fourth & Forever league._")
         appendLine()
     }
 

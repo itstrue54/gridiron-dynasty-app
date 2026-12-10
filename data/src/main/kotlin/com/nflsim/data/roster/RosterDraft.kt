@@ -167,8 +167,8 @@ class RosterDraft private constructor(
         private const val README = "_readme"
 
         private val readme = JsonArray(listOf(
-            "Gridiron Dynasty roster file, made with the roster editor. It is your own data: nothing like it ships with the game.",
-            "It needs Gridiron Dynasty 1.1 or later.",
+            "Fourth & Forever roster file, made with the roster editor. It is your own data: nothing like it ships with the game.",
+            "It needs Fourth & Forever 1.1 or later.",
             "In the app: title screen -> Start with my own rosters -> pick this file.",
             "Anything left out keeps the game's default.",
         ).map(::JsonPrimitive))

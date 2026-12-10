@@ -77,7 +77,7 @@ private val draftIo = Dispatchers.IO.limitedParallelism(1)
 private val draftWriter = CoroutineScope(SupervisorJob() + draftIo)
 
 /** What the editor saves as, and the template too. */
-private const val FILE_NAME = "gridiron-dynasty-rosters.json"
+private const val FILE_NAME = "fourth-and-forever-rosters.json"
 
 /**
  * Making a roster file (SPEC 9.4, "Roster editor"): the file itself, a field

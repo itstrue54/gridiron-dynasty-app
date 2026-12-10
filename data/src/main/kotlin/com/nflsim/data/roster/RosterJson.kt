@@ -138,7 +138,7 @@ object RosterJson {
     fun template(): String = """
 {
   "_readme": [
-    "Gridiron Dynasty roster file. Your own data: nothing like it ships with the game.",
+    "Fourth & Forever roster file. Your own data: nothing like it ships with the game.",
     "List up to 32 teams. Each takes a place in the league by conference (American/Continental) and division (East/North/South/West); clubs you leave out stay fictional.",
     "A player needs a name and a position. Everything else is optional: overall (40-99) generates him to that level, or give ratings for exact numbers.",
     "Positions: QB RB FB WR TE LT LG C RG RT EDGE DT LB CB S K P LS (DE, OLB, HB, FS, SS and others are understood).",
@@ -148,7 +148,7 @@ object RosterJson {
     "Optional per team: gm (a name, and aggression/winNow/loyalty/risk 0-1), offenseScheme and defenseScheme, and staff - headCoach, offensiveCoordinator, defensiveCoordinator, specialTeamsCoordinator, and positionCoaches for QB RB WR TE OL EDGE DT LB CB S ST. A coach can be just a name, or give age, scheme, ratings (development gameplan adjustments discipline motivation evaluation, 0-100), contractYears and tendencies.",
     "Optional: a league block names the league, its playoff rounds (wildCard, divisional, conferenceChampionship, championship) and its conferences (keyed American/Continental); leave it out to keep the game's names. A file may name things and list no players.",
     "Optional per team: slot (the default abbreviation of the club it replaces, so a renamed club keeps that club's place) and stadium (a name; the rest of the stadium stays the game's).",
-    "Files made with the roster editor need Gridiron Dynasty 1.1 or later.",
+    "Files made with the roster editor need Fourth & Forever 1.1 or later.",
     "In the app: title screen -> Start with my own rosters -> pick this file."
   ],
   "league": {

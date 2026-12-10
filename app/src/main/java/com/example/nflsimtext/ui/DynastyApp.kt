@@ -406,7 +406,7 @@ fun DynastyApp(
 @Composable
 private fun ExitDialog(hasDynasty: Boolean, onStay: () -> Unit, onTitle: (() -> Unit)? = null) {
     val activity = androidx.compose.ui.platform.LocalContext.current as? android.app.Activity
-    com.example.nflsimtext.ui.components.ActionDialog("Leave Gridiron Dynasty?", onDismiss = onStay) {
+    com.example.nflsimtext.ui.components.ActionDialog("Leave Fourth & Forever?", onDismiss = onStay) {
         Text(
             if (hasDynasty) "Your dynasty is saved as you play. Continue picks it up right where you left off."
             else "Everything is saved as you play, so nothing is lost when you leave.",
@@ -549,10 +549,10 @@ private fun TitleScreen(
             )
             Spacer(Modifier.height(20.dp))
             // The wordmark is type, so it reads to a screen reader as the name.
-            Text("GRIDIRON", style = NdTheme.type.scoreboard.copy(
+            Text("FOURTH &", style = NdTheme.type.scoreboard.copy(
                 fontStyle = androidx.compose.ui.text.font.FontStyle.Italic, fontSize = 64.sp, lineHeight = 60.sp),
                 color = c.chalk)
-            Text("DYNASTY", style = NdTheme.type.scoreboard.copy(
+            Text("FOREVER", style = NdTheme.type.scoreboard.copy(
                 fontStyle = androidx.compose.ui.text.font.FontStyle.Italic, fontSize = 64.sp, lineHeight = 60.sp),
                 color = c.pylonText)
             Box(Modifier.padding(top = 10.dp).fillMaxWidth(0.5f).height(3.dp).background(c.accent))
@@ -671,7 +671,7 @@ private fun TitleScreen(
             var saved by remember { mutableStateOf<String?>(null) }
             androidx.compose.material3.TextButton({
                 saved = try {
-                    "Template saved to " + Downloads.write(context, "gridiron-dynasty-rosters.json", "application/json",
+                    "Template saved to " + Downloads.write(context, "fourth-and-forever-rosters.json", "application/json",
                         com.nflsim.data.roster.RosterJson.template())
                 } catch (e: Exception) {
                     e.message ?: "The template would not save."

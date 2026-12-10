@@ -2,7 +2,7 @@
 
 ## Title (30 characters max)
 
-Gridiron Dynasty: Football Sim
+Fourth & Forever: Football Sim
 
 "Football GM" is another game's name, and Play treats a title that borrows
 one as keyword spam; "Football Sim" says what this is in words nobody owns.
@@ -20,7 +20,7 @@ Markdown: copy everything between the two lines.
 
 Be the general manager and head coach of a pro American football club, and build a dynasty that lasts for decades. Draft the players, sign them, trade for them, and call the plays when it matters - or let your coordinators run the game while you run the franchise.
 
-Gridiron Dynasty is a deep football sim you play offline: thirty-two fictional clubs and seventeen hundred players you will come to know. Rookies you drafted, veterans you kept, and the ones that got away.
+Fourth & Forever is a deep football sim you play offline: thirty-two fictional clubs and seventeen hundred players you will come to know. Rookies you drafted, veterans you kept, and the ones that got away.
 
 BUILD THE ROSTER
 • Scout the draft through your own scouts. You never see a player's true ratings, only what your people believe - and a range narrows as you get to know him.
@@ -92,8 +92,11 @@ Games -> Sports
 
 ## The name
 
-The app is **Gridiron Dynasty** on the device, and its package name is
-`io.github.itstrue54.gridirondynasty`, which is permanent once published.
+The app is **Fourth & Forever** on the device. It was called Gridiron Dynasty
+until December 2026, when it was renamed because other football games
+(on Steam, WhatIfSports and the App Store) already use that name. Its package
+name is `io.github.itstrue54.gridirondynasty`, which is permanent once
+published and never shown to players, so it keeps the old name.
 Neither uses the league's trademarked name, which Play will not accept in an app's
 title, icon or description. The source repository keeps its old name; that is
 never shown in the store.
