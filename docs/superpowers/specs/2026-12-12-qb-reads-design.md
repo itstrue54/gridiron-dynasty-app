@@ -237,11 +237,14 @@ overrode a value. The likely movers are
 completion %, INT rate, sacks per game, yards per attempt, passing TDs and
 third-down conversion; also run/pass attempts, since audibles move them.
 
-**Target share (builder-check call).** §13.2 has no band for it, so the
-baseline is today's measured share of targets by position (WR1, WR2, WR3, TE,
-RB) from a `GameCalibration` run on `main` before the change. After it, each
-position's share stays within 3 percentage points of that baseline; a test or
-calibration check enforces it. `targetsQuick/Middle/Deep` keep meaning "who the
+**Target share (builder-check call; refined in the plan).** §13.2 has no band
+for it, so the baseline is today's measured spread of targets from a
+`GameCalibration` run before the change: the share to wide receivers, to tight
+ends and to backs (RB and FB), and the most-targeted man's share of his club's
+targets per game. (A WR's rank - WR1, WR2, WR3 - isn't kept per game; position
+and targets are, and these measure the same spread.) After the change each
+stays within 3 percentage points of that baseline; a calibration test enforces
+it. `targetsQuick/Middle/Deep` keep meaning "who the
 call names first".
 
 Each pass goes in `docs/CALIBRATION.md`.

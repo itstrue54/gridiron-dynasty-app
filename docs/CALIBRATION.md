@@ -981,6 +981,40 @@ Switching the special-teams effects off one at a time on 16 leagues showed each 
 
 Not changed: the settled league is inside its band, and fixing it is a calibration project of its own - free agency's bidding and how talent turns into wins - not a tune of one coefficient.
 
+## Pass 30 — December 2026 (baseline before reads and audibles)
+
+**What was run:** `./gradlew :engine-cli:run --args="gamecal --games=1000"` on `qb-reads` before any reads or audibles change (league and run seed 2026, the same draw `CalibrationTest` uses). This is the baseline the reads-and-audibles change is held to (`docs/superpowers/specs/2026-12-12-qb-reads-design.md`).
+
+**Bands (23 of 23 passing):**
+
+| Metric | Value | Band |
+|---|---|---|
+| Carries per team per game | 27.3 | 25.0–28.0 |
+| Fumbles lost per team per game | 0.54 | 0.50–0.80 |
+| Pass attempts per team per game | 34.2 | 32.0–36.0 |
+| Passing TD per team per game | 1.48 | 1.30–1.70 |
+| Sacks per team per game | 2.31 | 2.10–2.60 |
+| Yards per carry | 4.40 | 4.10–4.60 |
+| Carries losing yardage | 0.14 | 0.08–0.18 |
+| Carries of 20+ | 0.017 | 0.008–0.030 |
+| Fumbles per carry | 0.010 | 0.004–0.014 |
+| Completion % | 0.66 | 0.63–0.68 |
+| Yards per attempt | 7.12 | 6.80–7.50 |
+| INT rate | 0.023 | 0.020–0.028 |
+| Sack rate | 0.063 | 0.055–0.085 |
+| Penalties per snap | 0.099 | 0.060–0.120 |
+| Points per team per game | 22.1 | 21.0–24.5 |
+| Yards per team per game | 348 | 320–360 |
+| Plays per team per game | 64.4 | 62.0–67.0 |
+| Third-down conversion | 0.38 | 0.37–0.42 |
+| Red zone TD rate | 0.56 | 0.53–0.60 |
+| Turnovers per team per game | 1.34 | 1.00–1.80 |
+| Accepted penalties per team per game | 6.4 | 5.5–7.0 |
+| Home win rate | 0.55 | 0.52–0.60 |
+| Games decided by ≤3 | 0.22 | 0.18–0.26 |
+
+**Targets (new diagnostics, `GameCalibration` group TARGETS):** share to WR **0.594**, to TE **0.223**, to backs (RB and FB) **0.184**; the most-targeted man's share of his club's targets per game **0.307**. After reads and audibles each must stay within 0.03 of these.
+
 ## Still unmeasured
 
 Everything on this list has been measured: season shape (pass 7), talent at the top (pass 8), and rebuilds and dynasties (pass 9).

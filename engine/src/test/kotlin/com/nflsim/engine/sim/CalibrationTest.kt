@@ -2,6 +2,7 @@ package com.nflsim.engine.sim
 
 import com.nflsim.engine.gen.LeagueGenerator
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
@@ -61,5 +62,15 @@ class CalibrationTest {
         val b = GameCalibration.run(league, games = 12, seed = 11L)
         assertTrue(a.metrics.map { it.value } == b.metrics.map { it.value },
             "two runs of the same seed disagreed")
+    }
+
+    @Test
+    fun `calibration reports how targets spread by position`() {
+        val league = LeagueGenerator.generate(2026, 2026L)
+        val m = GameCalibration.run(league, games = 40, seed = 7L).metrics.filter { it.group == "TARGETS" }
+        assertEquals(setOf("share to WR", "share to TE", "share to RB", "top target's share"), m.map { it.name }.toSet())
+        assertTrue(m.all { it.diagnostic && it.value in 0.0..1.0 })
+        val shares = m.filter { it.name.startsWith("share to") }.sumOf { it.value }
+        assertTrue(shares in 0.95..1.0001, "WR+TE+RB shares $shares")   // QB/others may catch a few
     }
 }
