@@ -356,14 +356,11 @@ private fun OffenseCall(ask: LiveGame.Ask.Offense, game: LiveGame, book: Playboo
     val coordinators = named?.second?.takeIf { named.first == formation }
     val late = ask.snap.state.let { it.quarter >= 4 || (it.quarter == 2 && it.secondsLeft <= 120) }
     SituationBlock("Your call", meta = "Offense") {
-        PlayDiagramView(
+        PlayCallWindow(
             PlayDiagram.offense(formation, picked ?: coordinators),
             if (picked == null && coordinators != null) "Coordinator's call" else "Your call",
-        )
-        picked?.let { play ->
-            PrimaryButton("Run this play", { game.answer(Playbooks.offense(formation, play)) },
-                Modifier.fillMaxWidth().padding(top = NdTheme.spacing.s))
-        }
+            picked, "Run this play",
+        ) { play -> game.answer(Playbooks.offense(formation, play)) }
         Text("Coordinator: " + (named?.let { "${it.first.name} - ${it.second.name}" } ?: "his own call"),
             style = NdTheme.type.body, color = c.chalk, modifier = Modifier.padding(top = NdTheme.spacing.m))
         val takeModifier = Modifier.fillMaxWidth().padding(top = NdTheme.spacing.s).tourAnchor(TourAnchor.LIVE_TAKE)
@@ -407,14 +404,11 @@ private fun DefenseCall(ask: LiveGame.Ask.Defense, game: LiveGame, book: Playboo
     var picked by remember(ask) { mutableStateOf<Play?>(null) }
     val coordinators = named?.second?.takeIf { named.first == formation }
     SituationBlock("Your call", meta = "Defense") {
-        PlayDiagramView(
+        PlayCallWindow(
             PlayDiagram.defense(formation, picked ?: coordinators),
             if (picked == null && coordinators != null) "Coordinator's call" else "Your call",
-        )
-        picked?.let { play ->
-            PrimaryButton("Play this call", { game.answer(Playbooks.defense(formation, play)) },
-                Modifier.fillMaxWidth().padding(top = NdTheme.spacing.s))
-        }
+            picked, "Play this call",
+        ) { play -> game.answer(Playbooks.defense(formation, play)) }
         Text("Coordinator: " + (named?.let { "${it.first.name} - ${it.second.name}" } ?: "his own call"),
             style = NdTheme.type.body, color = c.chalk, modifier = Modifier.padding(top = NdTheme.spacing.m))
         val takeModifier = Modifier.fillMaxWidth().padding(top = NdTheme.spacing.s).tourAnchor(TourAnchor.LIVE_TAKE)

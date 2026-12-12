@@ -59,22 +59,25 @@ object PlayDiagram {
 
     private fun lineUp(personnel: Personnel, name: String): Lineup {
         val n = name.lowercase()
-        val line = (0 until 5).map { Spot(0.5f + (it - 2) * 0.045f, ON_LINE) }
+        val line = (0 until 5).map { Spot(0.5f + (it - 2) * 0.052f, ON_LINE) }
         val shotgun = "shotgun" in n || "empty" in n
         val pistol = "pistol" in n
         val qb = Spot(0.5f, if (shotgun) -5f else if (pistol) -4f else -1.2f)
 
+        // With the receivers bunched to the right, the first tight end balances it on the left.
+        val strongRight = listOf("trips", "bunch", "quads").any { it in n }
         val tightEnds = buildList {
             val wing = "wing" in n
             val yOff = "y-off" in n
             repeat(personnel.tightEnds) { i ->
-                add(when {
-                    i == 0 && wing -> Spot(0.665f, OFF_LINE)
-                    i == 0 && yOff -> Spot(0.6f, -2.2f)
-                    i == 0 -> Spot(0.635f, ON_LINE)
-                    i == 1 -> Spot(0.365f, ON_LINE)
-                    else -> Spot(0.68f, OFF_LINE)
-                })
+                val spot = when {
+                    i == 0 && wing -> Spot(0.69f, OFF_LINE)
+                    i == 0 && yOff -> Spot(0.62f, -2.2f)
+                    i == 0 -> Spot(0.655f, ON_LINE)
+                    i == 1 -> Spot(0.345f, ON_LINE)
+                    else -> Spot(0.70f, OFF_LINE)
+                }
+                add(if (strongRight && i < 2) Spot(1f - spot.x, spot.y) else spot)
             }
         }
 
@@ -226,9 +229,9 @@ object PlayDiagram {
             PassConcept.DIG -> listOf(at, s(0f, 14f), s(-out * 0.28f, 14f))
             PassConcept.OUT -> listOf(at, s(0f, 12f), s(out * 0.12f, 12f))
             PassConcept.CORNER -> listOf(at, s(0f, 11f), s(out * 0.14f, 18f))
-            PassConcept.POST -> listOf(at, s(0f, 12f), s(-out * 0.14f, 20f))
-            PassConcept.GO -> listOf(at, s(0f, 22f))
-            PassConcept.SEAM -> listOf(at, s(-out * 0.02f, 20f))
+            PassConcept.POST -> listOf(at, s(0f, 12f), s(-out * 0.14f, 19.5f))
+            PassConcept.GO -> listOf(at, s(0f, 20f))
+            PassConcept.SEAM -> listOf(at, s(-out * 0.02f, 19f))
         }
     }
 
@@ -297,14 +300,14 @@ object PlayDiagram {
         }
         val men = mutableListOf<Defender>()
         val lineWidth = if (dl >= 6) 0.15f else 0.1f
-        spread(dl, 0.5f - lineWidth, 0.5f + lineWidth).forEach { men += Defender(Spot(it + shade, 1f), Role.LINE) }
+        spread(dl, 0.5f - lineWidth, 0.5f + lineWidth).forEach { men += Defender(Spot(it + shade, 1.8f), Role.LINE) }
         val threeFour = front == DefensiveFront.THREE_FOUR_ONE_GAP || front == DefensiveFront.THREE_FOUR_TWO_GAP
         if (threeFour) {
-            men += Defender(Spot(0.33f, 1.5f), Role.BACKER)
-            men += Defender(Spot(0.67f, 1.5f), Role.BACKER)
-            spread(lb - 2, 0.45f, 0.55f).forEach { men += Defender(Spot(it, 4.5f), Role.BACKER) }
+            men += Defender(Spot(0.33f, 2f), Role.BACKER)
+            men += Defender(Spot(0.67f, 2f), Role.BACKER)
+            spread(lb - 2, 0.45f, 0.55f).forEach { men += Defender(Spot(it, 5f), Role.BACKER) }
         } else {
-            spread(lb, 0.4f, 0.6f).forEach { men += Defender(Spot(it, 4.5f), Role.BACKER) }
+            spread(lb, 0.4f, 0.6f).forEach { men += Defender(Spot(it, 5f), Role.BACKER) }
         }
         val corners = listOf(Defender(Spot(0.06f, 6f), Role.CORNER), Defender(Spot(0.94f, 6f), Role.CORNER))
         men += corners
@@ -312,7 +315,7 @@ object PlayDiagram {
         repeat(db - 2) { men += Defender(safetySpots[it], Role.SAFETY) }
 
         val coverage = play?.coverage
-        val reference = lineUp(Personnel.P_11, "Doubles")
+        val reference = lineUp(Personnel.P_11, "Shotgun Doubles")
         val lines = mutableListOf<Line>()
         val zones = mutableListOf<Zone>()
 
@@ -330,7 +333,7 @@ object PlayDiagram {
 
         if (play != null) {
             // A box add rolls a safety down; a box less drops a backer.
-            if (play.box > 0) safeties.firstOrNull { it !in deep }?.let { it.at = Spot(0.42f, 5.5f) }
+            if (play.box > 0) safeties.firstOrNull { it !in deep }?.let { it.at = Spot(0.5f, 7f) }
             if (play.box < 0) backers.firstOrNull { it !in deep }?.let { it.at = Spot(it.at.x, 7f) }
 
             val rushers = (backers + safeties + corners).filter { it !in deep }.take(play.rushers)
@@ -339,12 +342,12 @@ object PlayDiagram {
             val cover = men.filter { it.role != Role.LINE && it !in deep && it !in rushers }
             val targets = reference.skill.map { it.second }
             if (coverage != null && coverage.man) {
-                val free = targets.toMutableList()
-                cover.sortedBy { if (it.role == Role.BACKER) 1 else 0 }.forEach { d ->
-                    val t = free.minByOrNull { kotlin.math.abs(it.x - d.at.x) } ?: return@forEach
-                    free.remove(t)
-                    lines += Line(listOf(d.at, Spot(t.x, 2f)), LineKind.MAN)
-                }
+                // Paired left to right, so no two assignments cross; spare men are the
+                // ones nearest the ball (backs first), spare defenders sit in the middle.
+                val covered = targets.sortedBy { kotlin.math.abs(it.x - 0.5f) }.drop(maxOf(0, targets.size - cover.size))
+                    .sortedBy { it.x }
+                val covering = cover.sortedBy { if (it.role == Role.BACKER) 1 else 0 }.take(covered.size).sortedBy { it.at.x }
+                covering.zip(covered).forEach { (d, t) -> lines += Line(listOf(d.at, Spot(t.x, 2f)), LineKind.MAN) }
             } else if (coverage != null) {
                 deep.forEach { zones += Zone(Spot(it.at.x, it.at.y + 2f), 0.5f / deepCount.coerceAtLeast(1) * 0.9f, 4f) }
                 cover.forEach { zones += Zone(Spot(it.at.x, maxOf(it.at.y, 5f)), 0.08f, 2.5f) }

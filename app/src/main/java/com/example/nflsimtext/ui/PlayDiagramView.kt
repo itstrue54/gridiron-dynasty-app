@@ -1,6 +1,9 @@
 package com.example.nflsimtext.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -8,6 +11,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -21,14 +26,41 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import com.example.nflsimtext.ui.PlayDiagram.Kind
 import com.example.nflsimtext.ui.PlayDiagram.LineKind
+import com.example.nflsimtext.ui.components.PrimaryButton
+import com.nflsim.engine.playbook.Play
 import com.example.nflsimtext.ui.theme.NdTheme
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
 
 /** Yards shown: the backfield to the deep routes. */
-private const val Y_MIN = -8f
-private const val Y_MAX = 22f
+private const val Y_MIN = -7f
+private const val Y_MAX = 21f
+
+/**
+ * The window above the play call: the drawn play and, once the user has
+ * [picked] one of his own, the button that snaps it. The play chips sit
+ * below, often off screen by the time he taps one, so a pick scrolls the
+ * window and its button back into view.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun PlayCallWindow(
+    drawing: PlayDiagram.Drawing,
+    title: String,
+    picked: Play?,
+    confirm: String,
+    onConfirm: (Play) -> Unit,
+) {
+    val requester = remember { BringIntoViewRequester() }
+    LaunchedEffect(picked) { if (picked != null) requester.bringIntoView() }
+    Column(Modifier.bringIntoViewRequester(requester)) {
+        PlayDiagramView(drawing, title)
+        picked?.let { play ->
+            PrimaryButton(confirm, { onConfirm(play) }, Modifier.fillMaxWidth().padding(top = NdTheme.spacing.s))
+        }
+    }
+}
 
 /**
  * The play, drawn: Os for the offence, Xs for the defence, routes and run
@@ -46,7 +78,7 @@ fun PlayDiagramView(drawing: PlayDiagram.Drawing, title: String, modifier: Modif
             .clearAndSetSemantics { contentDescription = "$title: ${drawing.caption}" },
     ) {
         Text(title.uppercase(), style = NdTheme.type.label, color = c.chalkDim)
-        Canvas(Modifier.fillMaxWidth().height(190.dp).padding(vertical = NdTheme.spacing.xs)) {
+        Canvas(Modifier.fillMaxWidth().height(200.dp).padding(vertical = NdTheme.spacing.xs)) {
             val pad = 10.dp.toPx()
             fun at(s: PlayDiagram.Spot) = Offset(
                 pad + s.x * (size.width - 2 * pad),
@@ -94,7 +126,7 @@ fun PlayDiagramView(drawing: PlayDiagram.Drawing, title: String, modifier: Modif
                 }
             }
 
-            val r = 6.dp.toPx()
+            val r = 5.5.dp.toPx()
             val defending = drawing.defense.isNotEmpty()
             drawing.offense.forEach { m ->
                 val p = at(m.at)
