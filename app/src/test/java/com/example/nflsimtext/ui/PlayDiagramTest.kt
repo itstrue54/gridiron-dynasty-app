@@ -1,0 +1,105 @@
+package com.example.nflsimtext.ui
+
+import com.example.nflsimtext.ui.PlayDiagram.Kind
+import com.example.nflsimtext.ui.PlayDiagram.LineKind
+import com.nflsim.engine.playbook.Formation
+import com.nflsim.engine.playbook.Play
+import com.nflsim.engine.playbook.Playbooks
+import com.nflsim.engine.sim.RunConcept
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** The drawn play above the play call: it must draw the call the engine plays. */
+class PlayDiagramTest {
+
+    private val offenseBooks = listOf("OFF_AIR_RAID", "OFF_GAP_POWER", "OFF_RUN_HEAVY_PRO", "OFF_SPREAD_OPTION",
+        "OFF_VERTICAL", "OFF_WEST_COAST", "OFF_WIDE_ZONE").map(Playbooks::forScheme)
+    private val defenseBooks = listOf("DEF_335_MULTIPLE", "DEF_34_ONE_GAP", "DEF_34_TWO_GAP", "DEF_425_NICKEL",
+        "DEF_43_OVER", "DEF_43_UNDER", "DEF_COVER3_MATCH", "DEF_MAN_BLITZ", "DEF_TAMPA_2").map(Playbooks::forScheme)
+
+    private val offensePlays: List<Pair<Formation, Play>> = offenseBooks.flatMap { it.plays }
+    private val defensePlays: List<Pair<Formation, Play>> = defenseBooks.flatMap { it.plays }
+
+    private fun List<PlayDiagram.Man>.count(kind: Kind) = count { it.kind == kind }
+
+    @Test
+    fun `every offensive formation lines up eleven by its personnel`() {
+        offenseBooks.flatMap { it.formations }.forEach { f ->
+            val d = PlayDiagram.offense(f, null)
+            val p = f.personnel!!
+            assertEquals(f.name, 11, d.offense.size)
+            assertEquals(f.name, 5, d.offense.count(Kind.LINEMAN))
+            assertEquals(f.name, 1, d.offense.count(Kind.QB))
+            assertEquals(f.name, p.backs, d.offense.count(Kind.BACK))
+            assertEquals(f.name, p.tightEnds, d.offense.count(Kind.TIGHT_END))
+            assertEquals(f.name, p.receivers, d.offense.count(Kind.RECEIVER))
+            assertTrue(f.name, d.offense.all { it.at.x in 0f..1f })
+            assertTrue(f.name, d.lines.isEmpty())
+            assertEquals(f.name, d.caption)
+        }
+    }
+
+    @Test
+    fun `the first read is the man the engine throws to`() {
+        offensePlays.filter { !it.second.isRun }.forEach { (f, play) ->
+            val p = f.personnel!!
+            // skillPlayers: receivers, then tight ends, then backs (Lineup.kt).
+            val order = List(p.receivers) { Kind.RECEIVER } + List(p.tightEnds) { Kind.TIGHT_END } +
+                List(p.backs) { Kind.BACK }
+            val d = PlayDiagram.offense(f, play)
+            val key = d.offense.filter { it.key }
+            assertEquals("${f.name} ${play.name}", 1, key.size)
+            assertEquals("${f.name} ${play.name}", order[play.target.coerceIn(0, order.size - 1)], key.single().kind)
+            assertTrue("${f.name} ${play.name}", d.lines.all { l -> l.points.all { it.x in 0f..1f } })
+        }
+        val wc = Playbooks.forScheme("OFF_WEST_COAST").plays
+            .first { (f, p) -> f.name == "Singleback Doubles" && p.name == "Spacing" }
+        assertEquals(Kind.BACK, PlayDiagram.offense(wc.first, wc.second).offense.single { it.key }.kind)
+    }
+
+    @Test
+    fun `kept-in blockers match the call, and play action fakes once`() {
+        offensePlays.filter { !it.second.isRun }.forEach { (f, play) ->
+            val d = PlayDiagram.offense(f, play)
+            assertEquals("${f.name} ${play.name}", play.protect, d.lines.count { it.kind == LineKind.BLOCK })
+            assertEquals("${f.name} ${play.name}", if (play.playAction) 1 else 0,
+                d.lines.count { it.kind == LineKind.FAKE })
+        }
+    }
+
+    @Test
+    fun `a run draws one carrier line, from the quarterback on a sneak or keeper`() {
+        offensePlays.filter { it.second.isRun }.forEach { (f, play) ->
+            val d = PlayDiagram.offense(f, play)
+            val runs = d.lines.filter { it.kind == LineKind.RUN && it.key }
+            assertEquals("${f.name} ${play.name}", 1, runs.size)
+            if (play.run == RunConcept.QB_SNEAK || play.run == RunConcept.QB_KEEP) {
+                assertEquals("${f.name} ${play.name}", d.offense.single { it.kind == Kind.QB }.at, runs.single().points.first())
+            }
+            assertTrue("${f.name} ${play.name}", d.caption.contains(f.name) && d.caption.contains(play.name))
+        }
+    }
+
+    @Test
+    fun `every defensive call fields eleven, with its rushers, shell and coverage`() {
+        defensePlays.forEach { (f, play) ->
+            val d = PlayDiagram.defense(f, play)
+            val c = play.coverage!!
+            val what = "${f.name} ${play.name}"
+            assertEquals(what, 11, d.defense.size)
+            assertEquals(what, play.rushers, d.lines.count { it.kind == LineKind.BLITZ })
+            assertEquals(what, !c.man, d.zones.isNotEmpty())
+            assertEquals(what, c.man, d.lines.any { it.kind == LineKind.MAN && !it.key })
+            assertEquals(what, c.deepDefenders, d.defense.count { it.at.y >= 10f })
+            assertTrue(what, d.defense.all { it.at.x in 0f..1f })
+            assertTrue(what, d.caption.contains(f.name) && d.caption.contains(play.name))
+            if (play.bracket != null) assertEquals(what, 2, d.lines.count { it.kind == LineKind.MAN && it.key })
+        }
+        defenseBooks.flatMap { it.formations }.forEach { f ->
+            val d = PlayDiagram.defense(f, null)
+            assertEquals(f.name, 11, d.defense.size)
+            assertEquals(f.name, d.caption)
+        }
+    }
+}
