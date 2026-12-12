@@ -8,8 +8,11 @@ Make quarterbacks and defences play as smart, or as dumb, as their ratings say.
 Today a pass is one throw to one named receiver, open or not, and nobody adjusts
 before the snap. After this change:
 
-- the quarterback reads the defence at the line and can change the call;
-- the defence disguises what it is doing and adjusts too;
+- the coordinator gives the quarterback two audibles with every call, and the
+  quarterback reads the defence at the line and audibles if he judges he should;
+- the defence disguises what it is doing, and its on-field leader (usually a
+  linebacker or safety) reads the offence and can switch to one of his two
+  alternates too;
 - after the snap the quarterback works through up to four reads, and gets
   further, faster and more accurately the better he is;
 - the play's text tells it one stage at a time, revealed in beats.
@@ -28,9 +31,10 @@ should a disciplined secondary and a careless one.
 
 ## Goals
 
-1. Pre-snap: the quarterback's read of the coverage and the box, rated against
-   the defence's disguise, can change the call. The defence can disguise its
-   shell, show a blitz and drop out, and check out of a call.
+1. Pre-snap: every call carries two audibles on each side. The quarterback's
+   read, rated against the defence's disguise, decides whether he audibles; the
+   defensive leader's read, rated against the quarterback, decides whether the
+   defence answers. Neither guarantees a good play.
 2. Post-snap: a progression of up to four reads, timed against the protection,
    with better quarterbacks reading faster, moving on sooner and misreading less.
 3. Ratings that passes ignore today do the work: Play Recognition and
@@ -44,10 +48,10 @@ should a disciplined secondary and a careless one.
 
 ## Non-goals
 
-- No change to how coordinators choose a play: `PlayCaller` still picks the
-  concept, protection, play action and first read. The new logic runs after the
-  call is made.
-- No new play-by-play for runs beyond a pre-snap stage (a check, a front). The
+- No change to how coordinators choose the called play: `PlayCaller` still
+  picks it as now, then also picks two audibles. The new logic runs after the
+  calls are made.
+- No new play-by-play for runs beyond the pre-snap stage (an audible, the leader's answer). The
   run itself resolves as now.
 - No change to special teams, kneels or spikes.
 - No drawn animation of the progression; the play window only numbers the reads.
@@ -105,29 +109,46 @@ it.
 
 ## The design
 
-### The pre-snap stage (every snap)
+### The pre-snap stage (every snap, every game in the league)
 
-1. **The defence shows a look.** It shows its real shell or a disguise. The
+The user's revision (2026-12-12): each coordinator hands his quarterback - and
+each defensive coordinator his defensive leader - **two audibles** with the
+call. Everything below applies to all 32 clubs, in every game, played by the
+user or not.
+
+1. **The call comes with two audibles.** With every offensive call the
+   coordinator picks two alternates from the same formation in his book, each
+   meant to beat a look the called play fears: typically one run (for a light
+   box or soft shell) and one pass (a quick throw for pressure or a stacked
+   box). The defensive coordinator does the same for his call: two alternate
+   coverages or pressures from the same front.
+2. **The defence shows a look.** It shows its real shell or a disguise. The
    chance to disguise, and how good the disguise is, come from the secondary's
    Discipline and Play Recognition and the scheme. Three disguises: a rotation
    (shows two deep, plays one, or the reverse), a sim (shows a blitz, drops
    out), and a creeper (shows coverage, sends one). Shown and real calls are
    both kept.
-2. **The quarterback reads it.** His read - quarterback Play Recognition
-   and Awareness against the disguise - lands on the real coverage
-   and box, or on the shown look (a misread). An undisguised look is read right
-   almost always.
-3. **The offence may check.** What he can change is capped by trust: a rookie
-   (or low Awareness) gets one kind of check, a veteran the menu. Checks:
-   - run, when he reads a light box against a pass call;
-   - pass, when he reads a stacked box against a run call;
-   - keep a back or tight end in, when he reads pressure;
-   - hot route the first read to a quick concept, against press or zero cover;
-   - flip the first read to the other side, away from a bracket.
-   A check made on a misread is a check into the wrong thing, and plays so.
-4. **The defence may check back.** Against an empty backfield a blitz becomes
-   coverage; against heavy personnel the box adds a man. Rated on the defence's
-   Play Recognition.
+3. **The quarterback reads it.** His read - quarterback Play Recognition and
+   Awareness against the disguise - lands on the real coverage and box, or on
+   the shown look (a misread). An undisguised look is read right almost always.
+4. **He audibles if he thinks he should.** He weighs the called play and his
+   two audibles against what he believes he sees, and switches when an audible
+   looks clearly better. How far "clearly" is, and how good his judgment of
+   "better" is, come from his ratings: a sharp veteran audibles when he should
+   and stays put when he shouldn't; a raw one audibles at shadows or never.
+   He can only audible to one of the two; he cannot invent a play. An audible
+   made on a misread is an audible into the wrong play, and plays so.
+5. **The defensive leader answers.** Each defence has a leader on the field:
+   its linebacker or safety highest in Play Recognition and Awareness (a lineman
+   or corner only if no linebacker or safety is on). He reads the offence -
+   its formation and any audible, rated against the quarterback's Awareness -
+   and may switch to one of his coordinator's two alternates when he reads that
+   one as clearly better. A bad read sends the defence into the wrong call. If
+   the quarterback audibled, the leader's read comes after it, so a good leader
+   can answer an audible and a poor one can't.
+6. **The snap plays out.** The final calls resolve through the normal run or
+   pass resolution, so an audible is never a guaranteed win: a good audible into
+   a good defence, or into a defence whose leader answered it, can still fail.
 
 Pre-snap penalties keep their current place (before anything moves).
 
@@ -162,8 +183,9 @@ read lines, and the result line (which stays the log's `text`, so everything
 that reads `text` today - crowd, win probability, recaps - is unchanged).
 
 Lines are written from `narrative/plays.json` with new keys for each stage
-(reads the look, fooled by the rotation, checks to a run, slides the protection,
-read 1 covered, read 2 open, locks on, jumps the route...). A routine snap is
+(reads the look, fooled by the rotation, audibles to the run, stays with the
+call, the leader answers, read 1 covered, read 2 open, locks on, jumps the
+route...). A routine snap is
 two or three beats; a big play or a turnover can be four or five.
 
 On screen (option A):
@@ -176,30 +198,36 @@ On screen (option A):
 - The result card's detail adds a short summary: "Read 2 of 3 · saw the
   rotation" or "Fooled by the rotation · forced read 1".
 
-### The user's own calls (builder-check calls, 2026-12-12)
+### The user's own calls
 
-- The user's call sets the first read and the concept, as the play window draws
+- The user's call sets the play and its first read, as the play window draws
   it. The play window numbers the reads 1-4 from the same read order the engine
   uses. The window stays pre-snap only: it draws the call, never the snap.
-- **Checks are on by default.** His players adjust at the line as CPU players
-  do: his quarterback can check out of his call, and his defence can check back
-  out of his defensive call (a blitz into coverage against empty).
+- **His audibles (proposal).** When he picks a play, his coordinator fills in
+  its two audibles, shown under the window ("Audibles: HB Inside Zone, Double
+  Slants"); he can tap one to swap it for another play in the same formation.
+  On defence, the same for his two alternates. Taking the coordinator's call
+  takes his audibles as well.
+- **His players audible as anyone's do.** His quarterback can audible out of
+  his call and his defensive leader out of his defensive call, judged on their
+  ratings exactly as the CPU's are.
 - **One setting, "Adjust at the line" (on by default), turns both off** - but
   only on snaps he calls himself in a live game. Snaps he leaves to the
-  coordinator, and his club's simmed games, always play as the CPU's do, so his
-  club never plays a different game from the other 31 when he isn't calling.
-  It is an app setting passed to the snap caller, not saved in the dynasty.
+  coordinator, and every simmed game, always play as above, so his club never
+  plays a different game from the other 31 when he isn't calling. It is an app
+  setting passed to the snap caller, not saved in the dynasty.
 - **Disguises always happen,** his own included: they are how his players play,
   not a call he makes. He does not pick a disguise.
 - **The draws don't shift.** The pre-snap stage draws from its own split of the
-  snap's `Rng`, always taken whether or not a check is allowed, so turning the
-  setting off - or returning the coordinator's suggestion every snap - keeps
-  `SnapCaller`'s promise that it plays draw for draw as the coordinators would.
-- **What the log names.** `offenseCall` is the call that ran (after any check);
-  `defenseCall` is the real defence, not the shown look. A check and a misread
-  are told in the stages ("checks from Dagger to HB Inside Zone", "reads two
-  deep, it rotates to Cover 3"), so the names under the result never contradict
-  them.
+  snap's `Rng`, always taken whether or not an audible is allowed, so turning
+  the setting off - or returning the coordinator's suggestion every snap -
+  keeps `SnapCaller`'s promise that it plays draw for draw as the coordinators
+  would.
+- **What the log names.** `offenseCall` and `defenseCall` are the calls that
+  ran, after any audible; `defenseCall` is the real defence, not the shown
+  look. An audible and a misread are told in the stages ("Reyes sees six in the
+  box and audibles to HB Inside Zone", "Banks reads it and slants the front"),
+  so the names under the result never contradict them.
 
 ### Calibration
 
@@ -211,7 +239,7 @@ default is reported in its `tune:` commit with the bands it moves, and logged in
 `docs/CALIBRATION.md`; old saves pick up changed defaults except where the user
 overrode a value. The likely movers are
 completion %, INT rate, sacks per game, yards per attempt, passing TDs and
-third-down conversion; also run/pass attempts, since checks move them.
+third-down conversion; also run/pass attempts, since audibles move them.
 
 **Target share (builder-check call).** §13.2 has no band for it, so the
 baseline is today's measured share of targets by position (WR1, WR2, WR3, TE,
@@ -227,10 +255,12 @@ Each pass goes in `docs/CALIBRATION.md`.
 - Where the read orders live: a `reads.json` resource (preferred, per AGENTS
   rule 8) or derived from concept depth. Either way the app's play window and
   the engine use one source.
-- The exact disguise, recognition, trust and bar formulas, as long as they use
-  the ratings named here and every coefficient is a `TuningTable` field.
+- The exact disguise, recognition and audible-judgment formulas, as long as
+  they use the ratings named here and every coefficient is a `TuningTable`
+  field.
+- How the coordinator picks the two audibles (by situation and what the called
+  play fears), as long as they come from the same formation or front in his
+  book, so each has a playbook name.
 - How the stages are typed in the log: plain strings, or a small kind + text so
   the UI can style a pre-snap line differently. Both are fine if old saves load.
-- Whether the "turn off checks" setting lives in the dynasty or the app's
-  settings; it must reach the snap caller for the user's snaps only.
 - Reveal timing within the app's motion tokens.
