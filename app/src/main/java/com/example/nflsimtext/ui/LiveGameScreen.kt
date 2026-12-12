@@ -353,7 +353,8 @@ private fun OffenseCall(ask: LiveGame.Ask.Offense, game: LiveGame, book: Playboo
     var formation by remember(ask) { mutableStateOf(named?.first?.takeIf { it != Playbooks.CLOCK } ?: book.formations.first()) }
     // A play picked from the chips waits for "Run this play"; the window draws it.
     var picked by remember(ask) { mutableStateOf<Play?>(null) }
-    val coordinators = named?.second?.takeIf { named.first == formation }
+    // His call drawn as he made it: the sheet's nearest play with his own details.
+    val coordinators = named?.second?.takeIf { named.first == formation }?.let { PlayDiagram.asCalled(it, ask.suggested) }
     val late = ask.snap.state.let { it.quarter >= 4 || (it.quarter == 2 && it.secondsLeft <= 120) }
     SituationBlock("Your call", meta = "Offense") {
         PlayCallWindow(
@@ -402,7 +403,8 @@ private fun DefenseCall(ask: LiveGame.Ask.Defense, game: LiveGame, book: Playboo
     val named = Playbooks.nameOf(book, ask.suggested)
     var formation by remember(ask) { mutableStateOf(named?.first ?: book.formations.first()) }
     var picked by remember(ask) { mutableStateOf<Play?>(null) }
-    val coordinators = named?.second?.takeIf { named.first == formation }
+    // His call drawn as he made it: the sheet's nearest play with his own details.
+    val coordinators = named?.second?.takeIf { named.first == formation }?.let { PlayDiagram.asCalled(it, ask.suggested) }
     SituationBlock("Your call", meta = "Defense") {
         PlayCallWindow(
             PlayDiagram.defense(formation, picked ?: coordinators),

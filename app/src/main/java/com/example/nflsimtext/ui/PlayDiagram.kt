@@ -4,6 +4,8 @@ import com.nflsim.engine.playbook.Formation
 import com.nflsim.engine.playbook.Play
 import com.nflsim.engine.sim.Coverage
 import com.nflsim.engine.sim.DefensiveFront
+import com.nflsim.engine.sim.DefensivePlayCall
+import com.nflsim.engine.sim.OffensivePlayCall
 import com.nflsim.engine.sim.PassConcept
 import com.nflsim.engine.sim.Personnel
 import com.nflsim.engine.sim.RunConcept
@@ -39,6 +41,22 @@ object PlayDiagram {
         val zones: List<Zone>,
         val caption: String,
     )
+
+    /**
+     * The coordinator's call as the sheet's [play] it reads as (`Playbooks.nameOf`
+     * is the nearest play), with the details he actually chose: his target,
+     * blockers and fake are his own, not the sheet's.
+     */
+    fun asCalled(play: Play, call: OffensivePlayCall): Play = when (call) {
+        is OffensivePlayCall.Pass -> play.copy(target = call.primaryTarget, protect = call.extraProtectors,
+            playAction = call.playAction)
+        is OffensivePlayCall.Run -> play.copy(playAction = call.playAction)
+        else -> play
+    }
+
+    /** The same for a defensive call: his rushers, box and bracket. */
+    fun asCalled(play: Play, call: DefensivePlayCall): Play =
+        play.copy(rushers = call.extraRushers, box = call.boxAdd, bracket = call.doubledTarget)
 
     // ---- offence ---------------------------------------------------------
 
@@ -102,6 +120,7 @@ object PlayDiagram {
             addAll(l.drop(1) + r.drop(1))
         }
 
+        // The tailback first: skillPlayers lists RB1 before the fullback (Lineup.kt).
         val backs = buildList {
             val iForm = listOf("i-form", "power i", "strong i").any { it in n } || n == "goal line"
             val proSet = "pro set" in n
@@ -113,8 +132,8 @@ object PlayDiagram {
                 }
                 personnel.backs >= 2 && proSet -> { add(Spot(0.44f, -5f)); add(Spot(0.56f, -5f)) }
                 personnel.backs >= 2 && iForm -> {
-                    add(Spot(if ("strong" in n) 0.555f else 0.5f, -4f))
                     add(Spot(0.5f, -7f))
+                    add(Spot(if ("strong" in n) 0.555f else 0.5f, -4f))
                 }
                 shotgun -> {
                     add(Spot(0.565f, -5f))
@@ -125,8 +144,8 @@ object PlayDiagram {
                     if (personnel.backs >= 2) add(Spot(0.56f, -4f))
                 }
                 else -> {
-                    if (personnel.backs >= 2) add(Spot(0.5f, -4f))
                     add(Spot(0.5f, -6.5f))
+                    if (personnel.backs >= 2) add(Spot(0.5f, -4f))
                 }
             }
         }
@@ -151,14 +170,14 @@ object PlayDiagram {
         if (play?.run != null) {
             val concept = play.run!!
             val carrier = if (concept == RunConcept.QB_SNEAK || concept == RunConcept.QB_KEEP) lineup.qb
-            else lineup.backs.lastOrNull() ?: lineup.qb
+            else lineup.backs.firstOrNull() ?: lineup.qb
             lines += Line(runPath(concept, carrier), LineKind.RUN, key = true)
             if (concept == RunConcept.POWER || concept == RunConcept.COUNTER || concept == RunConcept.TRAP) {
                 // The backside guard pulls to lead it.
                 val guard = lineup.line[1]
                 lines += Line(listOf(guard, Spot(guard.x + 0.04f, guard.y - 1f), Spot(0.6f, 0.4f)), LineKind.BLOCK)
             }
-            if (concept == RunConcept.QB_KEEP) lineup.backs.lastOrNull()?.let { rb ->
+            if (concept == RunConcept.QB_KEEP) lineup.backs.firstOrNull()?.let { rb ->
                 lines += Line(listOf(lineup.qb, Spot(rb.x, rb.y + 1f)), LineKind.FAKE)
             }
             caption = "${formation.name} · ${play.name} - ${concept.label}"
@@ -178,7 +197,7 @@ object PlayDiagram {
                 }
             }
             if (play.playAction) {
-                val rb = lineup.backs.last()
+                val rb = lineup.backs.first()
                 lines += Line(listOf(lineup.qb, Spot(rb.x, rb.y + 1f)), LineKind.FAKE)
             }
             val bits = buildList {
@@ -203,7 +222,7 @@ object PlayDiagram {
         val base = when (kind) {
             Kind.RECEIVER -> "WR"
             Kind.TIGHT_END -> "TE"
-            else -> if (sameKind > 1 && nth == 1) "FB" else "RB"
+            else -> if (sameKind > 1 && nth == 2) "FB" else "RB"
         }
         return when {
             kind == Kind.RECEIVER -> "$base$nth"

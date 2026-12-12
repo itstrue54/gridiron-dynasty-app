@@ -5,6 +5,12 @@ import com.example.nflsimtext.ui.PlayDiagram.LineKind
 import com.nflsim.engine.playbook.Formation
 import com.nflsim.engine.playbook.Play
 import com.nflsim.engine.playbook.Playbooks
+import com.nflsim.engine.sim.Coverage
+import com.nflsim.engine.sim.DefensiveFront
+import com.nflsim.engine.sim.DefensivePlayCall
+import com.nflsim.engine.sim.OffensivePlayCall
+import com.nflsim.engine.sim.PassConcept
+import com.nflsim.engine.sim.Personnel
 import com.nflsim.engine.sim.RunConcept
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -101,5 +107,40 @@ class PlayDiagramTest {
             assertEquals(f.name, 11, d.defense.size)
             assertEquals(f.name, d.caption)
         }
+    }
+
+    @Test
+    fun `the coordinator's call is drawn as he called it, not as the nearest play on the sheet`() {
+        val (f, sheet) = Playbooks.forScheme("OFF_WEST_COAST").plays
+            .first { (f, p) -> f.personnel == Personnel.P_11 && p.pass == PassConcept.DIG && p.target == 0 }
+        // He throws the dig to the tight end (index 3), keeps one in and fakes the handoff.
+        val call = OffensivePlayCall.Pass(PassConcept.DIG, Personnel.P_11, playAction = true, extraProtectors = 1, primaryTarget = 3)
+        val d = PlayDiagram.offense(f, PlayDiagram.asCalled(sheet, call))
+        assertEquals(Kind.TIGHT_END, d.offense.single { it.key }.kind)
+        assertEquals(1, d.lines.count { it.kind == LineKind.BLOCK })
+        assertEquals(1, d.lines.count { it.kind == LineKind.FAKE })
+
+        val (front, cover) = Playbooks.forScheme("DEF_43_OVER").plays
+            .first { (f, p) -> f.front == DefensiveFront.FOUR_THREE_OVER && p.coverage == Coverage.COVER_1 }
+        val blitz = DefensivePlayCall(DefensiveFront.FOUR_THREE_OVER, Coverage.COVER_1, extraRushers = 2, boxAdd = 0, doubledTarget = 0)
+        val dd = PlayDiagram.defense(front, PlayDiagram.asCalled(cover, blitz))
+        assertEquals(2, dd.lines.count { it.kind == LineKind.BLITZ })
+        assertEquals(2, dd.lines.count { it.kind == LineKind.MAN && it.key })
+    }
+
+    @Test
+    fun `two backs line up as the engine orders them - the tailback first`() {
+        offenseBooks.flatMap { it.formations }
+            .filter { f -> f.personnel!!.backs == 2 && !f.name.contains("Empty") }
+            .forEach { f ->
+                val backs = PlayDiagram.offense(f, null).offense.filter { it.kind == Kind.BACK }
+                // skillPlayers puts RB1 before the fullback: back #0 is the deeper man.
+                assertTrue(f.name, backs[0].at.y <= backs[1].at.y)
+            }
+        val (f, p) = Playbooks.forScheme("OFF_GAP_POWER").plays.first { (f, p) -> f.name == "Strong I" && p.name == "Flat-Curl" }
+        val d = PlayDiagram.offense(f, p)
+        assertTrue(d.caption, d.caption.endsWith("first read RB"))
+        val backs = d.offense.filter { it.kind == Kind.BACK }
+        assertTrue(backs[0].key)
     }
 }
