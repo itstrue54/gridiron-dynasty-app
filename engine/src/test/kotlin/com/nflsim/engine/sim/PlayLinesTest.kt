@@ -68,6 +68,11 @@ class PlayLinesTest {
         "turnover" to setOf("team"),
         "downs" to setOf("team"),
         "safety" to setOf("team"),
+        "presnap.read" to setOf("qb", "look"),
+        "presnap.fooled" to setOf("qb", "shown", "look"),
+        "presnap.audible" to setOf("qb", "play"),
+        "presnap.stay" to setOf("qb"),
+        "presnap.answer" to setOf("leader", "play"),
     )
 
     /** Pieces spliced into another line rather than read on their own. */

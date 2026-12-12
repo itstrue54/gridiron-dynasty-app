@@ -547,5 +547,58 @@
     "He's down in the end zone. Safety! Two for {team}.",
     "Safety! A two-point play for {team}.",
     "Brought down for a safety! Two points to {team}."
+  ],
+  "presnap.read": [
+    "{qb} reads through the disguise: it's {look}.",
+    "The defense tries to hide it, but {qb} sees {look}.",
+    "{qb} isn't fooled. He calls out {look}.",
+    "{qb} points out the coverage: {look}.",
+    "The look changes late, and {qb} sees it coming: {look}.",
+    "{qb} reads it before the snap: {look}.",
+    "{qb} spots the disguise and knows it's {look}.",
+    "A late shift, but {qb} has it: {look}.",
+    "{qb} sees what they're really in: {look}."
+  ],
+  "presnap.fooled": [
+    "{qb} reads {shown}. At the snap it's {look}.",
+    "The defense shows {shown} and plays {look}. {qb} bites.",
+    "{qb} thinks he sees {shown}, but it turns into {look}.",
+    "A disguise: {shown} before the snap, {look} after it. {qb} is fooled.",
+    "{qb} reads {shown}; the defense rotates to {look}.",
+    "It looks like {shown} to {qb}. It's {look}.",
+    "{qb} is fooled by the look: {shown} becomes {look}.",
+    "The defense hides it well. {qb} expects {shown} and gets {look}."
+  ],
+  "presnap.audible": [
+    "{qb} audibles to {play}.",
+    "{qb} checks out of it and into {play}.",
+    "{qb} doesn't like the look and changes to {play}.",
+    "At the line, {qb} switches to {play}.",
+    "{qb} waves everyone off and calls {play}.",
+    "{qb} kills the call and goes to {play}.",
+    "{qb} barks the change: {play}.",
+    "{qb} sees something he likes better and audibles to {play}.",
+    "{qb} changes the play at the line to {play}."
+  ],
+  "presnap.stay": [
+    "{qb} thinks about changing it, and stays with the call.",
+    "{qb} looks over the defense and keeps the play.",
+    "{qb} hesitates, then sticks with the call.",
+    "No change from {qb}; he runs it as called.",
+    "{qb} takes a long look and leaves the call alone.",
+    "{qb} considers an audible and decides against it.",
+    "{qb} surveys the defense and lets the call stand.",
+    "{qb} almost checks out of it, but stays put."
+  ],
+  "presnap.answer": [
+    "{leader} reads it and changes the defense to {play}.",
+    "{leader} sees it coming and calls {play}.",
+    "{leader} answers the look with {play}.",
+    "On the other side, {leader} switches the call to {play}.",
+    "{leader} barks out a change: {play}.",
+    "{leader} isn't having it and moves the defense into {play}.",
+    "{leader} checks the defense to {play}.",
+    "The defense adjusts too: {leader} calls {play}.",
+    "{leader} recognizes it and sets the defense in {play}."
   ]
 }

@@ -38,6 +38,7 @@ data class TuningTable(
     val needs: Needs = Needs(),
     val honours: Honours = Honours(),
     val scouting: Scouting = Scouting(),
+    val preSnap: PreSnap = PreSnap(),
 ) {
     @Serializable
     data class Passing(
@@ -1564,6 +1565,57 @@ data class TuningTable(
         val budgetRange: Float = 0.45f,
         val spreadWidth: Float = 6f,
         val leftover: Float = 0.08f,
+    )
+
+    /**
+     * Before the snap (SPEC 5.3): the look a defence shows, the quarterback's
+     * read of it, his audible, and the defensive leader's answer. One fit
+     * table judges both sides: positive suits the offence.
+     */
+    @Serializable
+    data class PreSnap(
+        /** Chance a defence disguises at a secondary of 70 Discipline and Play Recognition. */
+        val disguiseBase: Float = 0.30f,
+        /** Disguise chance per point of the secondary's average above 70. */
+        val disguiseRating: Float = 0.010f,
+        /** The most often a defence disguises. */
+        val disguiseMax: Float = 0.60f,
+        /** Of the disguises that aren't a creeper (a blitz shown as coverage), the share that show a blitz and drop (a sim) rather than rotate. */
+        val simShare: Float = 0.35f,
+        /** How often an undisguised look is read right, whoever reads it. */
+        val undisguisedReadRate: Float = 0.97f,
+        /** Logit of reading a disguise right at a quarterback of 70 against a disguise of no strength. */
+        val readBase: Float = 0.9f,
+        /** Logit per point of the quarterback's Play Recognition and Awareness above 70. */
+        val readSkill: Float = 0.06f,
+        /** Logit a full-strength disguise takes off the read (strength runs 0 to 1). */
+        val disguiseWeight: Float = 1.6f,
+        /** Fit per man the box is light (or heavy) of seven, for a run; a pass gets the other side of it, scaled by passBoxShare. */
+        val fitBoxPerMan: Float = 0.8f,
+        /** The share of a box's fit a pass takes, the other way round. */
+        val passBoxShare: Float = 0.4f,
+        /** Fit of a quick pass or a screen against a blitz. */
+        val fitQuickVsBlitz: Float = 1.0f,
+        /** Air yards from which a pass counts as a deep shot in the fit table. */
+        val deepAirYards: Int = 18,
+        /** Fit a deep pass loses against a blitz. */
+        val fitDeepVsBlitz: Float = 0.8f,
+        /** Fit of a deep pass per deep defender fewer than two (more than two costs the same). */
+        val fitDeepPerSafety: Float = 0.4f,
+        /** Fit of a man-beater (slant, crosser) against man, and of a route that stops against zone. */
+        val fitCoverageBeater: Float = 0.5f,
+        /** A run against a blitz: the rush runs itself out of the play. */
+        val fitRunVsBlitz: Float = 0.3f,
+        /** How much better an audible must look than the call before he switches. */
+        val audibleBar: Float = 0.5f,
+        /** Judgment noise (sd of a fit) at Awareness 70; it scales with how far below 100 he is. */
+        val judgmentNoise: Float = 0.5f,
+        /** Logit of the leader reading the offence right when he and the quarterback are even. */
+        val leaderReadBase: Float = 1.0f,
+        /** Logit per point of the leader's Play Recognition and Awareness above the quarterback's Awareness. */
+        val leaderSkill: Float = 0.06f,
+        /** How much better an alternate must look before the leader switches. */
+        val leaderBar: Float = 0.5f,
     )
 
     companion object {
