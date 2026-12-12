@@ -31,6 +31,7 @@ import com.example.nflsimtext.ui.components.TeamScore
 import com.example.nflsimtext.ui.theme.NdTheme
 import com.nflsim.engine.model.Team
 import com.nflsim.engine.playbook.Formation
+import com.nflsim.engine.playbook.Play
 import com.nflsim.engine.playbook.Playbook
 import com.nflsim.engine.playbook.Playbooks
 import com.nflsim.engine.season.Dynasty
@@ -350,12 +351,24 @@ private fun OffenseCall(ask: LiveGame.Ask.Offense, game: LiveGame, book: Playboo
     val named = Playbooks.nameOf(book, ask.suggested)
     // A clock call (kneel, spike) has its own row, not a formation of the book's.
     var formation by remember(ask) { mutableStateOf(named?.first?.takeIf { it != Playbooks.CLOCK } ?: book.formations.first()) }
+    // A play picked from the chips waits for "Run this play"; the window draws it.
+    var picked by remember(ask) { mutableStateOf<Play?>(null) }
+    val coordinators = named?.second?.takeIf { named.first == formation }
     val late = ask.snap.state.let { it.quarter >= 4 || (it.quarter == 2 && it.secondsLeft <= 120) }
     SituationBlock("Your call", meta = "Offense") {
+        PlayDiagramView(
+            PlayDiagram.offense(formation, picked ?: coordinators),
+            if (picked == null && coordinators != null) "Coordinator's call" else "Your call",
+        )
+        picked?.let { play ->
+            PrimaryButton("Run this play", { game.answer(Playbooks.offense(formation, play)) },
+                Modifier.fillMaxWidth().padding(top = NdTheme.spacing.s))
+        }
         Text("Coordinator: " + (named?.let { "${it.first.name} - ${it.second.name}" } ?: "his own call"),
-            style = NdTheme.type.body, color = c.chalk)
-        PrimaryButton("Run the coordinator's call", { game.takeSuggestion() },
-            Modifier.fillMaxWidth().padding(top = NdTheme.spacing.s).tourAnchor(TourAnchor.LIVE_TAKE))
+            style = NdTheme.type.body, color = c.chalk, modifier = Modifier.padding(top = NdTheme.spacing.m))
+        val takeModifier = Modifier.fillMaxWidth().padding(top = NdTheme.spacing.s).tourAnchor(TourAnchor.LIVE_TAKE)
+        if (picked == null) PrimaryButton("Run the coordinator's call", { game.takeSuggestion() }, takeModifier)
+        else SecondaryButton("Run the coordinator's call", { game.takeSuggestion() }, takeModifier)
         // At the end of a half or the game, the spike sits up top where a
         // hurried coach can find it: it stops the clock for a down.
         if (spikeable(ask.snap.state)) {
@@ -366,15 +379,15 @@ private fun OffenseCall(ask: LiveGame.Ask.Offense, game: LiveGame, book: Playboo
         }
         Text("Or call it yourself: a formation, then a play.", style = NdTheme.type.caption, color = c.chalkDim,
             modifier = Modifier.padding(top = NdTheme.spacing.m))
-        FormationChips(book.formations, formation) { formation = it }
-        PlayChips("Runs", formation.plays.filter { it.isRun }.map { it.name }) { n ->
-            game.answer(Playbooks.offense(formation, formation.plays.first { it.name == n }))
+        FormationChips(book.formations, formation) { formation = it; picked = null }
+        PlayChips("Runs", formation.plays.filter { it.isRun }.map { it.name }, picked?.name) { n ->
+            picked = formation.plays.first { it.name == n }
         }
-        PlayChips("Passes", formation.plays.filter { !it.isRun }.map { it.name }) { n ->
-            game.answer(Playbooks.offense(formation, formation.plays.first { it.name == n }))
+        PlayChips("Passes", formation.plays.filter { !it.isRun }.map { it.name }, picked?.name) { n ->
+            picked = formation.plays.first { it.name == n }
         }
         if (late) {
-            PlayChips("Clock", listOf("Kneel")) { game.answer(OffensivePlayCall.Kneel()) }
+            PlayChips("Clock", listOf("Kneel"), null, selects = false) { game.answer(OffensivePlayCall.Kneel()) }
         }
     }
 }
@@ -391,19 +404,30 @@ private fun DefenseCall(ask: LiveGame.Ask.Defense, game: LiveGame, book: Playboo
     val c = NdTheme.colors
     val named = Playbooks.nameOf(book, ask.suggested)
     var formation by remember(ask) { mutableStateOf(named?.first ?: book.formations.first()) }
+    var picked by remember(ask) { mutableStateOf<Play?>(null) }
+    val coordinators = named?.second?.takeIf { named.first == formation }
     SituationBlock("Your call", meta = "Defense") {
+        PlayDiagramView(
+            PlayDiagram.defense(formation, picked ?: coordinators),
+            if (picked == null && coordinators != null) "Coordinator's call" else "Your call",
+        )
+        picked?.let { play ->
+            PrimaryButton("Play this call", { game.answer(Playbooks.defense(formation, play)) },
+                Modifier.fillMaxWidth().padding(top = NdTheme.spacing.s))
+        }
         Text("Coordinator: " + (named?.let { "${it.first.name} - ${it.second.name}" } ?: "his own call"),
-            style = NdTheme.type.body, color = c.chalk)
-        PrimaryButton("Play the coordinator's call", { game.takeSuggestion() },
-            Modifier.fillMaxWidth().padding(top = NdTheme.spacing.s).tourAnchor(TourAnchor.LIVE_TAKE))
+            style = NdTheme.type.body, color = c.chalk, modifier = Modifier.padding(top = NdTheme.spacing.m))
+        val takeModifier = Modifier.fillMaxWidth().padding(top = NdTheme.spacing.s).tourAnchor(TourAnchor.LIVE_TAKE)
+        if (picked == null) PrimaryButton("Play the coordinator's call", { game.takeSuggestion() }, takeModifier)
+        else SecondaryButton("Play the coordinator's call", { game.takeSuggestion() }, takeModifier)
         Text("Or call it yourself: a front, then a coverage or pressure.", style = NdTheme.type.caption,
             color = c.chalkDim, modifier = Modifier.padding(top = NdTheme.spacing.m))
-        FormationChips(book.formations, formation) { formation = it }
-        PlayChips("Coverages", formation.plays.filter { it.rushers == 0 }.map { it.name }) { n ->
-            game.answer(Playbooks.defense(formation, formation.plays.first { it.name == n }))
+        FormationChips(book.formations, formation) { formation = it; picked = null }
+        PlayChips("Coverages", formation.plays.filter { it.rushers == 0 }.map { it.name }, picked?.name) { n ->
+            picked = formation.plays.first { it.name == n }
         }
-        PlayChips("Pressure", formation.plays.filter { it.rushers > 0 }.map { it.name }) { n ->
-            game.answer(Playbooks.defense(formation, formation.plays.first { it.name == n }))
+        PlayChips("Pressure", formation.plays.filter { it.rushers > 0 }.map { it.name }, picked?.name) { n ->
+            picked = formation.plays.first { it.name == n }
         }
     }
 }
@@ -422,7 +446,7 @@ private fun FormationChips(formations: List<Formation>, chosen: Formation, onPic
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun PlayChips(title: String, names: List<String>, onPick: (String) -> Unit) {
+private fun PlayChips(title: String, names: List<String>, selected: String?, selects: Boolean = true, onPick: (String) -> Unit) {
     if (names.isEmpty()) return
     Text(title.uppercase(), style = NdTheme.type.label, color = NdTheme.colors.chalkDim,
         modifier = Modifier.padding(top = NdTheme.spacing.m, bottom = NdTheme.spacing.xs))
@@ -430,7 +454,7 @@ private fun PlayChips(title: String, names: List<String>, onPick: (String) -> Un
         horizontalArrangement = Arrangement.spacedBy(NdTheme.spacing.s),
         verticalArrangement = Arrangement.spacedBy(NdTheme.spacing.s),
     ) {
-        names.forEach { n -> Chip(n, false, role = Role.Button) { onPick(n) } }
+        names.forEach { n -> Chip(n, n == selected, role = if (selects) Role.RadioButton else Role.Button) { onPick(n) } }
     }
 }
 

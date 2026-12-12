@@ -2745,3 +2745,11 @@ A punt names the man who fielded it, returned or fair caught. The words come fro
 
 **Consequences.** One layout per width, not per screen: every screen gets the rail and the cap at once, and none is two-pane. A screen that sizes itself from the window (the draft room's and free agency's dialogs, from its height) still does so. No engine, tuning or save change.
 
+
+## ADR-0xx — The play-call window draws the call, not the alignment
+
+**Context.** Calling his own snap, the user tapped a play name and the ball was snapped at once: no look at what the name meant, and a wrong tap was a wasted down. He asked for the play to be pieced together in a window above the call as he picks it.
+
+**Decision.** A drawn diagram (`PlayDiagram`, drawn by `PlayDiagramView`) at the top of the call, built from the play sheet as it is. The engine keeps personnel and concepts, not where each man stands, so the alignment is a picture read from the personnel group and the formation's name (Shotgun, Pistol, I-Form, Trips, Bunch, Wing, Empty). What it does not invent is the call: the highlighted first read is the man the engine throws to (`skillPlayers` order, `target` coerced to the list), kept-in blockers number the play's `protect`, blitz arrows its extra rushers and the deep men its coverage's `deepDefenders`; tests hold this over every play in every book. The layout is a pure function in `:app`, not geometry in the playbook JSON: route shapes are presentation, and a new play in a book draws without new art. Picking a play now only draws it and a confirm button snaps it; the coordinator's call, spike and kneel stay one tap so a hurried coach is not slowed.
+
+**Consequences.** One more tap for a play of his own. A formation whose name carries no alignment word lines up in a plain default. No engine, tuning or save change.
