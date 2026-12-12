@@ -594,7 +594,7 @@ Built (`sim.Adaptation`, `TuningTable.adaptation`):
 - A tied game goes to overtime (§5.10), and the user keeps calling it.
 - When the postseason is over, it opens the box score of the club's last game.
 
-**Playbooks.** Every scheme has a book in `playbooks/<scheme id>.json` (§8 data rule): an offence's by formation - a personnel group - and a defence's by front, 58 to 103 plays each. Every play is an exact engine call: a run or pass concept with play-action, protection and target, or a coverage with extra rushers, box and bracket. The books have their scheme's shape (Air Raid in shotgun and empty sets, Gap/Power and Run-Heavy Pro in I and jumbo sets, Spread Option with the read keeper, each defence with its own pressures), and every call a coordinator can make is in his book, so a suggestion always has a name ("Singleback Bunch - Mesh").
+**Playbooks.** Every scheme has a book in `playbooks/<scheme id>.json` (§8 data rule): an offence's by formation - a personnel group - and a defence's by front, 58 to 103 plays each. Every play is an exact engine call: a run or pass concept with play-action, protection and target, or a coverage with extra rushers, box and bracket. A pass named for a position is thrown to that position (the target counts receivers, then tight ends, then backs, in the formation's personnel): "TE Flat" to a tight end, "HB Slip Screen" to a back, "X Fade" to a receiver. The books have their scheme's shape (Air Raid in shotgun and empty sets, Gap/Power and Run-Heavy Pro in I and jumbo sets, Spread Option with the read keeper, each defence with its own pressures), and every call a coordinator can make is in his book, so a suggestion always has a name ("Singleback Bunch - Mesh").
 
 ### 5.5 Personnel & depth chart
 
