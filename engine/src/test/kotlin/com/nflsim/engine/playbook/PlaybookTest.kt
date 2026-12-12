@@ -7,6 +7,7 @@ import com.nflsim.engine.rng.SplitMixRng
 import com.nflsim.engine.sim.DefenseUnit
 import com.nflsim.engine.sim.DefensiveFront
 import com.nflsim.engine.sim.DepthChart
+import com.nflsim.engine.sim.OffensivePlayCall
 import com.nflsim.engine.sim.OffenseUnit
 import com.nflsim.engine.sim.Personnel
 import com.nflsim.engine.sim.PlayCaller
@@ -100,5 +101,30 @@ class PlaybookTest {
         val (f, p) = book.plays.first { it.second.pass != null && it.second.playAction }
         val call = Playbooks.offense(f, p)
         assertEquals(f to p, Playbooks.nameOf(book, call), "a book play reads back as itself")
+    }
+
+    @Test
+    fun `a pass named for a position is thrown to that position`() {
+        // skillPlayers orders receivers, then tight ends, then backs (Lineup.kt).
+        val te = Regex("""\b(TE|Y)\b"""); val back = Regex("""\b(HB|RB|FB)\b"""); val wide = Regex("""\b(WR|X|Z)\b""")
+        SchemeCatalog.all.filter { it.side == SchemeSide.OFFENSE }.forEach { s ->
+            Playbooks.forScheme(s.id).plays.filter { it.second.pass != null }.forEach { (f, p) ->
+                val per = f.personnel!!
+                val target = (Playbooks.offense(f, p) as OffensivePlayCall.Pass).primaryTarget
+                    .coerceIn(0, per.receivers + per.tightEnds + per.backs - 1)
+                val at = when {
+                    target < per.receivers -> "receiver"
+                    target < per.receivers + per.tightEnds -> "tight end"
+                    else -> "back"
+                }
+                val named = when {
+                    te.containsMatchIn(p.name) -> "tight end"
+                    back.containsMatchIn(p.name) -> "back"
+                    wide.containsMatchIn(p.name) -> "receiver"
+                    else -> return@forEach
+                }
+                assertEquals(named, at, "${s.id} ${f.name} · ${p.name} throws to target $target")
+            }
+        }
     }
 }
