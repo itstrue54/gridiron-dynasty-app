@@ -208,20 +208,16 @@ On screen (option A):
   Slants"); he can tap one to swap it for another play in the same formation.
   On defence, the same for his two alternates. Taking the coordinator's call
   takes his audibles as well.
-- **His players audible as anyone's do.** His quarterback can audible out of
-  his call and his defensive leader out of his defensive call, judged on their
-  ratings exactly as the CPU's are.
-- **One setting, "Adjust at the line" (on by default), turns both off** - but
-  only on snaps he calls himself in a live game. Snaps he leaves to the
-  coordinator, and every simmed game, always play as above, so his club never
-  plays a different game from the other 31 when he isn't calling. It is an app
-  setting passed to the snap caller, not saved in the dynasty.
+- **His players audible as anyone's do, always.** His quarterback can audible
+  out of his call and his defensive leader out of his defensive call, judged on
+  their ratings exactly as the CPU's are. There is no setting to turn it off:
+  adjusting at the line is how football is played (user's decision,
+  2026-12-12).
 - **Disguises always happen,** his own included: they are how his players play,
   not a call he makes. He does not pick a disguise.
 - **The draws don't shift.** The pre-snap stage draws from its own split of the
-  snap's `Rng`, always taken whether or not an audible is allowed, so turning
-  the setting off - or returning the coordinator's suggestion every snap -
-  keeps `SnapCaller`'s promise that it plays draw for draw as the coordinators
+  snap's `Rng`, so returning the coordinator's suggestion every snap keeps
+  `SnapCaller`'s promise that it plays draw for draw as the coordinators
   would.
 - **What the log names.** `offenseCall` and `defenseCall` are the calls that
   ran, after any audible; `defenseCall` is the real defence, not the shown
