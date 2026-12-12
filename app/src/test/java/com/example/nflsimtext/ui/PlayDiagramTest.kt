@@ -13,6 +13,8 @@ import com.nflsim.engine.sim.PassConcept
 import com.nflsim.engine.sim.Personnel
 import com.nflsim.engine.sim.RunConcept
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -142,5 +144,32 @@ class PlayDiagramTest {
         assertTrue(d.caption, d.caption.endsWith("first read RB"))
         val backs = d.offense.filter { it.kind == Kind.BACK }
         assertTrue(backs[0].key)
+    }
+
+    @Test
+    fun `a box add or a lighter box always moves a man`() {
+        defensePlays.filter { it.second.box != 0 }.forEach { (f, p) ->
+            assertNotEquals("${f.name} ${p.name}", PlayDiagram.defense(f, p.copy(box = 0)).defense,
+                PlayDiagram.defense(f, p).defense)
+        }
+    }
+
+    @Test
+    fun `a bracket is named as their top target, never a position`() {
+        // doubledTarget indexes the offence's own order: against goal-line personnel that is a tight end.
+        defensePlays.filter { it.second.bracket != null }.forEach { (f, p) ->
+            val caption = PlayDiagram.defense(f, p).caption
+            assertTrue(caption, caption.contains("bracket on their top target"))
+            assertFalse(caption, caption.contains("WR"))
+        }
+    }
+
+    @Test
+    fun `the field keeps its shape from a phone to a wide window`() {
+        val (phoneW, phoneH) = PlayDiagram.fieldSize(330f)
+        val (wideW, wideH) = PlayDiagram.fieldSize(800f)
+        assertEquals(330f, phoneW, 0.01f)
+        assertTrue(wideW <= PlayDiagram.FIELD_MAX_WIDTH)
+        assertEquals(phoneW / phoneH, wideW / wideH, 0.01f)
     }
 }

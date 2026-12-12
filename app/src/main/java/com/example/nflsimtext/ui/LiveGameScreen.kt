@@ -357,9 +357,10 @@ private fun OffenseCall(ask: LiveGame.Ask.Offense, game: LiveGame, book: Playboo
     val coordinators = named?.second?.takeIf { named.first == formation }?.let { PlayDiagram.asCalled(it, ask.suggested) }
     val late = ask.snap.state.let { it.quarter >= 4 || (it.quarter == 2 && it.secondsLeft <= 120) }
     SituationBlock("Your call", meta = "Offense") {
+        val shown = picked ?: coordinators
         PlayCallWindow(
-            PlayDiagram.offense(formation, picked ?: coordinators),
-            if (picked == null && coordinators != null) "Coordinator's call" else "Your call",
+            remember(formation, shown) { PlayDiagram.offense(formation, shown) },
+            PlayCallChoice.windowTitle(picked, coordinators),
             picked, "Run this play",
         ) { play -> game.answer(Playbooks.offense(formation, play)) }
         Text("Coordinator: " + (named?.let { "${it.first.name} - ${it.second.name}" } ?: "his own call"),
@@ -377,7 +378,7 @@ private fun OffenseCall(ask: LiveGame.Ask.Offense, game: LiveGame, book: Playboo
         }
         Text("Or call it yourself: a formation, then a play.", style = NdTheme.type.caption, color = c.chalkDim,
             modifier = Modifier.padding(top = NdTheme.spacing.m))
-        FormationChips(book.formations, formation) { formation = it; picked = null }
+        FormationChips(book.formations, formation) { picked = PlayCallChoice.afterFormationTap(formation, it, picked); formation = it }
         PlayChips("Runs", formation.plays.filter { it.isRun }.map { it.name }, picked?.name) { n ->
             picked = formation.plays.first { it.name == n }
         }
@@ -406,9 +407,10 @@ private fun DefenseCall(ask: LiveGame.Ask.Defense, game: LiveGame, book: Playboo
     // His call drawn as he made it: the sheet's nearest play with his own details.
     val coordinators = named?.second?.takeIf { named.first == formation }?.let { PlayDiagram.asCalled(it, ask.suggested) }
     SituationBlock("Your call", meta = "Defense") {
+        val shown = picked ?: coordinators
         PlayCallWindow(
-            PlayDiagram.defense(formation, picked ?: coordinators),
-            if (picked == null && coordinators != null) "Coordinator's call" else "Your call",
+            remember(formation, shown) { PlayDiagram.defense(formation, shown) },
+            PlayCallChoice.windowTitle(picked, coordinators),
             picked, "Play this call",
         ) { play -> game.answer(Playbooks.defense(formation, play)) }
         Text("Coordinator: " + (named?.let { "${it.first.name} - ${it.second.name}" } ?: "his own call"),
@@ -418,7 +420,7 @@ private fun DefenseCall(ask: LiveGame.Ask.Defense, game: LiveGame, book: Playboo
         else SecondaryButton("Play the coordinator's call", { game.takeSuggestion() }, takeModifier)
         Text("Or call it yourself: a front, then a coverage or pressure.", style = NdTheme.type.caption,
             color = c.chalkDim, modifier = Modifier.padding(top = NdTheme.spacing.m))
-        FormationChips(book.formations, formation) { formation = it; picked = null }
+        FormationChips(book.formations, formation) { picked = PlayCallChoice.afterFormationTap(formation, it, picked); formation = it }
         PlayChips("Coverages", formation.plays.filter { it.rushers == 0 }.map { it.name }, picked?.name) { n ->
             picked = formation.plays.first { it.name == n }
         }

@@ -42,6 +42,18 @@ object PlayDiagram {
         val caption: String,
     )
 
+    /** The widest the drawn field gets, in dp: past it a wide window centres it. */
+    const val FIELD_MAX_WIDTH = 480f
+
+    /** Width to height of the drawn field, the same on a phone and a tablet. */
+    private const val FIELD_ASPECT = 1.7f
+
+    /** The field's width and height in dp for [availableWidth] dp of card. */
+    fun fieldSize(availableWidth: Float): Pair<Float, Float> {
+        val width = minOf(availableWidth, FIELD_MAX_WIDTH)
+        return width to width / FIELD_ASPECT
+    }
+
     /**
      * The coordinator's call as the sheet's [play] it reads as (`Playbooks.nameOf`
      * is the nearest play), with the details he actually chose: his target,
@@ -286,7 +298,7 @@ object PlayDiagram {
 
     private enum class Role { LINE, BACKER, CORNER, SAFETY }
 
-    private class Defender(var at: Spot, val role: Role)
+    private data class Defender(val at: Spot, val role: Role)
 
     private fun counts(front: DefensiveFront): Triple<Int, Int, Int> = when (front) {
         DefensiveFront.FOUR_THREE_OVER, DefensiveFront.FOUR_THREE_UNDER -> Triple(4, 3, 4)
@@ -317,64 +329,76 @@ object PlayDiagram {
             DefensiveFront.FOUR_THREE_UNDER -> -0.02f
             else -> 0f
         }
-        val men = mutableListOf<Defender>()
         val lineWidth = if (dl >= 6) 0.15f else 0.1f
-        spread(dl, 0.5f - lineWidth, 0.5f + lineWidth).forEach { men += Defender(Spot(it + shade, 1.8f), Role.LINE) }
         val threeFour = front == DefensiveFront.THREE_FOUR_ONE_GAP || front == DefensiveFront.THREE_FOUR_TWO_GAP
-        if (threeFour) {
-            men += Defender(Spot(0.33f, 2f), Role.BACKER)
-            men += Defender(Spot(0.67f, 2f), Role.BACKER)
-            spread(lb - 2, 0.45f, 0.55f).forEach { men += Defender(Spot(it, 5f), Role.BACKER) }
-        } else {
-            spread(lb, 0.4f, 0.6f).forEach { men += Defender(Spot(it, 5f), Role.BACKER) }
-        }
-        val corners = listOf(Defender(Spot(0.06f, 6f), Role.CORNER), Defender(Spot(0.94f, 6f), Role.CORNER))
-        men += corners
         val safetySpots = listOf(Spot(0.35f, 8f), Spot(0.65f, 8f), Spot(0.2f, 5f), Spot(0.8f, 5f))
-        repeat(db - 2) { men += Defender(safetySpots[it], Role.SAFETY) }
+        val base: List<Defender> =
+            spread(dl, 0.5f - lineWidth, 0.5f + lineWidth).map { Defender(Spot(it + shade, 1.8f), Role.LINE) } +
+                (if (threeFour) {
+                    listOf(Defender(Spot(0.33f, 2f), Role.BACKER), Defender(Spot(0.67f, 2f), Role.BACKER)) +
+                        spread(lb - 2, 0.45f, 0.55f).map { Defender(Spot(it, 5f), Role.BACKER) }
+                } else {
+                    spread(lb, 0.4f, 0.6f).map { Defender(Spot(it, 5f), Role.BACKER) }
+                }) +
+                listOf(Defender(Spot(0.06f, 6f), Role.CORNER), Defender(Spot(0.94f, 6f), Role.CORNER)) +
+                List(db - 2) { Defender(safetySpots[it], Role.SAFETY) }
+        // Men are picked by index: two can stand on the same spot only by accident.
+        fun indicesOf(role: Role) = base.indices.filter { base[it].role == role }
+        val safeties = indicesOf(Role.SAFETY)
+        val backers = indicesOf(Role.BACKER)
+        val corners = indicesOf(Role.CORNER)
 
         val coverage = play?.coverage
         val reference = lineUp(Personnel.P_11, "Shotgun Doubles")
         val lines = mutableListOf<Line>()
         val zones = mutableListOf<Zone>()
 
-        val safeties = men.filter { it.role == Role.SAFETY }
-        val backers = men.filter { it.role == Role.BACKER }
         val deepCount = coverage?.deepDefenders ?: minOf(2, safeties.size)
         val deepOrder = when {
-            coverage == Coverage.TAMPA_2 -> safeties.take(2) + backers.sortedBy { kotlin.math.abs(it.at.x - 0.5f) }.take(1) + corners
+            coverage == Coverage.TAMPA_2 ->
+                safeties.take(2) + backers.sortedBy { kotlin.math.abs(base[it].at.x - 0.5f) }.take(1) + corners
             deepCount >= 3 -> corners + safeties
             else -> safeties + corners
         }
         // A thin secondary (goal line) fills the last deep spots with backers.
         val deep = (deepOrder + backers.filter { it !in deepOrder }).take(deepCount)
-        deep.zip(deepSpots(deepCount)).forEach { (d, spot) -> d.at = spot }
+        val moved = deep.zip(deepSpots(deepCount)).toMap().toMutableMap()
+
+        // A box add rolls a safety down, or with none to spare brings a backer up;
+        // a box less drops a backer.
+        val boxSafety = safeties.firstOrNull { it !in deep }
+        if (play != null && play.box > 0) {
+            if (boxSafety != null) moved[boxSafety] = Spot(0.5f, 7f)
+            else backers.firstOrNull { it !in deep }?.let { moved[it] = Spot(base[it].at.x, 3.2f) }
+        }
+        if (play != null && play.box < 0) backers.firstOrNull { it !in deep }?.let { moved[it] = Spot(base[it].at.x, 7f) }
+        val men = base.mapIndexed { i, d -> moved[i]?.let { d.copy(at = it) } ?: d }
 
         if (play != null) {
-            // A box add rolls a safety down; a box less drops a backer.
-            if (play.box > 0) safeties.firstOrNull { it !in deep }?.let { it.at = Spot(0.5f, 7f) }
-            if (play.box < 0) backers.firstOrNull { it !in deep }?.let { it.at = Spot(it.at.x, 7f) }
-
             val rushers = (backers + safeties + corners).filter { it !in deep }.take(play.rushers)
-            rushers.forEach { r -> lines += Line(listOf(r.at, Spot(0.5f + (r.at.x - 0.5f) * 0.3f, -3f)), LineKind.BLITZ) }
+            rushers.forEach { r ->
+                val at = men[r].at
+                lines += Line(listOf(at, Spot(0.5f + (at.x - 0.5f) * 0.3f, -3f)), LineKind.BLITZ)
+            }
 
-            val cover = men.filter { it.role != Role.LINE && it !in deep && it !in rushers }
+            val cover = men.indices.filter { men[it].role != Role.LINE && it !in deep && it !in rushers }
             val targets = reference.skill.map { it.second }
             if (coverage != null && coverage.man) {
                 // Paired left to right, so no two assignments cross; spare men are the
                 // ones nearest the ball (backs first), spare defenders sit in the middle.
                 val covered = targets.sortedBy { kotlin.math.abs(it.x - 0.5f) }.drop(maxOf(0, targets.size - cover.size))
                     .sortedBy { it.x }
-                val covering = cover.sortedBy { if (it.role == Role.BACKER) 1 else 0 }.take(covered.size).sortedBy { it.at.x }
-                covering.zip(covered).forEach { (d, t) -> lines += Line(listOf(d.at, Spot(t.x, 2f)), LineKind.MAN) }
+                val covering = cover.sortedBy { if (men[it].role == Role.BACKER) 1 else 0 }.take(covered.size)
+                    .sortedBy { men[it].at.x }
+                covering.zip(covered).forEach { (d, t) -> lines += Line(listOf(men[d].at, Spot(t.x, 2f)), LineKind.MAN) }
             } else if (coverage != null) {
-                deep.forEach { zones += Zone(Spot(it.at.x, it.at.y + 2f), 0.5f / deepCount.coerceAtLeast(1) * 0.9f, 4f) }
-                cover.forEach { zones += Zone(Spot(it.at.x, maxOf(it.at.y, 5f)), 0.08f, 2.5f) }
+                deep.forEach { zones += Zone(Spot(men[it].at.x, men[it].at.y + 2f), 0.5f / deepCount.coerceAtLeast(1) * 0.9f, 4f) }
+                cover.forEach { zones += Zone(Spot(men[it].at.x, maxOf(men[it].at.y, 5f)), 0.08f, 2.5f) }
             }
             if (play.bracket != null) {
-                val wr = targets[play.bracket!!.coerceIn(0, targets.size - 1)]
-                (cover + deep).sortedBy { kotlin.math.abs(it.at.x - wr.x) }.take(2).forEach { d ->
-                    lines += Line(listOf(d.at, Spot(wr.x, 3f)), LineKind.MAN, key = true)
+                val top = targets[play.bracket!!.coerceIn(0, targets.size - 1)]
+                (cover + deep).sortedBy { kotlin.math.abs(men[it].at.x - top.x) }.take(2).forEach { d ->
+                    lines += Line(listOf(men[d].at, Spot(top.x, 3f)), LineKind.MAN, key = true)
                 }
             }
         }
@@ -383,9 +407,12 @@ object PlayDiagram {
             val bits = buildList {
                 coverage?.let { add(it.label) }
                 if (play.rushers > 0) add("${play.rushers} extra rusher" + if (play.rushers > 1) "s" else "")
-                if (play.box > 0) add("a safety in the box")
+                if (play.box > 0) add(if (boxSafety != null) "a safety in the box" else "an extra man in the box")
                 if (play.box < 0) add("a lighter box")
-                if (play.bracket != null) add("bracket on WR${play.bracket!! + 1}")
+                // doubledTarget indexes the offence's own order, whatever its personnel:
+                // its first target, a tight end against goal-line personnel.
+                if (play.bracket != null) add(if (play.bracket == 0) "bracket on their top target"
+                    else "bracket on their No. ${play.bracket!! + 1} target")
             }
             "${formation.name} · ${play.name}" + if (bits.isEmpty()) "" else " - ${bits.joinToString(", ")}"
         }

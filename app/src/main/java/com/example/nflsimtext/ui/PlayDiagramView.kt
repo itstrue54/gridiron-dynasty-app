@@ -5,7 +5,9 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -13,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -78,71 +81,75 @@ fun PlayDiagramView(drawing: PlayDiagram.Drawing, title: String, modifier: Modif
             .clearAndSetSemantics { contentDescription = "$title: ${drawing.caption}" },
     ) {
         Text(title.uppercase(), style = NdTheme.type.label, color = c.chalkDim)
-        Canvas(Modifier.fillMaxWidth().height(200.dp).padding(vertical = NdTheme.spacing.xs)) {
-            val pad = 10.dp.toPx()
-            fun at(s: PlayDiagram.Spot) = Offset(
-                pad + s.x * (size.width - 2 * pad),
-                size.height - (s.y - Y_MIN) / (Y_MAX - Y_MIN) * size.height,
-            )
-            // Yard lines every five, and the line of scrimmage.
-            var yard = -5f
-            while (yard <= Y_MAX) {
-                val y = at(PlayDiagram.Spot(0f, yard)).y
-                drawLine(c.turfLine, Offset(0f, y), Offset(size.width, y), strokeWidth = 1.dp.toPx())
-                yard += 5f
-            }
-            val los = at(PlayDiagram.Spot(0f, 0f)).y
-            drawLine(c.chalkDim, Offset(0f, los), Offset(size.width, los), strokeWidth = 2.dp.toPx())
-
-            drawing.zones.forEach { z ->
-                val centre = at(z.at)
-                val rx = z.rx * (size.width - 2 * pad)
-                val ry = z.ry / (Y_MAX - Y_MIN) * size.height
-                drawOval(c.stripe.copy(alpha = 0.16f), Offset(centre.x - rx, centre.y - ry), Size(rx * 2, ry * 2))
-                drawOval(c.stripe.copy(alpha = 0.5f), Offset(centre.x - rx, centre.y - ry), Size(rx * 2, ry * 2),
-                    style = Stroke(1.dp.toPx()))
-            }
-
-            drawing.lines.forEach { line ->
-                val pts = line.points.map(::at)
-                val colour = when {
-                    line.key -> c.pylon
-                    line.kind == LineKind.BLITZ -> c.sitRedZone
-                    else -> c.chalkDim
+        // The same shape on a phone and a wide window: past its widest it centres.
+        BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            val (fieldWidth, fieldHeight) = PlayDiagram.fieldSize(maxWidth.value)
+            Canvas(Modifier.width(fieldWidth.dp).height(fieldHeight.dp).padding(vertical = NdTheme.spacing.xs)) {
+                val pad = 10.dp.toPx()
+                fun at(s: PlayDiagram.Spot) = Offset(
+                    pad + s.x * (size.width - 2 * pad),
+                    size.height - (s.y - Y_MIN) / (Y_MAX - Y_MIN) * size.height,
+                )
+                // Yard lines every five, and the line of scrimmage.
+                var yard = -5f
+                while (yard <= Y_MAX) {
+                    val y = at(PlayDiagram.Spot(0f, yard)).y
+                    drawLine(c.turfLine, Offset(0f, y), Offset(size.width, y), strokeWidth = 1.dp.toPx())
+                    yard += 5f
                 }
-                val width = (if (line.key) 3 else 2).dp.toPx()
-                val dashed = line.kind == LineKind.FAKE || line.kind == LineKind.MAN
-                val effect = if (dashed) PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx())) else null
-                pts.zipWithNext().forEach { (a, b) ->
-                    drawLine(colour, a, b, strokeWidth = width, cap = StrokeCap.Round, pathEffect = effect)
+                val los = at(PlayDiagram.Spot(0f, 0f)).y
+                drawLine(c.chalkDim, Offset(0f, los), Offset(size.width, los), strokeWidth = 2.dp.toPx())
+
+                drawing.zones.forEach { z ->
+                    val centre = at(z.at)
+                    val rx = z.rx * (size.width - 2 * pad)
+                    val ry = z.ry / (Y_MAX - Y_MIN) * size.height
+                    drawOval(c.stripe.copy(alpha = 0.16f), Offset(centre.x - rx, centre.y - ry), Size(rx * 2, ry * 2))
+                    drawOval(c.stripe.copy(alpha = 0.5f), Offset(centre.x - rx, centre.y - ry), Size(rx * 2, ry * 2),
+                        style = Stroke(1.dp.toPx()))
                 }
-                if (pts.size >= 2) {
-                    val (a, b) = pts[pts.size - 2] to pts.last()
-                    when (line.kind) {
-                        LineKind.BLOCK -> blockBar(colour, a, b, width)
-                        LineKind.ROUTE, LineKind.RUN, LineKind.BLITZ -> arrowHead(colour, a, b, width)
-                        else -> Unit
+
+                drawing.lines.forEach { line ->
+                    val pts = line.points.map(::at)
+                    val colour = when {
+                        line.key -> c.pylon
+                        line.kind == LineKind.BLITZ -> c.sitRedZone
+                        else -> c.chalkDim
+                    }
+                    val width = (if (line.key) 3 else 2).dp.toPx()
+                    val dashed = line.kind == LineKind.FAKE || line.kind == LineKind.MAN
+                    val effect = if (dashed) PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx())) else null
+                    pts.zipWithNext().forEach { (a, b) ->
+                        drawLine(colour, a, b, strokeWidth = width, cap = StrokeCap.Round, pathEffect = effect)
+                    }
+                    if (pts.size >= 2) {
+                        val (a, b) = pts[pts.size - 2] to pts.last()
+                        when (line.kind) {
+                            LineKind.BLOCK -> blockBar(colour, a, b, width)
+                            LineKind.ROUTE, LineKind.RUN, LineKind.BLITZ -> arrowHead(colour, a, b, width)
+                            else -> Unit
+                        }
                     }
                 }
-            }
 
-            val r = 5.5.dp.toPx()
-            val defending = drawing.defense.isNotEmpty()
-            drawing.offense.forEach { m ->
-                val p = at(m.at)
-                val ink = if (defending) c.chalkDim.copy(alpha = 0.6f) else c.chalk
-                if (m.key) drawCircle(c.pylon, r, p)
-                else {
-                    drawCircle(c.turf, r, p)
-                    drawCircle(ink, r, p, style = Stroke(2.dp.toPx()))
+                val r = 5.5.dp.toPx()
+                val defending = drawing.defense.isNotEmpty()
+                drawing.offense.forEach { m ->
+                    val p = at(m.at)
+                    val ink = if (defending) c.chalkDim.copy(alpha = 0.6f) else c.chalk
+                    if (m.key) drawCircle(c.pylon, r, p)
+                    else {
+                        drawCircle(c.turf, r, p)
+                        drawCircle(ink, r, p, style = Stroke(2.dp.toPx()))
+                    }
+                    if (m.kind == Kind.QB) drawCircle(ink, r * 0.35f, p)
                 }
-                if (m.kind == Kind.QB) drawCircle(ink, r * 0.35f, p)
-            }
-            drawing.defense.forEach { m ->
-                val p = at(m.at)
-                val w = 2.5.dp.toPx()
-                drawLine(c.chalk, Offset(p.x - r, p.y - r), Offset(p.x + r, p.y + r), strokeWidth = w, cap = StrokeCap.Round)
-                drawLine(c.chalk, Offset(p.x - r, p.y + r), Offset(p.x + r, p.y - r), strokeWidth = w, cap = StrokeCap.Round)
+                drawing.defense.forEach { m ->
+                    val p = at(m.at)
+                    val w = 2.5.dp.toPx()
+                    drawLine(c.chalk, Offset(p.x - r, p.y - r), Offset(p.x + r, p.y + r), strokeWidth = w, cap = StrokeCap.Round)
+                    drawLine(c.chalk, Offset(p.x - r, p.y + r), Offset(p.x + r, p.y - r), strokeWidth = w, cap = StrokeCap.Round)
+                }
             }
         }
         Text(drawing.caption, style = NdTheme.type.caption, color = c.chalk)
