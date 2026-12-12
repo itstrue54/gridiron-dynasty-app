@@ -1,0 +1,17 @@
+{
+  "_note": "Reads 2-4 for each pass concept, after read 1 (the called target on the concept's own route). Each is filled by the first unused, unblocking man of the preferred kind, else anyone left. Quick concepts get one read and a checkdown at most.",
+  "concepts": {
+    "SCREEN":  [],
+    "FLAT":    [ { "airYards": 6,  "prefer": "receiver" } ],
+    "SLANT":   [ { "airYards": 2,  "prefer": "back" } ],
+    "STICK":   [ { "airYards": 2,  "prefer": "back" } ],
+    "CROSSER": [ { "airYards": 15, "prefer": "receiver" }, { "airYards": 6,  "prefer": "tightEnd" }, { "airYards": 2, "prefer": "back" } ],
+    "CURL":    [ { "airYards": 3,  "prefer": "back" },     { "airYards": 11, "prefer": "tightEnd" }, { "airYards": 6, "prefer": "receiver" } ],
+    "DIG":     [ { "airYards": 11, "prefer": "receiver" }, { "airYards": 12, "prefer": "tightEnd" }, { "airYards": 2, "prefer": "back" } ],
+    "OUT":     [ { "airYards": 6,  "prefer": "tightEnd" }, { "airYards": 15, "prefer": "receiver" }, { "airYards": 2, "prefer": "back" } ],
+    "CORNER":  [ { "airYards": 2,  "prefer": "back" },     { "airYards": 12, "prefer": "receiver" }, { "airYards": 11, "prefer": "tightEnd" } ],
+    "POST":    [ { "airYards": 15, "prefer": "receiver" }, { "airYards": 11, "prefer": "tightEnd" }, { "airYards": 2, "prefer": "back" } ],
+    "GO":      [ { "airYards": 12, "prefer": "receiver" }, { "airYards": 6,  "prefer": "tightEnd" }, { "airYards": 2, "prefer": "back" } ],
+    "SEAM":    [ { "airYards": 15, "prefer": "receiver" }, { "airYards": 6,  "prefer": "tightEnd" }, { "airYards": 2, "prefer": "back" } ]
+  }
+}

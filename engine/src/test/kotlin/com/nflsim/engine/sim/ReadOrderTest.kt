@@ -1,0 +1,64 @@
+package com.nflsim.engine.sim
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+/** Reads per concept (SPEC 5): the progression a quarterback works after the snap. */
+class ReadOrderTest {
+
+    private fun skill(p: Personnel) = p.receivers + p.tightEnds + p.backs
+
+    @Test
+    fun `every concept in every personnel group gives 1 to 4 reads on distinct eligible slots`() {
+        PassConcept.entries.forEach { concept ->
+            Personnel.entries.forEach { personnel ->
+                (0..2).forEach { protect ->
+                    (0..4).forEach { target ->
+                        val call = OffensivePlayCall.Pass(concept, personnel, extraProtectors = protect, primaryTarget = target)
+                        val reads = ReadOrder.forCall(call)
+                        val what = "$concept $personnel protect=$protect target=$target -> $reads"
+                        assertTrue(reads.size in 1..4, what)
+                        assertEquals(reads.size, reads.map { it.slot }.distinct().size, what)
+                        assertTrue(reads.all { it.slot in 0 until skill(personnel) }, what)
+                        assertEquals(target.coerceIn(0, skill(personnel) - 1), reads.first().slot, what)
+                        val blockers = ReadOrder.blockers(call, personnel)
+                        assertTrue(reads.none { it.slot in blockers }, what)
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `the first read is the called target at the concept's depth`() {
+        val reads = ReadOrder.forCall(OffensivePlayCall.Pass(PassConcept.DIG, Personnel.P_11, primaryTarget = 1))
+        assertEquals(Read(1, 15), reads.first())
+    }
+
+    @Test
+    fun `a quick concept is one read and a checkdown at most`() {
+        PassConcept.entries.filter { it.quick }.forEach { concept ->
+            val reads = ReadOrder.forCall(OffensivePlayCall.Pass(concept, Personnel.P_11))
+            assertTrue(reads.size <= 2, "$concept -> $reads")
+        }
+    }
+
+    @Test
+    fun `a dig works the crosser, then the curl, then the back`() {
+        val reads = ReadOrder.forCall(OffensivePlayCall.Pass(PassConcept.DIG, Personnel.P_11, primaryTarget = 0))
+        assertEquals(4, reads.size, "$reads")
+        assertEquals(11, reads[1].airYards)
+        assertEquals(12, reads[2].airYards)
+        assertTrue(reads[3].airYards <= 2)
+        // P_11: three receivers (0-2), a tight end (3), the back (4).
+        assertEquals(4, reads[3].slot)
+    }
+
+    @Test
+    fun `nobody kept in to block is a read`() {
+        val reads = ReadOrder.forCall(OffensivePlayCall.Pass(PassConcept.DIG, Personnel.P_11, extraProtectors = 1))
+        assertFalse(reads.any { it.slot == 4 }, "$reads")
+    }
+}
