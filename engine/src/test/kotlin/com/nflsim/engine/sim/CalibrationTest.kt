@@ -85,4 +85,24 @@ class CalibrationTest {
         m.filterKeys { it != "mean reads seen" }.values.forEach { assertTrue(it.value in 0.0..1.0, "${it.name} ${it.value}") }
         assertTrue(m.getValue("mean reads seen").value in 1.0..4.0)
     }
+
+    // Pass 30 (docs/CALIBRATION.md, December 2026): who the ball went to before
+    // the quarterback read anything - 1,000 games, league and run seed 2026.
+    private val pass30Targets = mapOf(
+        "share to WR" to 0.594,
+        "share to TE" to 0.223,
+        "share to RB" to 0.184,
+        "top target's share" to 0.307,
+    )
+
+    @Test
+    fun `targets still spread as they did before reads`() {
+        val league = LeagueGenerator.generate(2026, 2026L)
+        val m = GameCalibration.run(league, games = 1000, seed = 2026L).metrics
+            .filter { it.group == "TARGETS" }.associate { it.name to it.value }
+        pass30Targets.forEach { (name, before) ->
+            val now = m.getValue(name)
+            assertTrue(kotlin.math.abs(now - before) <= 0.03, "$name: %.3f now, %.3f at Pass 30".format(now, before))
+        }
+    }
 }
