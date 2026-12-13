@@ -73,6 +73,10 @@ class PlayLinesTest {
         "presnap.audible" to setOf("qb", "play"),
         "presnap.stay" to setOf("qb"),
         "presnap.answer" to setOf("leader", "play"),
+        "read.progress" to setOf("qb", "first", "receiver", "nth"),
+        "read.locked" to setOf("qb", "receiver"),
+        "read.forced" to setOf("qb", "receiver"),
+        "read.jumped" to setOf("defender", "receiver"),
     )
 
     /** Pieces spliced into another line rather than read on their own. */
@@ -155,7 +159,9 @@ class PlayLinesTest {
             val def = PlayCaller.defense(ctx, calls)
             val a = PlaySimulator.simPlay(ctx.copy(narration = SplitMixRng(1L)), off, def, SplitMixRng(i.toLong()))
             val b = PlaySimulator.simPlay(ctx.copy(narration = SplitMixRng(99L)), off, def, SplitMixRng(i.toLong()))
-            assertEquals(a.copy(log = a.log.copy(narrative = "")), b.copy(log = b.log.copy(narrative = "")),
+            // The stages are words too: the same stages, however they are said.
+            fun unworded(r: PlayResult) = r.copy(log = r.log.copy(narrative = "", stages = r.log.stages.map { "" }))
+            assertEquals(unworded(a), unworded(b),
                 "snap $i played differently when worded differently")
         }
     }

@@ -143,6 +143,31 @@ data class TuningTable(
         val catchAndRunYards: Int = 20,
         /** A stop route's breakaway chance, as a share of an in-stride catch's. */
         val stopRouteBreakaway: Float = 0.42f,
+        /**
+         * The progression (SPEC 5): how many reads a quarterback gets through
+         * before he must throw - [cleanReads] in a clean pocket, [pressuredReads]
+         * with the rush on him, each plus [readsPerProcessing] a point of his
+         * Awareness and Play Recognition (averaged) over 70, rounded at random.
+         */
+        val cleanReads: Float = 3.0f,
+        val pressuredReads: Float = 1.0f,
+        val readsPerProcessing: Float = 0.03f,
+        /**
+         * He throws to the first read whose separation, as he sees it, is at
+         * least [openBar]. He sees it with an error of sd [readNoise] at
+         * Awareness 70, scaled by (100 - Awareness) / 30.
+         */
+        val openBar: Float = 4f,
+        val readNoise: Float = 4f,
+        /** On third and fourth down, a read short of the sticks looks this much worse to him. */
+        val shortOfSticks: Float = 4f,
+        /**
+         * Locking on: the chance he never leaves read 1, [lockOnBase] at a
+         * processing average of 50, falling to none at 80.
+         */
+        val lockOnBase: Float = 0.25f,
+        /** A read this deep or shallower is a checkdown: caught standing, told as one. */
+        val checkdownAirYards: Int = 3,
     )
 
     @Serializable
@@ -279,6 +304,31 @@ data class TuningTable(
         val coverageWeight: Float = 1.10f,
         /** Separation each deep defender beyond the first takes off a deep route. */
         val deepHelp: Float = 3.2f,
+        /**
+         * Separation a covered read seems to have when the quarterback misread
+         * the coverage before the snap: why a disguise throws interceptions.
+         */
+        val misreadCushion: Float = 8f,
+        /**
+         * Interception chance added to a throw he made only because the misread
+         * made its man look open (true separation under the bar): he threw into
+         * the coverage he didn't see.
+         */
+        val fooledInterception: Float = 0.05f,
+        /**
+         * Jumping the route: against zone, on a throw [jumpMinAirYards] to
+         * [jumpMaxAirYards] deep, the underneath defender highest in Play
+         * Recognition breaks on it with a chance of [jumpBase] plus
+         * [jumpPerPoint] a point his Play Recognition beats the passer's
+         * accuracy, at most [jumpMax]; a jump takes [jumpPenalty] off the
+         * receiver's separation.
+         */
+        val jumpBase: Float = 0.04f,
+        val jumpPerPoint: Float = 0.004f,
+        val jumpMax: Float = 0.15f,
+        val jumpPenalty: Float = 10f,
+        val jumpMinAirYards: Int = 4,
+        val jumpMaxAirYards: Int = 16,
     )
 
     @Serializable

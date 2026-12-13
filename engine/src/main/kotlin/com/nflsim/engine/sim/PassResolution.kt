@@ -32,6 +32,8 @@ internal object PassResolution {
         call: OffensivePlayCall.Pass,
         def: DefensivePlayCall,
         rng: Rng,
+        /** What happened before the snap; null plays as a clean read (direct callers, old tests). */
+        preSnap: PreSnapResult? = null,
     ): PlayResult {
         val t = ctx.tuning
         val off = ctx.offense.scheme
@@ -122,50 +124,142 @@ internal object PassResolution {
             }
         }
 
-        // ---- the matchup -------------------------------------------------
+        // ---- the progression ----------------------------------------------
         val targets = ctx.offense.skillPlayers
         if (targets.isEmpty()) {
             return PlayResult(PlayOutcome.INCOMPLETE, 0, t.gameFlow.incompleteClockRunoff,
                 passer = qb.id, log = SimLog(values, PlayLines.write("pass.nobody_open", ctx.words)))
         }
-        val targetIndex = call.primaryTarget.coerceIn(0, targets.size - 1)
-        val receiver = targets[targetIndex]
+        val reads = ReadOrder.forCall(call, call.personnel)
+            .map { Read(it.slot.coerceIn(0, targets.size - 1), it.airYards) }
+            .distinctBy { it.slot }
 
-        val routeRating = when {
-            call.concept.airYards <= 6 -> RatingId.ROUTE_SHORT
-            call.concept.airYards <= 16 -> RatingId.ROUTE_MID
-            else -> RatingId.ROUTE_DEEP
+        /** How open [read]'s man is against his cover man: today's matchup, at that route's depth. */
+        fun openness(read: Read): Pair<Float, Player> {
+            val receiver = targets[read.slot]
+            val air = read.airYards
+            val routeRating = when {
+                air <= 6 -> RatingId.ROUTE_SHORT
+                air <= 16 -> RatingId.ROUTE_MID
+                else -> RatingId.ROUTE_DEEP
+            }
+            val defender = coverageDefenderFor(ctx, receiver, read.slot)
+            val coverageSkill = if (def.coverage.man)
+                rate(defender, RatingId.MAN_COVERAGE, dfs) else rate(defender, RatingId.ZONE_COVERAGE, dfs)
+            var win = rate(receiver, routeRating, off) +
+                rate(receiver, RatingId.RELEASE, off) * t.coverage.releaseWeight -
+                coverageSkill * t.coverage.coverageWeight +
+                ctx.offEdge - ctx.defEdge
+            if (!def.coverage.man) win += t.coverage.zoneCushion
+            if (def.isBlitz) win += def.extraRushers * t.coverage.blitzCoverageCost
+            if (def.doubledTarget == read.slot) win -= t.coverage.doubleTeamPenalty
+            // Deep shots into a loaded shell are harder than the raw matchup says.
+            if (air >= 18) win -= (def.coverage.deepDefenders - 1) * t.coverage.deepHelp
+            // The red zone is hard because the field runs out. Safeties who would
+            // be playing twenty yards deep are now standing on the goal line.
+            if (ctx.state.yardsToGoal <= 20) {
+                win -= (20 - ctx.state.yardsToGoal) * t.coverage.redZoneCompression
+            }
+            return win to defender
         }
-        val defender = coverageDefenderFor(ctx, receiver, targetIndex)
-        val coverageSkill = if (def.coverage.man)
-            rate(defender, RatingId.MAN_COVERAGE, dfs) else rate(defender, RatingId.ZONE_COVERAGE, dfs)
 
-        var routeWin = rate(receiver, routeRating, off) +
-            rate(receiver, RatingId.RELEASE, off) * t.coverage.releaseWeight -
-            coverageSkill * t.coverage.coverageWeight +
-            ctx.offEdge - ctx.defEdge
-        if (!def.coverage.man) routeWin += t.coverage.zoneCushion
-        if (def.isBlitz) routeWin += def.extraRushers * t.coverage.blitzCoverageCost
-        if (def.doubledTarget == targetIndex) routeWin -= t.coverage.doubleTeamPenalty
-        // Deep shots into a loaded shell are harder than the raw matchup says.
-        if (call.concept.airYards >= 18) routeWin -= (def.coverage.deepDefenders - 1) * t.coverage.deepHelp
-        // The red zone is hard because the field runs out. Safeties who would
-        // be playing twenty yards deep are now standing on the goal line.
-        if (ctx.state.yardsToGoal <= 20) {
-            routeWin -= (20 - ctx.state.yardsToGoal) * t.coverage.redZoneCompression
+        // How far he gets: a clean pocket gives him time to work it, the rush
+        // cuts it short, and a quick processor gets through more.
+        val awareness = rate(qb, RatingId.AWARENESS, off)
+        val processing = (awareness + rate(qb, RatingId.PLAY_RECOGNITION, off)) / 2f
+        val budget = ((if (pressured) t.passing.pressuredReads else t.passing.cleanReads) +
+            (processing - 70f) * t.passing.readsPerProcessing + rng.nextFloat())
+            .toInt().coerceIn(1, reads.size)
+        val lockChance = t.passing.lockOnBase * ((80f - processing) / 30f).coerceIn(0f, 1f)
+        val wouldLock = reads.size > 1 && rng.nextFloat() < lockChance
+        val noise = t.passing.readNoise * (100f - awareness) / 30f
+        val cushion = if (preSnap?.misread == true) t.coverage.misreadCushion else 0f
+        val lateDown = ctx.state.down >= 3
+
+        val looks = mutableListOf<Pair<Float, Player>>()
+        var thrownAt = -1
+        var bestAt = 0
+        var bestSeen = Float.NEGATIVE_INFINITY
+        var lockedOn = false
+        for (i in 0 until budget) {
+            val o = openness(reads[i])
+            looks += o
+            var seen = o.first + cushion + rng.gaussian(0f, noise)
+            if (lateDown && reads[i].airYards < ctx.state.distance) seen -= t.passing.shortOfSticks
+            if (seen > bestSeen) { bestSeen = seen; bestAt = i }
+            if (seen >= t.passing.openBar) { thrownAt = i; break }
+            // He never comes off his first look.
+            if (i == 0 && wouldLock) { thrownAt = 0; lockedOn = true; break }
         }
-        values["routeWin"] = routeWin
+        val forced = thrownAt < 0
+        if (forced) thrownAt = bestAt
+        // He threw it because the misread made a covered man look open.
+        val fooled = cushion > 0f && !forced && !lockedOn && looks[thrownAt].first < t.passing.openBar
+        val read = reads[thrownAt]
+        val receiver = targets[read.slot]
+        var (routeWin, defender) = looks[thrownAt]
+        val air0 = read.airYards
+        val first = thrownAt == 0
+        val stop = if (first) call.concept.stop else air0 <= t.passing.checkdownAirYards
+        val routeWord = when {
+            first -> call.concept.label
+            air0 <= t.passing.checkdownAirYards -> "checkdown"
+            air0 <= 9 -> "underneath route"
+            air0 <= 16 -> "intermediate route"
+            else -> "deep route"
+        }
 
         val accuracy = when {
-            call.concept.airYards <= 6 -> rate(qb, RatingId.THROW_ACC_SHORT, off)
-            call.concept.airYards <= 16 -> rate(qb, RatingId.THROW_ACC_MID, off)
+            air0 <= 6 -> rate(qb, RatingId.THROW_ACC_SHORT, off)
+            air0 <= 16 -> rate(qb, RatingId.THROW_ACC_MID, off)
             else -> rate(qb, RatingId.THROW_ACC_DEEP, off)
+        }
+
+        // An underneath defender who reads it breaks on the throw.
+        var jumped = false
+        if (!def.coverage.man && air0 in t.coverage.jumpMinAirYards..t.coverage.jumpMaxAirYards) {
+            val jumper = ctx.defense.linebackers.ifEmpty { ctx.defense.safeties }
+                .maxByOrNull { rate(it, RatingId.PLAY_RECOGNITION, dfs) }
+            if (jumper != null) {
+                val chance = (t.coverage.jumpBase +
+                    (rate(jumper, RatingId.PLAY_RECOGNITION, dfs) - accuracy) * t.coverage.jumpPerPoint)
+                    .coerceIn(0f, t.coverage.jumpMax)
+                if (rng.nextFloat() < chance) {
+                    jumped = true
+                    routeWin -= t.coverage.jumpPenalty
+                    defender = jumper
+                }
+            }
+        }
+
+        values["routeWin"] = routeWin
+        values["readThrown"] = (thrownAt + 1).toFloat()
+        values["readsSeen"] = looks.size.toFloat()
+        // How open his first read was, thrown to or not: what the bar is set against.
+        values["read1Win"] = looks[0].first
+        if (lockedOn) values["lockedOn"] = 1f
+        if (forced) values["forced"] = 1f
+        if (jumped) values["jumped"] = 1f
+        if (fooled) values["fooled"] = 1f
+
+        // The stages: only what changed the story. A routine first read says nothing.
+        val stages = buildList {
+            when {
+                lockedOn -> add(PlayLines.write("read.locked", ctx.words, "qb" to qb.lastName, "receiver" to receiver.lastName))
+                // Forced only when he worked through reads and found nothing; one
+                // look under pressure is just a throw.
+                forced && looks.size > 1 -> add(PlayLines.write("read.forced", ctx.words, "qb" to qb.lastName, "receiver" to receiver.lastName))
+                !first -> add(PlayLines.write("read.progress", ctx.words, "qb" to qb.lastName,
+                    "first" to targets[reads[0].slot].lastName, "receiver" to receiver.lastName,
+                    "nth" to ORDINALS[thrownAt.coerceAtMost(ORDINALS.size - 1)]))
+            }
+            if (jumped) add(PlayLines.write("read.jumped", ctx.words, "defender" to defender.lastName, "receiver" to receiver.lastName))
         }
 
         var completion = t.passing.baseCompletion +
             ((accuracy - 70) * t.passing.accuracyWeight + routeWin * t.passing.separationWeight) / t.passing.completionScale -
-            t.passing.depthPenaltyPerYard * call.concept.airYards.coerceAtLeast(0) -
-            ctx.weather.passPenalty(call.concept.airYards, t.weather)
+            t.passing.depthPenaltyPerYard * air0.coerceAtLeast(0) -
+            ctx.weather.passPenalty(air0, t.weather)
         if (pressured) completion *= t.passing.pressureCompletionMult *
             (t.passing.poiseBase + rate(qb, RatingId.THROW_UNDER_PRESSURE, off) / t.passing.poiseScale)
         completion = completion.coerceIn(t.passing.completionMin, t.passing.completionMax)
@@ -174,7 +268,8 @@ internal object PassResolution {
         // ---- interception -----------------------------------------------
         val intChance = (t.passing.interceptionBase +
             t.passing.interceptionCoverageScale * (-routeWin / t.passing.interceptionCoverageRange).coerceAtLeast(0f) +
-            (70 - rate(qb, RatingId.AWARENESS, off)) * t.passing.interceptionAwareness)
+            (70 - awareness) * t.passing.interceptionAwareness +
+            (if (fooled) t.coverage.fooledInterception else 0f))
             .coerceIn(t.passing.interceptionMin, t.passing.interceptionMax) * (if (pressured) t.passing.interceptionPressure else 1f)
         values["interceptionChance"] = intChance
 
@@ -184,7 +279,7 @@ internal object PassResolution {
                 clockRunoff = t.gameFlow.incompleteClockRunoff,
                 passer = qb.id, target = receiver.id, tackler = defender.id, turnover = true, coverage = defender.id,
                 log = SimLog(values, PlayLines.write("pass.interception", ctx.words,
-                    "defender" to defender.name, "concept" to call.concept.label, "qb" to qb.lastName)),
+                    "defender" to defender.name, "concept" to routeWord, "qb" to qb.lastName), stages),
             )
         }
 
@@ -194,30 +289,30 @@ internal object PassResolution {
                 clockRunoff = t.gameFlow.incompleteClockRunoff,
                 passer = qb.id, target = receiver.id, coverage = defender.id,
                 log = SimLog(values, PlayLines.write("pass.incomplete", ctx.words,
-                    "qb" to qb.lastName, "concept" to call.concept.label, "receiver" to receiver.lastName)),
+                    "qb" to qb.lastName, "concept" to routeWord, "receiver" to receiver.lastName), stages),
             )
         }
 
         // ---- caught ------------------------------------------------------
-        var thrown = call.concept.airYards * t.passing.airYardsScale + rng.gaussian(0f, t.passing.airYardsSpread)
+        var thrown = air0 * t.passing.airYardsScale + rng.gaussian(0f, t.passing.airYardsSpread)
         // A receiver who gets behind his man is thrown to where he is: only
         // ever further, and further on a deeper route. Not in the red zone,
         // where there is no behind.
-        if (t.passing.airYardsTail > 0f && call.concept.airYards > 0 && !call.concept.stop && ctx.state.yardsToGoal > 20)
-            thrown += rng.exponential(call.concept.airYards * t.passing.airYardsTail)
+        if (t.passing.airYardsTail > 0f && air0 > 0 && !stop && ctx.state.yardsToGoal > 20)
+            thrown += rng.exponential(air0 * t.passing.airYardsTail)
         val air = thrown.roundToInt()
         val tackling = ctx.defense.secondary.averageRating(RatingId.TACKLE, dfs)
         val yacBase = (rate(receiver, RatingId.ELUSIVENESS, off) +
             rate(receiver, RatingId.BREAK_TACKLE, off)) / 2f
         var yac = (rng.exponential(t.passing.yacMean) + (yacBase - tackling) * t.passing.yacTackling) * t.passing.yacScale
-        if (call.concept == PassConcept.SCREEN) yac += rng.exponential(t.passing.screenYac)
+        if (first && call.concept == PassConcept.SCREEN) yac += rng.exponential(t.passing.screenYac)
         if (!def.coverage.man) yac += t.passing.zoneYac
         // Caught in stride with room to run: the long plays a game turns on.
         val openField = (rate(receiver, RatingId.ELUSIVENESS, off) + rate(receiver, RatingId.SPEED, off)) / 2f
         val breakChance = (t.passing.yacBreakawayBase +
             (openField - 70f) * t.passing.yacBreakawayElusiveness -
             (tackling - 70f) * t.passing.yacBreakawayTackling).coerceIn(0f, t.passing.yacBreakawayMax) *
-            (if (call.concept.stop) t.passing.stopRouteBreakaway else 1f)
+            (if (stop) t.passing.stopRouteBreakaway else 1f)
         val broke = t.passing.yacBreakawayBase > 0f && rng.nextFloat() < breakChance
         if (broke) {
             val extra = rng.exponential(t.passing.yacBreakawayYards)
@@ -249,7 +344,7 @@ internal object PassResolution {
                 passer = qb.id, target = receiver.id, ballCarrier = receiver.id, tackler = stopper.id,
                 turnover = true, coverage = defender.id,
                 log = SimLog(values, PlayLines.write("pass.complete.fumble", ctx.words,
-                    "qb" to qb.lastName, "receiver" to receiver.name, "yards" to total)),
+                    "qb" to qb.lastName, "receiver" to receiver.name, "yards" to total), stages),
             )
         }
 
@@ -264,10 +359,12 @@ internal object PassResolution {
                     total > 0 -> "pass.complete"
                     else -> "pass.complete.nothing"
                 }, ctx.words,
-                "qb" to qb.lastName, "receiver" to receiver.name, "concept" to call.concept.label,
-                "yards" to total, "yardage" to PlayLines.yardage(total))),
+                "qb" to qb.lastName, "receiver" to receiver.name, "concept" to routeWord,
+                "yards" to total, "yardage" to PlayLines.yardage(total)), stages),
         )
     }
+
+    private val ORDINALS = listOf("first", "second", "third", "fourth")
 
     /**
      * Who is actually covering him. Receivers draw corners, backs and tight

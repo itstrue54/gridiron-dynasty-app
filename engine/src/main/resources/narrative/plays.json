@@ -600,5 +600,46 @@
     "{leader} checks the defense to {play}.",
     "The defense adjusts too: {leader} calls {play}.",
     "{leader} recognizes it and sets the defense in {play}."
+  ],
+  "read.progress": [
+    "{first} is covered, so {qb} comes off him and finds {receiver}, his {nth} read.",
+    "{qb} looks for {first}, sees him blanketed, and works to {receiver}.",
+    "Nothing on {first}. {qb} moves on to {receiver}, his {nth} look.",
+    "{qb} comes off {first} and goes to {receiver}, the {nth} read.",
+    "{first} is taken away; {qb} keeps working and finds {receiver}.",
+    "{qb} reads {first} covered and gets to his {nth} option, {receiver}.",
+    "First look {first}, covered. {qb} goes through it to {receiver}.",
+    "{qb} is patient: off {first}, on to {receiver}, his {nth} read.",
+    "{qb} works the progression past {first} to {receiver}."
+  ],
+  "read.locked": [
+    "{qb} stares down {receiver} the whole way.",
+    "{qb} locks onto {receiver} and never looks elsewhere.",
+    "{qb} has decided before the snap: it's going to {receiver}.",
+    "{qb} never comes off {receiver}.",
+    "{qb} eyes {receiver} from the snap and stays on him.",
+    "Tunnel vision from {qb}, locked on {receiver}.",
+    "{qb} is fixed on {receiver} and the defense knows it.",
+    "{qb} doesn't go through his reads; it's {receiver} or nothing."
+  ],
+  "read.forced": [
+    "Nobody gets open, and {qb} forces it to {receiver}.",
+    "{qb} runs out of reads and has to throw to {receiver} anyway.",
+    "Everything is covered; {qb} squeezes one toward {receiver}.",
+    "{qb} can't find anyone clean and takes his best shot at {receiver}.",
+    "No one is open. {qb} throws it to {receiver} and hopes.",
+    "The coverage holds up everywhere, so {qb} forces it to {receiver}.",
+    "{qb} gets through his reads with nothing there and settles on {receiver}.",
+    "With nowhere to go, {qb} tries {receiver} in tight coverage."
+  ],
+  "read.jumped": [
+    "{defender} reads the throw and breaks on it.",
+    "{defender} sees it coming and jumps the route in front of {receiver}.",
+    "{defender} has {receiver}'s route read the whole way.",
+    "{defender} drives on the ball the moment it's thrown.",
+    "{defender} undercuts {receiver}.",
+    "{defender} was sitting on that route.",
+    "{defender} reads the quarterback's eyes and jumps it.",
+    "{defender} breaks before the ball is out, right at {receiver}."
   ]
 }
