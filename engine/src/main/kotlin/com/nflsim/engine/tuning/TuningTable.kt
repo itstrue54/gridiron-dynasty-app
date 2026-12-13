@@ -1664,22 +1664,28 @@ data class TuningTable(
         val fitCoverageBeater: Float = 0.2f,
         /** A run against a blitz: the rush runs itself out of the play. */
         val fitRunVsBlitz: Float = 0.26f,
-        /** Yards a down at which a run and a pass are even (yards to go over the downs left, third down counting as one). */
-        val runYardsFree: Float = 4.3f,
+        /**
+         * Yards a down at which a run and a pass are even (yards to go over the
+         * downs left, third down counting as one). The engine's crossover
+         * measures 4.3; at that a quarterback checks first-and-ten passes into
+         * runs the coordinator already calls at his own rate, and the league's
+         * mix tips to the run.
+         */
+        val runYardsFree: Float = 3.7f,
         /** Fit a run gains per yard a down needs short of runYardsFree, and loses per yard beyond it. */
         val fitRunPerYardNeeded: Float = 0.33f,
         /** Yards a down past which a run looks no worse. */
         val runYardsCap: Float = 10f,
         /** How much better an audible must look than the call before he switches. */
-        val audibleBar: Float = 0.5f,
+        val audibleBar: Float = 0.6f,
         /** Judgment noise (sd of a fit) at Awareness 70; it scales with how far below 100 he is. */
-        val judgmentNoise: Float = 0.5f,
+        val judgmentNoise: Float = 0.2f,
         /** Logit of the leader reading the offence right when he and the quarterback are even. */
         val leaderReadBase: Float = 1.0f,
         /** Logit per point of the leader's Play Recognition and Awareness above the quarterback's Awareness. */
         val leaderSkill: Float = 0.06f,
         /** How much better an alternate must look before the leader switches. */
-        val leaderBar: Float = 0.5f,
+        val leaderBar: Float = 0.55f,
     )
 
     companion object {
