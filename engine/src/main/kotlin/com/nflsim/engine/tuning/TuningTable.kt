@@ -89,10 +89,15 @@ data class TuningTable(
          * for a quick throw, an intermediate one and a deep one. A back
          * catches flats and checkdowns; nobody throws a go route to a
          * fullback (SPEC 12: the play caller holds no numbers of its own).
+         * These name read 1 only: the progression (Pass 31) takes about a
+         * fifth of throws past it to whoever is open, which favours a club's
+         * best receiver, and an audible throws to its play sheet's man - so
+         * the coordinator's first reads lean off the top receiver to keep
+         * who catches the ball where it was.
          */
-        val targetsQuick: List<Float> = listOf(0.21f, 0.15f, 0.10f, 0.24f, 0.30f),
-        val targetsMiddle: List<Float> = listOf(0.29f, 0.23f, 0.16f, 0.23f, 0.09f),
-        val targetsDeep: List<Float> = listOf(0.44f, 0.29f, 0.13f, 0.13f, 0.01f),
+        val targetsQuick: List<Float> = listOf(0.16f, 0.14f, 0.10f, 0.28f, 0.32f),
+        val targetsMiddle: List<Float> = listOf(0.22f, 0.21f, 0.17f, 0.29f, 0.11f),
+        val targetsDeep: List<Float> = listOf(0.37f, 0.29f, 0.16f, 0.17f, 0.01f),
         /** Completion: what quarterback accuracy and receiver separation count for. */
         val accuracyWeight: Float = 0.35f,
         val separationWeight: Float = 0.45f,
