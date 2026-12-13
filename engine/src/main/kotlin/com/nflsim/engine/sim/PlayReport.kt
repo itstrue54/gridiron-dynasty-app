@@ -10,6 +10,32 @@ import com.nflsim.engine.tuning.TuningTable
  */
 object PlayReport {
 
+    /**
+     * The short line under a snap's result (SPEC 5.3): an audible, a disguise
+     * seen through or bitten on, the leader's answer, and which read the ball
+     * went to when it wasn't simply the first. Null when the snap was routine.
+     */
+    fun summary(pre: PreSnapResult?, result: PlayResult, offenseScheme: String): String? {
+        val bits = mutableListOf<String>()
+        if (pre != null) {
+            if (pre.audibled) bits += "Audibled to " + offenseCall(pre.offense, offenseScheme).substringAfter(" - ")
+            if (pre.disguise != Disguise.NONE) bits += (if (pre.misread) "Fooled by the " else "Saw the ") + pre.disguise.label
+            if (pre.answered) pre.leader?.let { bits += "${it.lastName} answered" }
+        }
+        val call = pre?.offense
+        val thrown = result.log["readThrown"]?.toInt() ?: 0
+        if (call is OffensivePlayCall.Pass && thrown >= 1) {
+            val of = ReadOrder.forCall(call).size
+            when {
+                result.log["lockedOn"] != null -> bits += "Locked on to read 1"
+                result.log["forced"] != null -> bits += "Forced read $thrown"
+                thrown > 1 -> bits += "Read $thrown of $of"
+            }
+            if (result.log["jumped"] != null) bits += "Route jumped"
+        }
+        return bits.takeIf { it.isNotEmpty() }?.joinToString(" · ")
+    }
+
     /** An offensive call by its playbook name - "Shotgun Doubles - Double Slants" - or what it was. */
     fun offenseCall(call: OffensivePlayCall, schemeId: String): String =
         runCatching { Playbooks.nameOf(Playbooks.forScheme(schemeId), call) }.getOrNull()

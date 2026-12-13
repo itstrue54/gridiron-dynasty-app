@@ -18,6 +18,17 @@ interface SnapCaller {
     /** The club's call without it. */
     fun defense(snap: Snap, suggested: DefensivePlayCall): DefensivePlayCall = suggested
 
+    /**
+     * The two audibles the quarterback takes to the line with [call], the
+     * club's call with the ball (SPEC 5.3). [suggested] is what the
+     * coordinator would give him for it. Kept only if each is a run or pass
+     * in [call]'s personnel; otherwise the suggestion stands.
+     */
+    fun offenseAudibles(snap: Snap, call: OffensivePlayCall, suggested: List<OffensivePlayCall>): List<OffensivePlayCall> = suggested
+
+    /** The defensive leader's two alternates for [call]: the same rule, in [call]'s front. */
+    fun defenseAudibles(snap: Snap, call: DefensivePlayCall, suggested: List<DefensivePlayCall>): List<DefensivePlayCall> = suggested
+
     /** Fourth down: go for it, punt or kick. */
     fun fourthDown(snap: Snap, suggested: FourthDownChoice): FourthDownChoice = suggested
 

@@ -8,15 +8,15 @@ import com.nflsim.engine.rng.Rng
 import com.nflsim.engine.tuning.TuningTable
 
 /** How a defence hides what it is doing before the snap (SPEC 5.3). */
-enum class Disguise {
+enum class Disguise(val label: String) {
     /** It shows what it plays. */
-    NONE,
+    NONE("look"),
     /** Shows two deep and plays one, or the reverse. */
-    ROTATION,
+    ROTATION("rotation"),
     /** Shows a blitz and drops out of it. */
-    SIM,
+    SIM("sim pressure"),
     /** Shows coverage and sends one more. */
-    CREEPER,
+    CREEPER("creeper"),
 }
 
 /** What a defence looks like from the line: its shell, how many are in the box, whether it is coming. */

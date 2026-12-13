@@ -153,6 +153,27 @@ class SaveMigrationTest {
     }
 
     @Test
+    fun `a save from before stages loads with no stages`() {
+        // A user's game from version 69: its plays knew no stages or summary.
+        val d = com.nflsim.engine.season.DynastyEngine.advance(dynasty())
+        val game = d.lastGame!!
+        val old = d.copy(lastGame = game.copy(playByPlay = game.playByPlay.map { it.copy(stages = emptyList(), summary = null) }))
+        val raw = cbor.encodeToByteArray(Envelope.serializer(), Envelope(69, old))
+        val out = ByteArrayOutputStream()
+        GZIPOutputStream(out).use { it.write(raw) }
+        val loaded = SaveFile.decode(out.toByteArray()).lastGame!!.playByPlay
+        assertTrue(loaded.isNotEmpty() && loaded.all { it.stages.isEmpty() && it.summary == null })
+    }
+
+    @Test
+    fun `a played game keeps its stages through a save`() {
+        val d = com.nflsim.engine.season.DynastyEngine.advance(dynasty())
+        val plays = d.lastGame!!.playByPlay
+        assertTrue(plays.any { it.stages.isNotEmpty() }, "the week told no stages to save")
+        assertEquals(plays, SaveFile.decode(SaveFile.encode(d)).lastGame!!.playByPlay)
+    }
+
+    @Test
     fun `a figure his agent named survives a save`() {
         val d = dynasty()
         val man = d.league.players.first { it.teamId != null }

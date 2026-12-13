@@ -136,6 +136,8 @@ object Migrations {
         Step(67, "a club's draft need is spent with each man it takes there (SPEC 8.5); nothing to move") { it },
         // LeagueNames gains wildCard, divisional and conferenceChampionship, blank (the game's wording) on read.
         Step(68, "playoff rounds can be named (SPEC 9.4); nothing to move") { it },
+        // PlayLog gains stages and a summary, empty on read; the tuning table gains preSnap and the progression's fields, defaulted on read.
+        Step(69, "plays keep their stages before and after the snap (SPEC 5.3); nothing to move") { it },
     )
 
     /**

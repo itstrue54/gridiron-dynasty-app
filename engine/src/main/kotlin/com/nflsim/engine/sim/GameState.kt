@@ -89,6 +89,14 @@ data class PlayLog(
     val defenderPlay: DefenderPlay? = null,
     /** Who was hurt on the snap, and for how long. */
     val injured: List<Injury> = emptyList(),
+    /**
+     * On a snap, how it played out before the result, oldest first: the look
+     * and the read at the line, any audible and the defence's answer, and
+     * the reads that mattered (SPEC 5.3). [text] stays the result.
+     */
+    val stages: List<String> = emptyList(),
+    /** On a snap, the short line under the result: "Read 2 of 3 · Saw the rotation". */
+    val summary: String? = null,
 ) {
     val clockText: String get() = "%d:%02d".format(clock / 60, clock % 60)
 

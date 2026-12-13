@@ -20,6 +20,8 @@ object PlaySimulator {
         offCall: OffensivePlayCall,
         defCall: DefensivePlayCall,
         rng: Rng,
+        /** What happened at the line (SPEC 5.3); null plays as a clean read. */
+        preSnap: PreSnapResult? = null,
     ): PlayResult {
         val ctx = if (context.narration != null) context
             else context.copy(narration = rng.split("narration"))
@@ -28,7 +30,7 @@ object PlaySimulator {
 
         val result = when (offCall) {
             is OffensivePlayCall.Run -> RunResolution.resolve(ctx, offCall, defCall, rng)
-            is OffensivePlayCall.Pass -> PassResolution.resolve(ctx, offCall, defCall, rng)
+            is OffensivePlayCall.Pass -> PassResolution.resolve(ctx, offCall, defCall, rng, preSnap)
             is OffensivePlayCall.Kneel -> PlayResult(
                 PlayOutcome.KNEEL, -1, ctx.tuning.gameFlow.runPlayClockRunoff,
                 ballCarrier = ctx.offense.quarterback.id,
