@@ -297,11 +297,14 @@ class GameSimulator(
             kicker = SpecialTeams.kickerFor(kicking.offDepth), kickScheme = kicking.offScheme,
             matchup = KickMatchup(returnEdge = units(receiving).kickReturnEdge(units(kicking), tuning.specialTeams)),
             narration = words)
+        val said = kickedOff(state)
         // Fielded near the goal line, so the return is about the spot it reaches.
-        if (!kick.touchback) creditReturn(returner, kick.spot, punt = false, units(kicking).kickCoverage, rng)
+        // A kick the game never plays (worked out only to keep the draws) is
+        // nobody's return and nobody's tackle.
+        if (!kick.touchback && said) creditReturn(returner, kick.spot, punt = false, units(kicking).kickCoverage, rng)
         val next = state.copy(possession = receiver, yardLine = kick.spot, down = 1, distance = 10)
         // In the play-by-play as the receiving club's, where it leaves the ball: first and ten.
-        if (kickedOff(state)) log(next, kick.narrative, PlayKind.KICKOFF)
+        if (said) log(next, kick.narrative, PlayKind.KICKOFF)
         return next
     }
 
