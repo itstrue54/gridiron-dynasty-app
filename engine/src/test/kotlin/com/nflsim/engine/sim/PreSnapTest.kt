@@ -83,12 +83,13 @@ class PreSnapTest {
 
     @Test
     fun `a sharp quarterback audibles into the better play more often`() {
-        // Against a light box a pass with a run audible: the run fits better.
+        // Against a light box on second and three, a pass with a run audible:
+        // the run fits clearly better (by more than the audible bar).
         val t = context().tuning.preSnap
         val real = Look(lightBox.coverage, lightBox.box, lightBox.isBlitz)
-        val best = listOf(pass, run, quick).maxBy { PreSnap.fit(it, real, t) }
+        val best = listOf(pass, run, quick).maxBy { PreSnap.fit(it, real, t, down = 2, distance = 3) }
         fun bestShare(v: Int): Double {
-            val ctx = withDefence(withQb(context(), v), 40)
+            val ctx = withDefence(withQb(context(), v), 40).copy(state = PlayState(down = 2, distance = 3))
             val rng = SplitMixRng(3L)
             return (1..3000).count {
                 PreSnap.resolve(ctx, pass, listOf(run, quick), lightBox, emptyList(), rng).offense == best
@@ -212,8 +213,10 @@ class PreSnapTest {
         // Against a blitz the quick throw gains on the rest of the book; without one it loses.
         assertTrue(PreSnap.fit(slant, blitzLook, t) - PreSnap.fit(curl, blitzLook, t) >
             PreSnap.fit(slant, calm, t) - PreSnap.fit(curl, calm, t))
-        // With no blitz coming, the quick throw is the worse play.
-        assertTrue(PreSnap.fit(slant, calm, t) < PreSnap.fit(curl, calm, t))
+        // A route that stops beats zone, a slant beats man.
+        val zone = Look(Coverage.COVER_3, 6, false)
+        assertTrue(PreSnap.fit(curl, zone, t) > PreSnap.fit(slant, zone, t))
+        assertTrue(PreSnap.fit(slant, calm, t) > PreSnap.fit(curl, calm, t))
         // A blitz is news against how often one comes: an average snap's blitz term is nothing.
         val run = OffensivePlayCall.Run(RunConcept.INSIDE_ZONE, Personnel.P_11)
         val expected = t.blitzRate * PreSnap.fit(run, blitzLook, t) + (1 - t.blitzRate) * PreSnap.fit(run, calm, t)

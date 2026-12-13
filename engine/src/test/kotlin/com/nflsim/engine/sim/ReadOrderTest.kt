@@ -69,8 +69,11 @@ class ReadOrderTest {
         assertEquals(2, toSecond[1].slot, "$toSecond")
         val toThird = ReadOrder.forCall(OffensivePlayCall.Pass(PassConcept.DIG, Personnel.P_11, primaryTarget = 2))
         assertEquals(0, toThird[1].slot, "wraps round: $toThird")
-        // A crosser to the tight end works the receivers from the first.
-        val toEnd = ReadOrder.forCall(OffensivePlayCall.Pass(PassConcept.CROSSER, Personnel.P_11, primaryTarget = 3))
-        assertEquals(0, toEnd[1].slot, "$toEnd")
+        // Past a tight end, the receivers start where the concept puts its route, so
+        // the first receiver is not every concept's second read.
+        val past = PassConcept.entries.filter { !it.quick }.map { c ->
+            ReadOrder.forCall(OffensivePlayCall.Pass(c, Personnel.P_11, primaryTarget = 3)).getOrNull(1)?.slot
+        }.filterNotNull().toSet()
+        assertTrue(past.size > 1, "every concept's second read past the tight end: $past")
     }
 }
