@@ -59,7 +59,11 @@ class CampDecisionsTest {
         assertEquals(trades.size, paid.size)
         paid.forEach { pk ->
             assertTrue(pk.round >= 6 && pk.year == pause.year + 1)
-            assertTrue(pause.state.picks.any { it.year == pk.year && it.round == pk.round && it.original == pk.original && it.owner == pk.to })
+            // A pick a club was paid at camp can pay for its own camp buy later the same camp, so
+            // the pick sits with the last club in its chain of camp trades.
+            val last = paid.last { it.year == pk.year && it.round == pk.round && it.original == pk.original }
+            assertTrue(pause.state.picks.any { it.year == pk.year && it.round == pk.round && it.original == pk.original && it.owner == last.to },
+                "$pk: held by ${pause.state.picks.filter { it.year == pk.year && it.round == pk.round && it.original == pk.original }.map { it.owner }}, last sent to ${last.to}")
         }
     }
 
