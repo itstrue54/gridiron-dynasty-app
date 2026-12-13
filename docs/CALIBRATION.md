@@ -1054,6 +1054,15 @@ a quick throw gains 0.03 on a blitz and loses 0.03 against man.
   misread, the leader's answer, a throw past read 1, a lock-on, a forced
   throw, a jumped route).
 - `GameCalibration` reports a PRESNAP group (below).
+- A staff that has read a tendency (SPEC 5.4) loads for it knowingly: the
+  look it loaded (a man more in the box against a run-heavy offence, a
+  blitz against a pass-heavy one) is disguised more often and better, a
+  loaded box showing a man fewer until late, and its leader reads and
+  answers a check out of the tendency sooner. Without it the quarterback
+  read the stacked box and checked out of the run, and `AdaptationTest` (a
+  staff rated 100 against one rated 0, an offence that runs nine times in
+  ten) read 5.036 yards a carry against 5.026. With it: 4.779 against
+  5.048, inside SPEC 5.4's 0.2-0.35 a carry.
 
 **Changed defaults (old -> new):**
 
@@ -1074,6 +1083,10 @@ a quick throw gains 0.03 on a blitz and loses 0.03 against man.
 | `preSnap.judgmentNoise` | 0.5 | 0.2 |
 | `preSnap.audibleBar` | 0.5 | 0.6 |
 | `preSnap.leaderBar` | 0.5 | 0.55 |
+| `preSnap.adaptDisguise` | - | 0.8 (new) |
+| `preSnap.adaptStrength` | - | 1.5 (new) |
+| `preSnap.adaptLeaderRead` | - | 1.5 (new) |
+| `preSnap.adaptLeaderBar` | - | 0.6 (new) |
 | `passing.baseCompletion` | 0.888 | 0.79 |
 | `passing.depthPenaltyPerYard` | 0.0203 | 0.0125 |
 | `passing.yacScale` | 0.35 | 0.50 |
@@ -1088,42 +1101,44 @@ build for comparison):**
 |---|---|---|---|---|
 | Carries per team per game | 27.3 | 35.8 | 26.5 | 25.0–28.0 |
 | Fumbles lost per team per game | 0.54 | | 0.55 | 0.50–0.80 |
-| Pass attempts per team per game | 34.2 | 20.5 | 34.9 | 32.0–36.0 |
-| Passing TD per team per game | 1.48 | | 1.53 | 1.30–1.70 |
-| Sacks per team per game | 2.31 | 1.24 | 2.32 | 2.10–2.60 |
-| Yards per carry | 4.40 | 4.53 | 4.42 | 4.10–4.60 |
+| Pass attempts per team per game | 34.2 | 20.5 | 35.0 | 32.0–36.0 |
+| Passing TD per team per game | 1.48 | | 1.55 | 1.30–1.70 |
+| Sacks per team per game | 2.31 | 1.24 | 2.34 | 2.10–2.60 |
+| Yards per carry | 4.40 | 4.53 | 4.41 | 4.10–4.60 |
 | Carries losing yardage | 0.14 | | 0.145 | 0.08–0.18 |
-| Carries of 20+ | 0.017 | | 0.018 | 0.008–0.030 |
+| Carries of 20+ | 0.017 | | 0.017 | 0.008–0.030 |
 | Fumbles per carry | 0.010 | | 0.011 | 0.004–0.014 |
-| Completion % | 0.66 | 0.749 | 0.675 | 0.63–0.68 |
-| Yards per attempt | 7.12 | 5.14 | 6.97 | 6.80–7.50 |
-| INT rate | 0.023 | 0.022 | 0.023 | 0.020–0.028 |
-| Sack rate | 0.063 | | 0.062 | 0.055–0.085 |
+| Completion % | 0.66 | 0.749 | 0.676 | 0.63–0.68 |
+| Yards per attempt | 7.12 | 5.14 | 7.02 | 6.80–7.50 |
+| INT rate | 0.023 | 0.022 | 0.022 | 0.020–0.028 |
+| Sack rate | 0.063 | | 0.063 | 0.055–0.085 |
 | Penalties per snap | 0.099 | | 0.099 | 0.060–0.120 |
-| Points per team per game | 22.1 | 14.8 | 21.7 | 21.0–24.5 |
-| Yards per team per game | 348 | 259 | 345 | 320–360 |
-| Plays per team per game | 64.4 | 58.0 | 64.3 | 62.0–67.0 |
-| Third-down conversion | 0.38 | 0.28 | 0.383 | 0.37–0.42 |
-| Red zone TD rate | 0.56 | 0.47 | 0.548 | 0.53–0.60 |
-| Turnovers per team per game | 1.34 | | 1.35 | 1.00–1.80 |
-| Accepted penalties per team per game | 6.4 | | 6.35 | 5.5–7.0 |
-| Home win rate | 0.55 | | 0.588 | 0.52–0.60 |
-| Games decided by ≤3 | 0.22 | 0.19 | 0.200 | 0.18–0.26 |
+| Points per team per game | 22.1 | 14.8 | 21.8 | 21.0–24.5 |
+| Yards per team per game | 348 | 259 | 346 | 320–360 |
+| Plays per team per game | 64.4 | 58.0 | 64.4 | 62.0–67.0 |
+| Third-down conversion | 0.38 | 0.28 | 0.382 | 0.37–0.42 |
+| Red zone TD rate | 0.56 | 0.47 | 0.546 | 0.53–0.60 |
+| Turnovers per team per game | 1.34 | | 1.33 | 1.00–1.80 |
+| Accepted penalties per team per game | 6.4 | | 6.36 | 5.5–7.0 |
+| Home win rate | 0.55 | | 0.567 | 0.52–0.60 |
+| Games decided by ≤3 | 0.22 | 0.19 | 0.201 | 0.18–0.26 |
 
-Points (21.7 against 22.1), yards per attempt and the red zone sit a little
+Points (21.8 against 22.1), yards per attempt and the red zone sit a little
 below Pass 30: a check from a pass to a run trades yards for a surer play
 (replayed both ways, audibles gain about +0.03 success and lose about half
 a yard), so the line costs a little yardage it buys back in third downs.
-Home win rate reads 0.588 on this draw (0.547 one step earlier, with no
-change that touches home and away); it is the noisiest band at this size.
+Home win rate read 0.547 to 0.588 across the tuning steps with no change
+that touches home and away; it is the noisiest band at this size.
 
 **TARGETS (each within 0.03 of Pass 30, held by `CalibrationTest`):** share
-to WR 0.606 (0.594), TE 0.225 (0.223), backs 0.169 (0.184), top target's
-share 0.332 (0.307).
+to WR 0.603 (0.594), TE 0.227 (0.223), backs 0.171 (0.184), top target's
+share 0.329 (0.307).
 
-**PRESNAP (diagnostics):** audible rate 0.117 of snaps, leader answer rate
-0.070, disguise rate 0.347, misread share of disguises 0.347, mean reads
-seen on a throw 1.32, share thrown past read 1 0.223.
+**PRESNAP (diagnostics):** audible rate 0.113 of snaps, leader answer rate
+0.085, disguise rate 0.410, misread share of disguises 0.422, mean reads
+seen on a throw 1.32, share thrown past read 1 0.219. (Before the knowing
+staff: disguises 0.347, misreads 0.347, answers 0.070 - the rise is the
+staffs that have read a tendency hiding what they loaded for it.)
 
 ## Still unmeasured
 
