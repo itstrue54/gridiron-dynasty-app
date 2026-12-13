@@ -71,30 +71,52 @@ object PreSnap {
     private fun rotated(c: Coverage): Coverage = if (c in TWO_HIGH) Coverage.COVER_3 else Coverage.COVER_2_ZONE
 
     /**
-     * How well [off] suits a defence that looks like [look]: positive is good
-     * for the offence. A run likes a light box and a blitz; a quick pass likes
-     * a blitz; a deep shot likes a single safety and hates a rush; a slant or
-     * crosser beats man, a route that stops beats zone; a pass likes a stacked
-     * box a little.
+     * How well [off] suits a defence that looks like [look] on this down and
+     * distance, in tenths of a chance of a successful play: positive is good
+     * for the offence. Each part of the look counts against how often it
+     * comes (a blitz against blitzRate, man against manRate, the deep
+     * defenders against deepDefenders), so the table weighs what is unusual
+     * about this look rather than favouring one kind of play on every snap.
+     *
+     * There is no term for what a kind of play is worth on any look: the
+     * coordinator's call already prices that, and a quarterback who rated
+     * every quick throw below a run would check out of most of them.
+     *
+     * A run likes a light box, a blitz and a short distance a down; a quick
+     * throw likes a blitz; a deep shot
+     * likes a thin shell and hates a rush; a slant or crosser beats man, a
+     * route that stops beats zone; a pass likes a stacked box a little.
      */
-    fun fit(off: OffensivePlayCall, look: Look, t: TuningTable.PreSnap): Float = when (off) {
-        is OffensivePlayCall.Run ->
-            (7 - look.box) * t.fitBoxPerMan + if (look.blitzing) t.fitRunVsBlitz else 0f
-        is OffensivePlayCall.Pass -> {
-            val c = off.concept
-            val deep = c.airYards >= t.deepAirYards
-            var f = (look.box - 7) * t.fitBoxPerMan * t.passBoxShare
-            if (look.blitzing) {
-                if (c.quick) f += t.fitQuickVsBlitz
-                if (deep) f -= t.fitDeepVsBlitz
+    fun fit(off: OffensivePlayCall, look: Look, t: TuningTable.PreSnap, down: Int = 1, distance: Int = 10): Float {
+        val blitz = (if (look.blitzing) 1f else 0f) - t.blitzRate
+        val man = (if (look.coverage.man) 1f else 0f) - t.manRate
+        return when (off) {
+            is OffensivePlayCall.Run -> {
+                val needed = (distance / (4 - down.coerceIn(1, 3)).toFloat()).coerceAtMost(t.runYardsCap)
+                (blockers(off.personnel) - look.box) * t.fitBoxPerMan + blitz * t.fitRunVsBlitz +
+                    (t.runYardsFree - needed) * t.fitRunPerYardNeeded
             }
-            if (deep) f += (2 - look.coverage.deepDefenders) * t.fitDeepPerSafety
-            if (look.coverage.man && (c == PassConcept.SLANT || c == PassConcept.CROSSER)) f += t.fitCoverageBeater
-            if (!look.coverage.man && c.stop) f += t.fitCoverageBeater
-            f
+            is OffensivePlayCall.Pass -> {
+                val c = off.concept
+                val deep = c.airYards >= t.deepAirYards
+                var f = (look.box - blockers(off.personnel)) * t.fitBoxPerMan * t.passBoxShare
+                if (c.quick) f += blitz * t.fitQuickVsBlitz
+                if (deep) f += -blitz * t.fitDeepVsBlitz + (t.deepDefenders - look.coverage.deepDefenders) * t.fitDeepPerSafety
+                if (c == PassConcept.SLANT || c == PassConcept.CROSSER) f += man * t.fitCoverageBeater
+                if (c.stop) f -= man * t.fitCoverageBeater
+                f
+            }
+            else -> 0f
         }
-        else -> 0f
     }
+
+    /**
+     * How many men a run can block: the five linemen, the tight ends and every
+     * back but the ball carrier. A box of that many is even; more is a run into
+     * a man nobody blocks, fewer is a light box. In 11 personnel a nickel's six
+     * is even, a base front's seven is one too many.
+     */
+    fun blockers(personnel: Personnel): Int = 5 + personnel.tightEnds + (personnel.backs - 1).coerceAtLeast(0)
 
     /**
      * The defence's man at the line: its linebacker or safety highest in Play
@@ -162,7 +184,7 @@ object PreSnap {
         // ---- his audible -------------------------------------------------
         val options = listOf(offense) + offAudibles.filter { it != offense }.distinct().take(OPTIONS - 1)
         val qbSd = t.judgmentNoise * (100 - qbAwareness) / 30f
-        val seen = options.mapIndexed { i, o -> fit(o, qbRead, t) + qbNoise[i] * qbSd }
+        val seen = options.mapIndexed { i, o -> fit(o, qbRead, t, ctx.state.down, ctx.state.distance) + qbNoise[i] * qbSd }
         val bestAudible = (1 until options.size).maxByOrNull { seen[it] }
         val audibled = bestAudible != null && seen[bestAudible] - seen[0] > t.audibleBar
         val close = !audibled && bestAudible != null && seen[bestAudible] - seen[0] > t.audibleBar / 2
@@ -185,7 +207,7 @@ object PreSnap {
                 else -> options.firstOrNull { (it is OffensivePlayCall.Run) != (offense is OffensivePlayCall.Run) } ?: offense
             }
             val leaderSd = t.judgmentNoise * (100 - leaderAwareness) / 30f
-            val judged = defOptions.mapIndexed { i, d -> fit(seenOffense, Look.of(d), t) + leaderNoise[i] * leaderSd }
+            val judged = defOptions.mapIndexed { i, d -> fit(seenOffense, Look.of(d), t, ctx.state.down, ctx.state.distance) + leaderNoise[i] * leaderSd }
             val best = (1 until defOptions.size).minByOrNull { judged[it] }
             if (best != null && judged[0] - judged[best] > t.leaderBar) finalDefense = defOptions[best]
         }

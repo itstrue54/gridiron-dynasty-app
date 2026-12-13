@@ -1640,22 +1640,36 @@ data class TuningTable(
         val readSkill: Float = 0.06f,
         /** Logit a full-strength disguise takes off the read (strength runs 0 to 1). */
         val disguiseWeight: Float = 1.6f,
-        /** Fit per man the box is light (or heavy) of seven, for a run; a pass gets the other side of it, scaled by passBoxShare. */
-        val fitBoxPerMan: Float = 0.8f,
+        // The fit table (PreSnap.fit), in tenths of a chance of a successful
+        // play, measured from what the engine pays (Pass 31 in CALIBRATION.md).
+        /** Fit per man the box is light (or heavy) of what the personnel can block (PreSnap.blockers), for a run; a pass gets the other side of it, scaled by passBoxShare. */
+        val fitBoxPerMan: Float = 0.31f,
         /** The share of a box's fit a pass takes, the other way round. */
         val passBoxShare: Float = 0.4f,
-        /** Fit of a quick pass or a screen against a blitz. */
-        val fitQuickVsBlitz: Float = 1.0f,
+        /** How often a quarterback expects a blitz: the fit weighs a blitz, or its absence, against this. */
+        val blitzRate: Float = 0.28f,
+        /** How often he expects man coverage. */
+        val manRate: Float = 0.41f,
+        /** How many deep defenders he expects. */
+        val deepDefenders: Float = 2.2f,
+        /** Fit of a quick pass or a screen against a blitz (and what it loses when none comes). */
+        val fitQuickVsBlitz: Float = 0.25f,
         /** Air yards from which a pass counts as a deep shot in the fit table. */
         val deepAirYards: Int = 18,
         /** Fit a deep pass loses against a blitz. */
-        val fitDeepVsBlitz: Float = 0.8f,
-        /** Fit of a deep pass per deep defender fewer than two (more than two costs the same). */
-        val fitDeepPerSafety: Float = 0.4f,
+        val fitDeepVsBlitz: Float = 0.3f,
+        /** Fit of a deep pass per deep defender fewer than expected. */
+        val fitDeepPerSafety: Float = 0.1f,
         /** Fit of a man-beater (slant, crosser) against man, and of a route that stops against zone. */
-        val fitCoverageBeater: Float = 0.5f,
+        val fitCoverageBeater: Float = 0.2f,
         /** A run against a blitz: the rush runs itself out of the play. */
-        val fitRunVsBlitz: Float = 0.3f,
+        val fitRunVsBlitz: Float = 0.26f,
+        /** Yards a down at which a run and a pass are even (yards to go over the downs left, third down counting as one). */
+        val runYardsFree: Float = 4.3f,
+        /** Fit a run gains per yard a down needs short of runYardsFree, and loses per yard beyond it. */
+        val fitRunPerYardNeeded: Float = 0.33f,
+        /** Yards a down past which a run looks no worse. */
+        val runYardsCap: Float = 10f,
         /** How much better an audible must look than the call before he switches. */
         val audibleBar: Float = 0.5f,
         /** Judgment noise (sd of a fit) at Awareness 70; it scales with how far below 100 he is. */

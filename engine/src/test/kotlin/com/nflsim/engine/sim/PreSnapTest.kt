@@ -46,7 +46,7 @@ class PreSnapTest {
     private val quick = OffensivePlayCall.Pass(PassConcept.SLANT, Personnel.P_11)
     private val cover3 = DefensivePlayCall(DefensiveFront.FOUR_THREE_OVER, Coverage.COVER_3)
     private val blitz = DefensivePlayCall(DefensiveFront.FOUR_THREE_OVER, Coverage.COVER_1, extraRushers = 2)
-    private val lightBox = DefensivePlayCall(DefensiveFront.FOUR_THREE_OVER, Coverage.COVER_4, boxAdd = -1)
+    private val lightBox = DefensivePlayCall(DefensiveFront.FOUR_THREE_OVER, Coverage.COVER_4, boxAdd = -2)   // light for 11 personnel, which blocks six
 
     @Test
     fun `the result is one of the call or its audibles, on both sides`() {
@@ -173,5 +173,51 @@ class PreSnapTest {
             val r = PreSnap.resolve(ctx, call, auds, d, Audibles.defense(dbook, d, ctx.state), rng)
             assertTrue(r.offense == call || r.offense in auds)
         }
+    }
+
+    @Test
+    fun `a run fits worse the more yards each down has to make`() {
+        val t = context().tuning.preSnap
+        val nickel = Look(Coverage.COVER_2_ZONE, 6, false)
+        val run = OffensivePlayCall.Run(RunConcept.INSIDE_ZONE)
+        val firstTen = PreSnap.fit(run, nickel, t, down = 1, distance = 10)
+        val thirdNine = PreSnap.fit(run, nickel, t, down = 3, distance = 9)
+        val thirdOne = PreSnap.fit(run, nickel, t, down = 3, distance = 1)
+        assertTrue(thirdNine < firstTen && thirdNine < thirdOne, "1st&10 $firstTen, 3rd&9 $thirdNine, 3rd&1 $thirdOne")
+        // A light box on third and long does not make a run the better play than a pass.
+        val pass = OffensivePlayCall.Pass(PassConcept.CURL)
+        assertTrue(PreSnap.fit(pass, nickel, t, down = 3, distance = 9) > thirdNine)
+    }
+
+    @Test
+    fun `a box is light or heavy of what the personnel can block`() {
+        assertEquals(6, PreSnap.blockers(Personnel.P_11))
+        assertEquals(7, PreSnap.blockers(Personnel.P_12))
+        assertEquals(7, PreSnap.blockers(Personnel.P_21))
+        val t = context().tuning.preSnap
+        val run11 = OffensivePlayCall.Run(RunConcept.INSIDE_ZONE, Personnel.P_11)
+        val run12 = OffensivePlayCall.Run(RunConcept.INSIDE_ZONE, Personnel.P_12)
+        val seven = Look(Coverage.COVER_3, 7, false)
+        assertEquals(t.fitBoxPerMan, PreSnap.fit(run12, seven, t) - PreSnap.fit(run11, seven, t), 1e-5f,
+            "12 personnel blocks the man 11 leaves free in a seven-man box")
+    }
+
+    @Test
+    fun `the fit weighs a look against what is usual, so no kind of play is favoured on every snap`() {
+        val t = context().tuning.preSnap
+        val slant = OffensivePlayCall.Pass(PassConcept.SLANT, Personnel.P_11)
+        val curl = OffensivePlayCall.Pass(PassConcept.CURL, Personnel.P_11)
+        val blitzLook = Look(Coverage.COVER_1, 6, true)
+        val calm = Look(Coverage.COVER_1, 6, false)
+        // Against a blitz the quick throw gains on the rest of the book; without one it loses.
+        assertTrue(PreSnap.fit(slant, blitzLook, t) - PreSnap.fit(curl, blitzLook, t) >
+            PreSnap.fit(slant, calm, t) - PreSnap.fit(curl, calm, t))
+        // With no blitz coming, the quick throw is the worse play.
+        assertTrue(PreSnap.fit(slant, calm, t) < PreSnap.fit(curl, calm, t))
+        // A blitz is news against how often one comes: an average snap's blitz term is nothing.
+        val run = OffensivePlayCall.Run(RunConcept.INSIDE_ZONE, Personnel.P_11)
+        val expected = t.blitzRate * PreSnap.fit(run, blitzLook, t) + (1 - t.blitzRate) * PreSnap.fit(run, calm, t)
+        val noBlitzTerm = PreSnap.fit(run, calm, t.copy(fitRunVsBlitz = 0f))
+        assertEquals(noBlitzTerm, expected, 1e-4f)
     }
 }
