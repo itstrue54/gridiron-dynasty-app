@@ -54,16 +54,19 @@ data class TuningTable(
          * Completion probability at a dead-even matchup, before depth, in fair
          * weather. Raised from 0.83 with the depth penalty when the league was
          * set to throw more and complete shorter (SPEC 13.2's attempts band).
+         * Lowered to 0.79 (Pass 31) when the progression began finding the
+         * open man on a covered first read, with a lighter depth penalty and
+         * more after the catch so the yards stay where they were.
          */
-        val baseCompletion: Float = 0.888f,
+        val baseCompletion: Float = 0.79f,
         /** Completion penalty per yard of intended air distance. */
-        val depthPenaltyPerYard: Float = 0.0203f,
+        val depthPenaltyPerYard: Float = 0.0125f,
         /** Multiplier on completion when the quarterback is pressured. */
         val pressureCompletionMult: Float = 0.62f,
         val interceptionBase: Float = 0.021f,
         /** How much a badly-lost route matchup raises interception odds. */
         val interceptionCoverageScale: Float = 0.042f,
-        val yacScale: Float = 0.35f,
+        val yacScale: Float = 0.50f,
         val throwawayRate: Float = 0.34f,
         /** Pass rush: the better of power and finesse counts this much, the other the rest. */
         val rushBlendStrong: Float = 0.65f,
