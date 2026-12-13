@@ -73,4 +73,24 @@ class PlayReportTest {
             }
         }
     }
+
+    @Test
+    fun `a routine snap has no summary, a notable one does`() {
+        val dig = OffensivePlayCall.Pass(PassConcept.DIG)
+        val cover3 = DefensivePlayCall(DefensiveFront.FOUR_THREE_OVER, Coverage.COVER_3)
+        val look = Look(Coverage.COVER_3, 7, false)
+        fun pre(disguise: Disguise = Disguise.NONE, misread: Boolean = false) =
+            PreSnapResult(dig, cover3, disguise, look, look, misread, false, null, false, false, emptyList())
+        fun thrown(read: Int, vararg flags: String) = PlayResult(PlayOutcome.COMPLETION, 9, 5,
+            log = SimLog(mapOf("readThrown" to read.toFloat()) + flags.associateWith { 1f }))
+        val book = "OFF_WEST_COAST"
+
+        assertNull(PlayReport.summary(pre(), thrown(1), book), "read 1, nothing else")
+        assertNull(PlayReport.summary(pre(Disguise.ROTATION), thrown(1), book), "a disguise seen through, and nothing else, is not news")
+        assertEquals("Fooled by the rotation", PlayReport.summary(pre(Disguise.ROTATION, misread = true), thrown(1), book))
+        val past = PlayReport.summary(pre(Disguise.ROTATION), thrown(2), book)!!
+        assertTrue(past.startsWith("Saw the rotation") && past.contains("Read 2 of"), past)
+        assertEquals("Locked on to read 1", PlayReport.summary(pre(), thrown(1, "lockedOn"), book))
+        assertEquals("Route jumped", PlayReport.summary(pre(), thrown(1, "jumped"), book))
+    }
 }

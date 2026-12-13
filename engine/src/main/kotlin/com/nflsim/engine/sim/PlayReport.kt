@@ -17,23 +17,28 @@ object PlayReport {
      */
     fun summary(pre: PreSnapResult?, result: PlayResult, offenseScheme: String): String? {
         val bits = mutableListOf<String>()
+        // A disguise seen through is context for something that happened, not news on its own.
+        var notable = false
         if (pre != null) {
-            if (pre.audibled) bits += "Audibled to " + offenseCall(pre.offense, offenseScheme).substringAfter(" - ")
-            if (pre.disguise != Disguise.NONE) bits += (if (pre.misread) "Fooled by the " else "Saw the ") + pre.disguise.label
-            if (pre.answered) pre.leader?.let { bits += "${it.lastName} answered" }
+            if (pre.audibled) { bits += "Audibled to " + offenseCall(pre.offense, offenseScheme).substringAfter(" - "); notable = true }
+            if (pre.disguise != Disguise.NONE) {
+                bits += (if (pre.misread) "Fooled by the " else "Saw the ") + pre.disguise.label
+                if (pre.misread) notable = true
+            }
+            if (pre.answered) pre.leader?.let { bits += "${it.lastName} answered"; notable = true }
         }
         val call = pre?.offense
         val thrown = result.log["readThrown"]?.toInt() ?: 0
         if (call is OffensivePlayCall.Pass && thrown >= 1) {
             val of = ReadOrder.forCall(call).size
             when {
-                result.log["lockedOn"] != null -> bits += "Locked on to read 1"
-                result.log["forced"] != null -> bits += "Forced read $thrown"
-                thrown > 1 -> bits += "Read $thrown of $of"
+                result.log["lockedOn"] != null -> { bits += "Locked on to read 1"; notable = true }
+                result.log["forced"] != null -> { bits += "Forced read $thrown"; notable = true }
+                thrown > 1 -> { bits += "Read $thrown of $of"; notable = true }
             }
-            if (result.log["jumped"] != null) bits += "Route jumped"
+            if (result.log["jumped"] != null) { bits += "Route jumped"; notable = true }
         }
-        return bits.takeIf { it.isNotEmpty() }?.joinToString(" · ")
+        return bits.takeIf { notable }?.joinToString(" · ")
     }
 
     /** An offensive call by its playbook name - "Shotgun Doubles - Double Slants" - or what it was. */
