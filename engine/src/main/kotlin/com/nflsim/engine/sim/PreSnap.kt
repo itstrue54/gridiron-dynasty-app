@@ -154,17 +154,33 @@ object PreSnap {
         // ---- the look ----------------------------------------------------
         val secondary = ctx.defense.secondary
         val dRating = (secondary.averageRating(RatingId.DISCIPLINE, ds) + secondary.averageRating(RatingId.PLAY_RECOGNITION, ds)) / 2f
-        val disguiseChance = (t.disguiseBase + (dRating - 70f) * t.disguiseRating).coerceIn(0f, t.disguiseMax)
-        val strength = ((dRating - 50f) / 50f).coerceIn(0f, 1f)
+        // A staff that has read the offence's tendency (SPEC 5.4) and called
+        // for it does so knowingly: it hides the load - a man more in the box
+        // against a club that runs, a blitz against one that throws - more
+        // often and better. How far it has read the tendency, -1 (pass) to 1
+        // (run), already scaled by its head coach's adjustments.
+        val boxWindow = ctx.tuning.adaptation.boxWindow
+        val expectRun = if (boxWindow > 0f) (ctx.adaptBox / boxWindow).coerceIn(-1f, 1f) else 0f
+        val loadedForRun = expectRun > 0f && defense.boxAdd > 0 && !defense.isBlitz
+        val knowing = when {
+            loadedForRun -> expectRun
+            expectRun < 0f && defense.isBlitz -> -expectRun
+            else -> 0f
+        }
+        val disguiseChance = ((t.disguiseBase + (dRating - 70f) * t.disguiseRating).coerceIn(0f, t.disguiseMax) +
+            knowing * t.adaptDisguise).coerceAtMost(1f)
+        val strength = ((dRating - 50f) / 50f).coerceIn(0f, 1f) + knowing * t.adaptStrength
         val disguise = when {
             disguiseRoll >= disguiseChance -> Disguise.NONE
             defense.isBlitz -> Disguise.CREEPER
+            // The man loaded for the run stays out of the box until late.
+            loadedForRun -> Disguise.ROTATION
             kindRoll < t.simShare -> Disguise.SIM
             else -> Disguise.ROTATION
         }
         val shown = when (disguise) {
             Disguise.NONE -> real
-            Disguise.ROTATION -> real.copy(coverage = rotated(real.coverage))
+            Disguise.ROTATION -> real.copy(coverage = rotated(real.coverage), box = if (loadedForRun) real.box - 1 else real.box)
             Disguise.SIM -> real.copy(box = real.box + 1, blitzing = true)
             Disguise.CREEPER -> real.copy(blitzing = false)
         }
@@ -198,7 +214,16 @@ object PreSnap {
         if (leader != null && defOptions.size > 1) {
             val leaderAwareness = rate(leader, RatingId.AWARENESS, ds)
             val leaderSkill = (rate(leader, RatingId.PLAY_RECOGNITION, ds) + leaderAwareness) / 2f
-            leaderMisread = leaderRoll >= logistic(t.leaderReadBase + (leaderSkill - qbAwareness) * t.leaderSkill)
+            // A staff that has read the tendency has its leader waiting for the
+            // check out of it: he reads it better and answers it sooner.
+            val outOfTendency = when {
+                expectRun > 0f -> offense is OffensivePlayCall.Run && finalOffense !is OffensivePlayCall.Run
+                expectRun < 0f -> offense is OffensivePlayCall.Pass && finalOffense !is OffensivePlayCall.Pass
+                else -> false
+            }
+            val primed = if (outOfTendency) kotlin.math.abs(expectRun) else 0f
+            leaderMisread = leaderRoll >= logistic(t.leaderReadBase + (leaderSkill - qbAwareness) * t.leaderSkill +
+                primed * t.adaptLeaderRead)
             // Fooled, he takes the offence for what it was before the audible -
             // or, with none, for the other of run and pass.
             val seenOffense = when {
@@ -209,7 +234,7 @@ object PreSnap {
             val leaderSd = t.judgmentNoise * (100 - leaderAwareness) / 30f
             val judged = defOptions.mapIndexed { i, d -> fit(seenOffense, Look.of(d), t, ctx.state.down, ctx.state.distance) + leaderNoise[i] * leaderSd }
             val best = (1 until defOptions.size).minByOrNull { judged[it] }
-            if (best != null && judged[0] - judged[best] > t.leaderBar) finalDefense = defOptions[best]
+            if (best != null && judged[0] - judged[best] > t.leaderBar - primed * t.adaptLeaderBar) finalDefense = defOptions[best]
         }
         val answered = finalDefense != defense
 

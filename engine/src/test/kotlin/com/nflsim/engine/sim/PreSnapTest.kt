@@ -223,4 +223,31 @@ class PreSnapTest {
         val noBlitzTerm = PreSnap.fit(run, calm, t.copy(fitRunVsBlitz = 0f))
         assertEquals(noBlitzTerm, expected, 1e-4f)
     }
+
+    @Test
+    fun `a staff that has read a run tendency hides its loaded box and its leader waits for the check`() {
+        // A loaded box against 11 personnel; a staff that has noticed the offence runs (SPEC 5.4) against one that hasn't.
+        val loaded = DefensivePlayCall(DefensiveFront.FOUR_THREE_OVER, Coverage.COVER_3, boxAdd = 1)
+        val boxWindow = context().tuning.adaptation.boxWindow
+        val blind = withQb(context(), 70)
+        val knowing = blind.copy(adaptBox = boxWindow)
+        fun misread(ctx: PlayContext): Double {
+            val rng = SplitMixRng(21L)
+            return (1..4000).count { PreSnap.resolve(ctx, run, listOf(pass, quick), loaded, emptyList(), rng).let { it.misread && it.qbRead.box < 8 } } / 4000.0
+        }
+        val m0 = misread(blind); val m1 = misread(knowing)
+        assertTrue(m1 > m0 + 0.10, "the stacked box read as lighter: knowing $m1, blind $m0")
+
+        // He checks out of the run against a box he reads right; how often does the leader answer it?
+        val alternates = listOf(DefensivePlayCall(DefensiveFront.FOUR_THREE_OVER, Coverage.COVER_2_ZONE), blitz)
+        fun answerRate(ctx: PlayContext): Double {
+            val rng = SplitMixRng(22L)
+            val checked = (1..6000).map { PreSnap.resolve(ctx, run, listOf(pass, quick), loaded, alternates, rng) }
+                .filter { it.audibled && it.offense !is OffensivePlayCall.Run }
+            assertTrue(checked.size > 100, "only ${checked.size} checks")
+            return checked.count { it.answered } / checked.size.toDouble()
+        }
+        val a0 = answerRate(blind); val a1 = answerRate(knowing)
+        assertTrue(a1 > a0 + 0.05, "the leader answers the check: knowing $a1, blind $a0")
+    }
 }

@@ -1694,6 +1694,22 @@ data class TuningTable(
         val leaderSkill: Float = 0.06f,
         /** How much better an alternate must look before the leader switches. */
         val leaderBar: Float = 0.55f,
+        // A staff that has read the offence's tendency (SPEC 5.4), per unit of
+        // how far it has read it (its adaptation over Adaptation's window, so
+        // already scaled by the head coach's adjustments).
+        /** Added to the chance it disguises the look it loaded for the tendency. */
+        val adaptDisguise: Float = 0.8f,
+        /**
+         * Added to that disguise's strength (0 to 1 before this). A staff rated
+         * 100 against an offence that only runs hides its loaded box past
+         * almost any quarterback: SPEC 5.4's 0.2-0.35 yards a carry it takes
+         * off such an offence needs it, since a box read right is checked out of.
+         */
+        val adaptStrength: Float = 1.5f,
+        /** Logit added to its leader reading a check out of the tendency right. */
+        val adaptLeaderRead: Float = 1.5f,
+        /** Taken off its leader's bar for answering that check. */
+        val adaptLeaderBar: Float = 0.6f,
     )
 
     companion object {

@@ -580,6 +580,7 @@ Built (`sim.Adaptation`, `TuningTable.adaptation`):
 - An offense facing loaded boxes throws more; facing light boxes, it runs.
 - Nothing moves until a side has seen 8 snaps. The pass and blitz shifts reach ±0.12 at most, and the box ±0.6, times the head coach's adjustments rating over 100.
 - The user's own calls count as his club's tendencies like any other, and the coordinators' suggestions to him already carry the adaptation.
+- A staff that has read a tendency loads for it knowingly (`PreSnap`, `TuningTable.preSnap.adapt*`): the box loaded against a run-heavy offence, or the blitz against a pass-heavy one, is disguised more often and better (a loaded box shows a man fewer until late), and its defensive leader reads a quarterback's check out of the tendency better and answers it sooner - both by how far the staff has adapted. Without it a quarterback who reads the loaded box checks out of the run, and a predictable offence goes unpunished.
 
 **The end of a game.** Coordinators play the last minutes the way pro football coaches do:
 - **Victory formation.** Ahead in the fourth quarter, with no more clock left than the kneels before fourth down can run off, the offence kneels (`PlayCaller.canKneelItOut`). The kneel runs off what a running play does (`TuningTable.gameFlow.runPlayClockRunoff`).
