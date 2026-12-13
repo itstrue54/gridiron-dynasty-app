@@ -61,4 +61,16 @@ class ReadOrderTest {
         val reads = ReadOrder.forCall(OffensivePlayCall.Pass(PassConcept.DIG, Personnel.P_11, extraProtectors = 1))
         assertFalse(reads.any { it.slot == 4 }, "$reads")
     }
+
+    @Test
+    fun `later reads go to the next man of the kind past read 1, not always the first receiver`() {
+        // P_11: three receivers (0-2). A dig to the second receiver reads the third next, and the first only after.
+        val toSecond = ReadOrder.forCall(OffensivePlayCall.Pass(PassConcept.DIG, Personnel.P_11, primaryTarget = 1))
+        assertEquals(2, toSecond[1].slot, "$toSecond")
+        val toThird = ReadOrder.forCall(OffensivePlayCall.Pass(PassConcept.DIG, Personnel.P_11, primaryTarget = 2))
+        assertEquals(0, toThird[1].slot, "wraps round: $toThird")
+        // A crosser to the tight end works the receivers from the first.
+        val toEnd = ReadOrder.forCall(OffensivePlayCall.Pass(PassConcept.CROSSER, Personnel.P_11, primaryTarget = 3))
+        assertEquals(0, toEnd[1].slot, "$toEnd")
+    }
 }

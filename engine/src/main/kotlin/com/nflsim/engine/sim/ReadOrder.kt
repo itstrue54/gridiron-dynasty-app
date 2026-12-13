@@ -62,7 +62,14 @@ object ReadOrder {
         val reads = mutableListOf(Read(first, call.concept.airYards))
         for (entry in table.getValue(call.concept)) {
             if (reads.size == 4) break
-            val open = kinds.indices.filter { it !in used && it !in blocked }
+            // From the man past read 1, round the formation: the concept's
+            // routes are spread across it, not all run by its first receiver.
+            // Past a tight end or back, the receivers start where the concept
+            // puts its route, so no one receiver is every concept's second read.
+            val start = if (kinds[first] == Kind.RECEIVER) first + 1
+                else call.concept.ordinal % personnel.receivers.coerceAtLeast(1)
+            val open = (kinds.indices.drop(start) + kinds.indices.take(start))
+                .filter { it !in used && it !in blocked }
             val slot = open.firstOrNull { kinds[it] == kindOf(entry.prefer) } ?: open.firstOrNull() ?: break
             used += slot
             reads += Read(slot, entry.airYards)
