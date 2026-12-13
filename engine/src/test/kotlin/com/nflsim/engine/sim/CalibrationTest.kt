@@ -73,4 +73,16 @@ class CalibrationTest {
         val shares = m.filter { it.name.startsWith("share to") }.sumOf { it.value }
         assertTrue(shares in 0.95..1.0001, "WR+TE+RB shares $shares")   // QB/others may catch a few
     }
+
+    @Test
+    fun `calibration reports the snap at the line and the progression`() {
+        val league = LeagueGenerator.generate(2026, 2026L)
+        val m = GameCalibration.run(league, games = 40, seed = 7L).metrics.filter { it.group == "PRESNAP" }
+            .associate { it.name to it }
+        assertEquals(setOf("audible rate", "leader answer rate", "disguise rate", "misread share of disguises",
+            "mean reads seen", "share thrown past read 1"), m.keys)
+        assertTrue(m.values.all { it.diagnostic })
+        m.filterKeys { it != "mean reads seen" }.values.forEach { assertTrue(it.value in 0.0..1.0, "${it.name} ${it.value}") }
+        assertTrue(m.getValue("mean reads seen").value in 1.0..4.0)
+    }
 }

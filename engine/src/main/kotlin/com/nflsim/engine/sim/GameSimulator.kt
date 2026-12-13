@@ -163,6 +163,10 @@ class GameSimulator(
      */
     private var presnap: Rng = com.nflsim.engine.rng.SplitMixRng(0L)
 
+    /** What happened at the line and in the progressions, for calibration (SPEC 13.2). */
+    internal var preSnapTally: PreSnapTally = PreSnapTally()
+        private set
+
     fun simulate(rng: Rng): GameResult {
         // Its own stream, so a game nobody is hurt in plays exactly as before.
         injuryRng = rng.split("injuries")
@@ -673,6 +677,8 @@ class GameSimulator(
         )
         watch(offense, offCall, defCall)
         val result = PlaySimulator.simPlay(ctx, offCall, defCall, rng, pre)
+        if (result.penalty?.type?.preSnap != true && (offCall is OffensivePlayCall.Run || offCall is OffensivePlayCall.Pass))
+            preSnapTally = preSnapTally.add(pre, result)
         val hurtBefore = injuries.size
         snap(ctx, offTeam, defTeam, state.quarter)
         val standout = PlayReport.standout(result, result.penalty?.type?.onOffense == false, tuning.passing)
@@ -1103,3 +1109,33 @@ internal fun coachFlags(discipline: Int?, t: com.nflsim.engine.tuning.TuningTabl
  */
 internal fun coachEdge(rating: Int?, per100: Float, t: com.nflsim.engine.tuning.TuningTable.Staff): Float =
     if (rating == null) 0f else per100 * (rating - t.coachMean) / 100f
+
+/** Counts from the line and the progressions over a game, for calibration (SPEC 13.2). */
+internal data class PreSnapTally(
+    val snaps: Int = 0,
+    val audibles: Int = 0,
+    val answers: Int = 0,
+    val disguised: Int = 0,
+    val misreads: Int = 0,
+    val throws: Int = 0,
+    val readsSeen: Int = 0,
+    val pastFirstRead: Int = 0,
+) {
+    fun add(pre: PreSnapResult, result: PlayResult): PreSnapTally {
+        val thrown = result.log["readThrown"]?.toInt() ?: 0
+        val seen = result.log["readsSeen"]?.toInt()
+        return copy(
+            snaps = snaps + 1,
+            audibles = audibles + if (pre.audibled) 1 else 0,
+            answers = answers + if (pre.answered) 1 else 0,
+            disguised = disguised + if (pre.disguise != Disguise.NONE) 1 else 0,
+            misreads = misreads + if (pre.disguise != Disguise.NONE && pre.misread) 1 else 0,
+            throws = throws + if (thrown >= 1 && seen != null) 1 else 0,
+            readsSeen = readsSeen + if (thrown >= 1 && seen != null) seen else 0,
+            pastFirstRead = pastFirstRead + if (thrown > 1) 1 else 0,
+        )
+    }
+
+    operator fun plus(o: PreSnapTally) = PreSnapTally(snaps + o.snaps, audibles + o.audibles, answers + o.answers,
+        disguised + o.disguised, misreads + o.misreads, throws + o.throws, readsSeen + o.readsSeen, pastFirstRead + o.pastFirstRead)
+}
