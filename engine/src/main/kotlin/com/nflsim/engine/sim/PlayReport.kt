@@ -30,7 +30,7 @@ object PlayReport {
         val call = pre?.offense
         val thrown = result.log["readThrown"]?.toInt() ?: 0
         if (call is OffensivePlayCall.Pass && thrown >= 1) {
-            val of = ReadOrder.forCall(call).size
+            val of = result.log["readsOrdered"]?.toInt() ?: ReadOrder.forCall(call).size
             when {
                 result.log["lockedOn"] != null -> { bits += "Locked on to read 1"; notable = true }
                 // One look under pressure is just a throw (the read.forced line holds back the same way).

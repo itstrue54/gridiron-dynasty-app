@@ -651,5 +651,15 @@
     "{defender} was sitting on that route.",
     "{defender} reads the quarterback's eyes and jumps it.",
     "{defender} breaks before the ball is out, right at {receiver}."
+  ],
+  "read.jumped.late": [
+    "{defender} jumps the route, but {receiver} holds on.",
+    "{defender} breaks on it a step late, and {receiver} has it.",
+    "{defender} reads it and drives, but the throw beats him to {receiver}.",
+    "{defender} nearly undercuts it; {receiver} makes the catch anyway.",
+    "{defender} gambles on the route and just misses.",
+    "{defender} jumps it, a fraction late, and {receiver} pulls it in.",
+    "{defender} gets a hand close, but {receiver} secures it.",
+    "{defender} sat on that route and still couldn't get there in time."
   ]
 }

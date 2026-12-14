@@ -578,7 +578,7 @@ Every run and pass in the league - the CPU's games, the user's, the user's own c
 
 **What the log keeps.** `PlayLog.offenseCall` and `defenseCall` name the calls that ran, after any audible, and the real defence rather than the look it showed. A flag before the snap stops it before anything is read or told, so that play logs the calls as called. The stages, oldest first, are on `PlayLog.stages`, from `narrative/plays.json` (`presnap.read`, `presnap.fooled`, `presnap.misread`, `presnap.audible`, `presnap.stay`, `presnap.answer`, then the reads' lines, §5.7a).
 
-A one-line `PlayLog.summary` ("Audibled to HB Inside Zone · Fooled by the rotation", "Read 2 of 4") is written only for a notable snap (`PlayReport.summary`): an audible, a misread, the leader's answer, a throw past read 1, a lock-on, a forced throw or a jumped route. A disguise seen through is context, not news. Old logs have no stages (save version 70, a no-op step).
+A one-line `PlayLog.summary` ("Audibled to HB Inside Zone · Fooled by the rotation", "Read 2 of 4") is written only for a notable snap (`PlayReport.summary`; "of 4" counts the reads he actually had): an audible, a misread, the leader's answer, a throw past read 1, a lock-on, a forced throw or a jumped route. A disguise seen through is context, not news. Old logs have no stages (save version 70, a no-op step).
 
 `GameCalibration` reports how often it all happens as a PRESNAP group. On 1,000 games (Pass 31):
 
@@ -742,7 +742,7 @@ A pass is worked, not thrown blind at one named man (`PassResolution`). Sacks, s
 - **Jumped.** Against zone, on a throw `coverage.jumpMinAirYards` (4) to `jumpMaxAirYards` (16) deep, the defence's linebacker highest in Play Recognition jumps the route (a safety if no linebacker is on). His chance is `jumpBase` (0.04), plus `jumpPerPoint` (0.004) a point his Play Recognition beats the passer's accuracy, at most `jumpMax` (0.15). A jump takes `jumpPenalty` (10) off the man's separation and makes the jumper the defender on the play.
 - **Checkdowns.** A read `passing.checkdownAirYards` (3) deep or shallower is caught standing and told as a checkdown.
 
-**The words.** The read lines (`read.progress`, `read.locked`, `read.forced`, `read.jumped`) say only what changed the story. A routine throw to read 1 says nothing, so a routine snap is the result line and at most a pre-snap line or two.
+**The words.** The read lines (`read.progress`, `read.locked`, `read.forced`, `read.jumped`, and `read.jumped.late` for a jumped route caught anyway, told once the throw's fate is known) say only what changed the story. A routine throw to read 1 says nothing, so a routine snap is the result line and at most a pre-snap line or two.
 
 **Calibration.** The read loop and the pre-snap stage were tuned back into every §13.2 band (CALIBRATION.md Pass 31). The spread of targets is held to within three points of its level before the reads (Pass 30) by `CalibrationTest`: the share to receivers, tight ends and backs, and the most-targeted man's share of his club's targets. To keep it there, the coordinators' read-1 shares lean off the first receiver onto the tight end, since an audibled pass throws to the man its sheet names.
 

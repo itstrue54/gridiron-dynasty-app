@@ -78,6 +78,7 @@ class PlayLinesTest {
         "read.locked" to setOf("qb", "receiver"),
         "read.forced" to setOf("qb", "receiver"),
         "read.jumped" to setOf("defender", "receiver"),
+        "read.jumped.late" to setOf("defender", "receiver"),
     )
 
     /** Pieces spliced into another line rather than read on their own. */

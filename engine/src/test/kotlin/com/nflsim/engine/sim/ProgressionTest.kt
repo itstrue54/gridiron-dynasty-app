@@ -146,6 +146,23 @@ class ProgressionTest {
     }
 
     @Test
+    fun `a jumped route that is caught anyway is told as a step late`() {
+        val base = context()
+        val c = base.tuning.coverage.copy(jumpBase = 1f, jumpMax = 1f)
+        val ctx = base.copy(tuning = base.tuning.copy(coverage = c), narration = SplitMixRng(4L))
+        // A line from read.jumped, with its names (one word each here) filled by anyone.
+        val beaten = PlayLines.templates.getValue("read.jumped").map { way ->
+            Regex(Regex.escape(way).replace(Regex("\\{[a-z]+\\}"), "\\\\E\\\\S+\\\\Q"))
+        }
+        val caught = snaps(ctx, dig, n = 1500).filter { it.log["jumped"] != null && it.outcome == PlayOutcome.COMPLETION }
+        assertTrue(caught.isNotEmpty(), "no jumped route was caught")
+        caught.forEach { r ->
+            assertTrue(r.log.stages.none { line -> beaten.any { it.matches(line) } }, "caught, but told as beaten: ${r.log.stages}")
+            assertTrue(r.log.stages.isNotEmpty(), "a jumped route says so")
+        }
+    }
+
+    @Test
     fun `the same seed throws to the same man`() {
         val a = snaps(context(), dig, n = 400, seed = 9L).map { it.target to it.yards }
         val b = snaps(context(), dig, n = 400, seed = 9L).map { it.target to it.yards }

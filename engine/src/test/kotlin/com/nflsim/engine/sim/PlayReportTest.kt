@@ -98,4 +98,16 @@ class PlayReportTest {
         assertNull(PlayReport.summary(pre(), forced(1, 1), book), "one look, forced")
         assertEquals("Forced read 2", PlayReport.summary(pre(), forced(2, 3), book))
     }
+
+    @Test
+    fun `read N of M counts the reads he actually had`() {
+        // On a thin roster the resolver may have had fewer reads than the sheet's order.
+        val dig = OffensivePlayCall.Pass(PassConcept.DIG)
+        val cover3 = DefensivePlayCall(DefensiveFront.FOUR_THREE_OVER, Coverage.COVER_3)
+        val look = Look(Coverage.COVER_3, 7, false)
+        val pre = PreSnapResult(dig, cover3, Disguise.NONE, look, look, false, false, null, false, false, emptyList())
+        val result = PlayResult(PlayOutcome.COMPLETION, 9, 5,
+            log = SimLog(mapOf("readThrown" to 2f, "readsOrdered" to 2f)))
+        assertEquals("Read 2 of 2", PlayReport.summary(pre, result, "OFF_WEST_COAST"))
+    }
 }

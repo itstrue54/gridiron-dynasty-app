@@ -235,6 +235,8 @@ internal object PassResolution {
         values["routeWin"] = routeWin
         values["readThrown"] = (thrownAt + 1).toFloat()
         values["readsSeen"] = looks.size.toFloat()
+        // How many reads he had: the summary's "Read N of M" counts these, not the sheet's order.
+        values["readsOrdered"] = reads.size.toFloat()
         // How open his first read was, thrown to or not: what the bar is set against.
         values["read1Win"] = looks[0].first
         if (lockedOn) values["lockedOn"] = 1f
@@ -253,8 +255,12 @@ internal object PassResolution {
                     "first" to targets[reads[0].slot].lastName, "receiver" to receiver.lastName,
                     "nth" to ORDINALS[thrownAt.coerceAtMost(ORDINALS.size - 1)]))
             }
-            if (jumped) add(PlayLines.write("read.jumped", ctx.words, "defender" to defender.lastName, "receiver" to receiver.lastName))
         }
+        // A jumped route is told once the throw's fate is known: broken up or
+        // picked, the defender won; caught anyway, he was a step late.
+        fun told(caught: Boolean): List<String> = if (!jumped) stages else
+            stages + PlayLines.write(if (caught) "read.jumped.late" else "read.jumped", ctx.words,
+                "defender" to defender.lastName, "receiver" to receiver.lastName)
 
         var completion = t.passing.baseCompletion +
             ((accuracy - 70) * t.passing.accuracyWeight + routeWin * t.passing.separationWeight) / t.passing.completionScale -
@@ -279,7 +285,7 @@ internal object PassResolution {
                 clockRunoff = t.gameFlow.incompleteClockRunoff,
                 passer = qb.id, target = receiver.id, tackler = defender.id, turnover = true, coverage = defender.id,
                 log = SimLog(values, PlayLines.write("pass.interception", ctx.words,
-                    "defender" to defender.name, "concept" to routeWord, "qb" to qb.lastName), stages),
+                    "defender" to defender.name, "concept" to routeWord, "qb" to qb.lastName), told(caught = false)),
             )
         }
 
@@ -289,7 +295,7 @@ internal object PassResolution {
                 clockRunoff = t.gameFlow.incompleteClockRunoff,
                 passer = qb.id, target = receiver.id, coverage = defender.id,
                 log = SimLog(values, PlayLines.write("pass.incomplete", ctx.words,
-                    "qb" to qb.lastName, "concept" to routeWord, "receiver" to receiver.lastName), stages),
+                    "qb" to qb.lastName, "concept" to routeWord, "receiver" to receiver.lastName), told(caught = false)),
             )
         }
 
@@ -344,7 +350,7 @@ internal object PassResolution {
                 passer = qb.id, target = receiver.id, ballCarrier = receiver.id, tackler = stopper.id,
                 turnover = true, coverage = defender.id,
                 log = SimLog(values, PlayLines.write("pass.complete.fumble", ctx.words,
-                    "qb" to qb.lastName, "receiver" to receiver.name, "yards" to total), stages),
+                    "qb" to qb.lastName, "receiver" to receiver.name, "yards" to total), told(caught = true)),
             )
         }
 
@@ -360,7 +366,7 @@ internal object PassResolution {
                     else -> "pass.complete.nothing"
                 }, ctx.words,
                 "qb" to qb.lastName, "receiver" to receiver.name, "concept" to routeWord,
-                "yards" to total, "yardage" to PlayLines.yardage(total)), stages),
+                "yards" to total, "yardage" to PlayLines.yardage(total)), told(caught = true)),
         )
     }
 
