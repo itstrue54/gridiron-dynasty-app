@@ -85,4 +85,47 @@ class LiveGameTest {
         // He is never asked on the other club's kicks, so some gaps hold more than one play.
         assertTrue("gaps $gaps", gaps.any { it > 1 })
     }
+
+    private fun snapFor(d: Dynasty) = com.nflsim.engine.sim.Snap(
+        com.nflsim.engine.sim.GameState(d.userTeamId, d.league.teams.last().id), com.nflsim.engine.sim.Side.HOME, emptyList())
+
+    @Test
+    fun `the audibles he sends with his call are the ones his quarterback carries`() {
+        val d = start()
+        val game = live(d)
+        val book = Playbooks.forScheme(d.team.offenseScheme)
+        val (f, p) = book.plays.first { (f, p) -> p.pass != null && f.plays.count { it.run != null } >= 2 }
+        val call = Playbooks.offense(f, p)
+        val mine = f.plays.filter { it.run != null }.take(2).map { Playbooks.offense(f, it) }
+        val snap = snapFor(d)
+        val pool = Executors.newSingleThreadExecutor()
+        val carried = pool.submit<List<com.nflsim.engine.sim.OffensivePlayCall>> {
+            val c = game.offense(snap, call)
+            game.offenseAudibles(snap, c, emptyList())
+        }
+        while (game.ask == null) Thread.sleep(1)
+        game.answer(call, mine)
+        assertEquals(mine, carried.get(10, TimeUnit.SECONDS))
+        pool.shutdown()
+    }
+
+    @Test
+    fun `taking the coordinator's call takes his audibles`() {
+        val d = start()
+        val game = live(d)
+        val book = Playbooks.forScheme(d.team.offenseScheme)
+        val (f, p) = book.plays.first { it.second.pass != null }
+        val call = Playbooks.offense(f, p)
+        val his = listOf(Playbooks.offense(f, f.plays.first { it != p }))
+        val snap = snapFor(d)
+        val pool = Executors.newSingleThreadExecutor()
+        val carried = pool.submit<List<com.nflsim.engine.sim.OffensivePlayCall>> {
+            val c = game.offense(snap, call)
+            game.offenseAudibles(snap, c, his)
+        }
+        while (game.ask == null) Thread.sleep(1)
+        game.takeSuggestion()
+        assertEquals(his, carried.get(10, TimeUnit.SECONDS))
+        pool.shutdown()
+    }
 }

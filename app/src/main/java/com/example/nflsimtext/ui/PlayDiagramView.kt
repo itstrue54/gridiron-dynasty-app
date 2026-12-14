@@ -26,6 +26,8 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import com.example.nflsimtext.ui.PlayDiagram.Kind
 import com.example.nflsimtext.ui.PlayDiagram.LineKind
@@ -44,7 +46,8 @@ private const val Y_MAX = 21f
  * The window above the play call: the drawn play and, once the user has
  * [picked] one of his own, the button that snaps it. The play chips sit
  * below, often off screen by the time he taps one, so a pick scrolls the
- * window and its button back into view.
+ * window and its button back into view. [under] sits between the drawing
+ * and the button: the audibles that go with the call.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -53,12 +56,14 @@ fun PlayCallWindow(
     title: String,
     picked: Play?,
     confirm: String,
+    under: @Composable () -> Unit = {},
     onConfirm: (Play) -> Unit,
 ) {
     val requester = remember { BringIntoViewRequester() }
     LaunchedEffect(picked) { if (picked != null) requester.bringIntoView() }
     Column(Modifier.bringIntoViewRequester(requester)) {
         PlayDiagramView(drawing, title)
+        under()
         picked?.let { play ->
             PrimaryButton(confirm, { onConfirm(play) }, Modifier.fillMaxWidth().padding(top = NdTheme.spacing.s))
         }
@@ -67,12 +72,15 @@ fun PlayCallWindow(
 
 /**
  * The play, drawn: Os for the offence, Xs for the defence, routes and run
- * lanes with arrowheads, the first read in the pylon colour. [title] says
+ * lanes with arrowheads, the first read in the pylon colour and each read
+ * numbered in the order the quarterback goes through them. [title] says
  * whose call it is; the caption under it says the play in words.
  */
 @Composable
 fun PlayDiagramView(drawing: PlayDiagram.Drawing, title: String, modifier: Modifier = Modifier) {
     val c = NdTheme.colors
+    val measurer = rememberTextMeasurer()
+    val readStyle = NdTheme.type.label.copy(color = c.chalk)
     Column(
         modifier
             .fillMaxWidth()
@@ -143,6 +151,11 @@ fun PlayDiagramView(drawing: PlayDiagram.Drawing, title: String, modifier: Modif
                         drawCircle(ink, r, p, style = Stroke(2.dp.toPx()))
                     }
                     if (m.kind == Kind.QB) drawCircle(ink, r * 0.35f, p)
+                    // His place in the progression, under and beside him.
+                    m.read?.let { n ->
+                        val text = measurer.measure(n.toString(), readStyle)
+                        drawText(text, topLeft = Offset(p.x + r * 0.7f, p.y + r * 0.7f))
+                    }
                 }
                 drawing.defense.forEach { m ->
                     val p = at(m.at)

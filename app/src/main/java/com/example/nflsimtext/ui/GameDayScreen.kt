@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,12 +15,17 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.unit.dp
 import com.example.nflsimtext.ui.components.Direction
 import com.example.nflsimtext.ui.components.DriveTracker
 import com.example.nflsimtext.ui.components.PlayEvent
@@ -33,6 +39,7 @@ import com.example.nflsimtext.ui.components.TeamScore
 import com.example.nflsimtext.ui.theme.NdTheme
 import com.example.nflsimtext.ui.theme.reducedMotion
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import com.nflsim.engine.model.Team
 import com.nflsim.engine.season.Dynasty
 import com.nflsim.engine.sim.PlayLog
@@ -75,6 +82,12 @@ fun GameDayScreen(dynasty: Dynasty, onBoxScore: () -> Unit = {}, onBack: () -> U
     val motion = NdTheme.motion
     val haptic = LocalHapticFeedback.current
     val hapticsOn = LocalHaptics.current
+    val scope = rememberCoroutineScope()
+    val still = reducedMotion()
+    // A watched play is told in beats: its result - and the noise it makes -
+    // comes after the read, the audible and the progression.
+    fun beatsBefore(i: Int): Long =
+        if (still || i !in plays.indices) 0L else StageReveal.resultAfterMs(plays[i].stages.size, motion.beat.toLong())
     // The snap that comes next: the board and the field show the game as it
     // stands now, after the last play. A kickoff is not a snap: the board
     // shows where it leaves the ball.
@@ -83,6 +96,7 @@ fun GameDayScreen(dynasty: Dynasty, onBoxScore: () -> Unit = {}, onBack: () -> U
     LaunchedEffect(shown, animate) {
         // The end zone takes the pylon, holds, and gives it back.
         if (animate && shown > 0 && eventOf(plays, shown - 1) == PlayEvent.SCORE) {
+            delay(beatsBefore(shown - 1))
             scored = true
             delay(motion.signature.toLong() + 150L)
             scored = false
@@ -99,6 +113,7 @@ fun GameDayScreen(dynasty: Dynasty, onBoxScore: () -> Unit = {}, onBack: () -> U
     var crowdFrom by remember(plays) { mutableStateOf(shown) }
     androidx.compose.runtime.LaunchedEffect(shown, crowdActed) {
         if (!crowdActed) return@LaunchedEffect
+        if (animate && shown > 0) delay(beatsBefore(shown - 1))
         if (shown > crowdFrom) {
             // What he skipped past counts: the strongest of the plays since the last look.
             com.nflsim.engine.narrative.CrowdReactions.strongest(plays, crowdFrom, crowdNoise, until = shown)?.let(crowd::play)
@@ -129,7 +144,7 @@ fun GameDayScreen(dynasty: Dynasty, onBoxScore: () -> Unit = {}, onBack: () -> U
             )
         }
 
-        item { LastPlayOf(plays, shown, dynasty.league, home, away) }
+        item { LastPlayOf(plays, shown, dynasty.league, home, away, reveal = animate) }
 
         if (!done) {
             item {
@@ -162,12 +177,15 @@ fun GameDayScreen(dynasty: Dynasty, onBoxScore: () -> Unit = {}, onBack: () -> U
                             crowdActed = true
                             animate = true
                             shown = next + 1
-                            if (hapticsOn) when (eventOf(plays, next)) {
-                                PlayEvent.SCORE, PlayEvent.TURNOVER ->
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                PlayEvent.FIRST_DOWN, PlayEvent.PENALTY ->
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                null -> Unit
+                            if (hapticsOn) scope.launch {
+                                delay(beatsBefore(next))
+                                when (eventOf(plays, next)) {
+                                    PlayEvent.SCORE, PlayEvent.TURNOVER ->
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    PlayEvent.FIRST_DOWN, PlayEvent.PENALTY ->
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    null -> Unit
+                                }
                             }
                         },
                         Modifier.fillMaxWidth(),
@@ -207,14 +225,8 @@ fun GameDayScreen(dynasty: Dynasty, onBoxScore: () -> Unit = {}, onBack: () -> U
             SituationBlock("Play log", meta = "$shown of ${plays.size}") {
                 // Newest first, and everything shown so far - the whole game
                 // once it is over.
-                (shown - 1 downTo 0).forEach { i ->
-                    val entry = @Composable {
-                        PlayLogEntry(
-                            downDistance = downAndDistance(plays[i]),
-                            text = plays[i].text,
-                            event = eventOf(plays, i),
-                        )
-                    }
+                (shown - 1 downTo 0).forEach { i -> key(i) {
+                    val entry = @Composable { PlayLogRow(plays[i], eventOf(plays, i)) }
                     // The newest entry expands in at the top; the rest sit still.
                     if (i == shown - 1 && animate && !reducedMotion()) {
                         val state = remember(i) { MutableTransitionState(false) }
@@ -227,7 +239,7 @@ fun GameDayScreen(dynasty: Dynasty, onBoxScore: () -> Unit = {}, onBack: () -> U
                     } else {
                         entry()
                     }
-                }
+                } }
             }
         }
     }
@@ -268,11 +280,44 @@ internal fun endOfDrive(plays: List<PlayLog>, from: Int): Int {
  * the weather or a timeout, is not one - at the top of the game.
  */
 @Composable
-internal fun LastPlayOf(plays: List<PlayLog>, shown: Int, league: com.nflsim.engine.model.League, home: Team, away: Team) {
+internal fun LastPlayOf(
+    plays: List<PlayLog>, shown: Int, league: com.nflsim.engine.model.League, home: Team, away: Team,
+    reveal: Boolean = false,
+) {
     val (i, kick) = lastPlays(plays, shown)
     val play = i?.let { plays[it] }
-    LastPlay(play, i?.let { eventOf(plays, it) }, play?.let { playDetail(it, league, home, away) }, then = kick?.let { plays[it] })
+    LastPlay(play, i?.let { eventOf(plays, it) }, play?.let { playDetail(it, league, home, away) },
+        then = kick?.let { plays[it] }, reveal = reveal)
 }
+
+/**
+ * A line of the play-by-play. A snap with stages (the read at the line, the
+ * audible, the progression) keeps them folded under its result; a tap
+ * unfolds them.
+ */
+@Composable
+internal fun PlayLogRow(play: PlayLog, event: PlayEvent?) {
+    val c = NdTheme.colors
+    if (play.stages.isEmpty()) {
+        PlayLogEntry(downDistance = downAndDistance(play), text = play.text, event = event)
+        return
+    }
+    var open by rememberSaveable(play) { mutableStateOf(false) }
+    Column(Modifier.clickable(onClickLabel = if (open) "Fold the snap" else "Show how the snap unfolded") { open = !open }) {
+        Row(verticalAlignment = androidx.compose.ui.Alignment.Top) {
+            PlayLogEntry(downDistance = downAndDistance(play), text = play.text, event = event, modifier = Modifier.weight(1f))
+            Text(if (open) "▾" else "▸", style = NdTheme.type.body, color = c.chalkDim,
+                modifier = Modifier.padding(start = NdTheme.spacing.xs, top = NdTheme.spacing.xs))
+        }
+        if (open) Column(Modifier.padding(start = STAGE_INDENT, bottom = NdTheme.spacing.xs)) {
+            play.stages.forEach { Text(it, style = NdTheme.type.caption, color = c.chalkDim) }
+            play.summary?.let { Text(it, style = NdTheme.type.caption, color = c.chalk) }
+        }
+    }
+}
+
+/** Stage lines sit under the play's text, past the edge and the down-and-distance column. */
+private val STAGE_INDENT = 3.dp + 8.dp + 88.dp
 
 /**
  * Which of the first [shown] of [plays] the Last play box shows: the last
@@ -331,17 +376,45 @@ internal fun playDetail(play: PlayLog, league: com.nflsim.engine.model.League, h
  * The last play at the top of the game, the way a broadcast puts the result
  * up: its down and distance, and what happened. Before the first snap, the
  * kickoff.
+ *
+ * With [reveal] - a play just stepped to, or just played after his call -
+ * the snap is told in beats (the reads design): the read at the line, the
+ * audible, each read, then the result, [com.example.nflsimtext.ui.theme.NdMotion.beat] apart; a tap shows it
+ * all. The start is saved with the play, so scrolling the box away and back,
+ * or opening it again, never tells it twice.
  */
 @Composable
-internal fun LastPlay(play: PlayLog?, event: PlayEvent?, detail: PlayDetail? = null, then: PlayLog? = null) {
+internal fun LastPlay(play: PlayLog?, event: PlayEvent?, detail: PlayDetail? = null, then: PlayLog? = null, reveal: Boolean = false) {
     val c = NdTheme.colors
+    val stages = play?.stages.orEmpty()
+    val step = NdTheme.motion.beat.toLong()
+    val instant = !reveal || reducedMotion()
+    val startedAt = rememberSaveable(play) { System.currentTimeMillis() }
+    var all by rememberSaveable(play) { mutableStateOf(instant) }
+    var now by remember(play) { mutableLongStateOf(System.currentTimeMillis()) }
+    // The stages and then the result, one line a beat.
+    val lines = stages.size + 1
+    val visible = StageReveal.visible(lines, startedAt, now, step, all)
+    val resultShown = StageReveal.resultShown(stages.size, visible)
+    LaunchedEffect(play, all) {
+        while (!all && StageReveal.visible(lines, startedAt, now, step, false) < lines) {
+            delay(step - (System.currentTimeMillis() - startedAt) % step)
+            now = System.currentTimeMillis()
+        }
+    }
     SituationBlock("Last play", meta = if (play == null) "Kickoff" else null) {
+      Column(Modifier.clickable(enabled = !resultShown, onClickLabel = "Show the whole play") { all = true }) {
         if (play == null) {
             Text("The game is about to kick off.", style = NdTheme.type.body, color = c.chalk)
         } else {
+            stages.take(visible).forEach { Text(it, style = NdTheme.type.body, color = c.chalkDim) }
             // The log's own line, so a score or a turnover carries the same edge here as there.
-            PlayLogEntry(downDistance = downAndDistance(play), text = play.text, event = event)
+            if (resultShown) {
+                PlayLogEntry(downDistance = downAndDistance(play), text = play.text, event = event)
+                play.summary?.let { Text(it, style = NdTheme.type.caption, color = c.chalk) }
+            }
         }
+        if (play != null && !resultShown) return@Column
         detail?.calls?.forEach { Text(it, style = NdTheme.type.caption, color = c.chalkDim) }
         detail?.injuries?.forEach { line ->
             Row(
@@ -376,5 +449,6 @@ internal fun LastPlay(play: PlayLog?, event: PlayEvent?, detail: PlayDetail? = n
                 PlayLogEntry(downDistance = downAndDistance(kick), text = kick.text, event = null)
             }
         }
+      }
     }
 }

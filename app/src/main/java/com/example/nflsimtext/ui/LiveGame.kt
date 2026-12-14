@@ -104,19 +104,36 @@ class LiveGame(
      * before the game starts waiting is not lost; tagged, so a second tap on
      * an old question is not taken as the answer to the next.
      */
-    private val answers = LinkedBlockingQueue<Pair<Ask, Any>>()
+    private val answers = LinkedBlockingQueue<Pair<Ask, Answer>>()
+
+    /** An answer and, with a call, the audibles he sent with it (empty: his coordinator's). */
+    private data class Answer(val value: Any, val audibles: List<Any>)
+
+    /** The audibles sent with the call just answered, for the engine to ask for next; empty, the coordinator's. */
+    private var sentAudibles: List<Any> = emptyList()
 
     override fun offense(snap: Snap, suggested: OffensivePlayCall): OffensivePlayCall {
         mark(snap)
         last = snap
+        sentAudibles = emptyList()
         return if (!callOffense) suggested else wait(Ask.Offense(snap, suggested)) as OffensivePlayCall
     }
 
     override fun defense(snap: Snap, suggested: DefensivePlayCall): DefensivePlayCall {
         mark(snap)
         last = snap
+        sentAudibles = emptyList()
         return if (!callDefense) suggested else wait(Ask.Defense(snap, suggested)) as DefensivePlayCall
     }
+
+    /** The audibles he sent with his call; none sent, his coordinator's. */
+    override fun offenseAudibles(snap: Snap, call: OffensivePlayCall, suggested: List<OffensivePlayCall>): List<OffensivePlayCall> =
+        sentAudibles.filterIsInstance<OffensivePlayCall>().takeIf { it.isNotEmpty() && it.size == sentAudibles.size }
+            .also { sentAudibles = emptyList() } ?: suggested
+
+    override fun defenseAudibles(snap: Snap, call: DefensivePlayCall, suggested: List<DefensivePlayCall>): List<DefensivePlayCall> =
+        sentAudibles.filterIsInstance<DefensivePlayCall>().takeIf { it.isNotEmpty() && it.size == sentAudibles.size }
+            .also { sentAudibles = emptyList() } ?: suggested
 
     override fun timeout(snap: Snap, suggested: Boolean): Boolean {
         if (!timeoutArmed) return suggested
@@ -169,15 +186,20 @@ class LiveGame(
             val (to, answer) = answers.take()
             if (to === a) {
                 ask = null
-                return answer
+                sentAudibles = answer.audibles
+                return answer.value
             }
         }
     }
 
-    /** The user's call for what [ask] is waiting on. */
-    fun answer(call: Any) {
+    /**
+     * The user's call for what [ask] is waiting on, with the two audibles he
+     * gives his quarterback or defensive leader for it (the reads design);
+     * none, his coordinator's.
+     */
+    fun answer(call: Any, audibles: List<Any> = emptyList()) {
         val a = ask ?: return
-        answers.offer(a to call)
+        answers.offer(a to Answer(call, audibles))
     }
 
     /** Take the coordinator's call for the snap in hand. */

@@ -11,6 +11,7 @@ import com.nflsim.engine.sim.DefensivePlayCall
 import com.nflsim.engine.sim.OffensivePlayCall
 import com.nflsim.engine.sim.PassConcept
 import com.nflsim.engine.sim.Personnel
+import com.nflsim.engine.sim.ReadOrder
 import com.nflsim.engine.sim.RunConcept
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -171,5 +172,22 @@ class PlayDiagramTest {
         assertEquals(330f, phoneW, 0.01f)
         assertTrue(wideW <= PlayDiagram.FIELD_MAX_WIDTH)
         assertEquals(phoneW / phoneH, wideW / wideH, 0.01f)
+    }
+
+    @Test
+    fun `a pass numbers its reads 1 to n from the engine's read order`() {
+        offensePlays.filter { it.second.pass != null }.forEach { (f, p) ->
+            val reads = ReadOrder.forCall(Playbooks.offense(f, p) as OffensivePlayCall.Pass)
+            val skill = PlayDiagram.offense(f, p).offense.filter { it.kind != Kind.LINEMAN && it.kind != Kind.QB }
+            reads.forEachIndexed { i, r -> assertEquals("${f.name} ${p.name} read ${i + 1}", i + 1, skill[r.slot].read) }
+            assertEquals("${f.name} ${p.name}", reads.size, skill.count { it.read != null })
+        }
+    }
+
+    @Test
+    fun `a run numbers nobody`() {
+        offensePlays.filter { it.second.run != null }.forEach { (f, p) ->
+            assertTrue(PlayDiagram.offense(f, p).offense.all { it.read == null })
+        }
     }
 }

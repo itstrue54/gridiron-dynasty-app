@@ -179,7 +179,9 @@ fun LiveGameScreen(dynasty: Dynasty, store: DynastyStore, onDone: () -> Unit) {
         }
         // What just happened, at the top; the log of the game stays at the foot.
         val played = snap?.plays.orEmpty()
-        item { LastPlayOf(played, played.size, dynasty.league, home, away) }
+        // The snap just played after his call is told in beats; the plays
+        // the other club ran in between are result lines only.
+        item { LastPlayOf(played, played.size, dynasty.league, home, away, reveal = true) }
         // The game stops only for his snaps: whatever the other club ran in
         // between (a third down, then the punt or the kick) is listed here.
         val (lastAt, thenAt) = lastPlays(played, played.size)
@@ -274,7 +276,7 @@ fun LiveGameScreen(dynasty: Dynasty, store: DynastyStore, onDone: () -> Unit) {
             item {
                 SituationBlock("Play log", meta = if (plays.size == 1) "1 play" else "${plays.size} plays") {
                     (plays.size - 1 downTo maxOf(0, plays.size - 12)).forEach { i ->
-                        PlayLogEntry(downDistance = downAndDistance(plays[i]), text = plays[i].text, event = eventOf(plays, i))
+                        androidx.compose.runtime.key(i) { PlayLogRow(plays[i], eventOf(plays, i)) }
                     }
                 }
             }
@@ -356,13 +358,25 @@ private fun OffenseCall(ask: LiveGame.Ask.Offense, game: LiveGame, book: Playboo
     // His call drawn as he made it: the sheet's nearest play with his own details.
     val coordinators = named?.second?.takeIf { named.first == formation }?.let { PlayDiagram.asCalled(it, ask.suggested) }
     val late = ask.snap.state.let { it.quarter >= 4 || (it.quarter == 2 && it.secondsLeft <= 120) }
+    val state = remember(ask) { ask.snap.state.toPlayState() }
+    // The two audibles that go to the line with the call: his coordinator's
+    // with his call; with his own pick, the same rule's two, his to change.
+    val theirs = remember(ask) { named?.let { (f, p) -> PlayCallChoice.audibles(f, p, state) }.orEmpty() }
+    var mine by remember(ask, formation, picked) {
+        mutableStateOf(picked?.let { PlayCallChoice.audibles(formation, it, state) }.orEmpty())
+    }
     SituationBlock("Your call", meta = "Offense") {
         val shown = picked ?: coordinators
         PlayCallWindow(
             remember(formation, shown) { PlayDiagram.offense(formation, shown) },
             PlayCallChoice.windowTitle(picked, coordinators),
             picked, "Run this play",
-        ) { play -> game.answer(Playbooks.offense(formation, play)) }
+            under = {
+                val p = picked
+                if (p != null) AudiblesRow(formation, p, mine) { mine = it }
+                else if (coordinators != null) AudiblesRow(formation, named.second, theirs, onSwap = null)
+            },
+        ) { play -> game.answer(Playbooks.offense(formation, play), mine.map { Playbooks.offense(formation, it) }) }
         Text("Coordinator: " + (named?.let { "${it.first.name} - ${it.second.name}" } ?: "his own call"),
             style = NdTheme.type.body, color = c.chalk, modifier = Modifier.padding(top = NdTheme.spacing.m))
         val takeModifier = Modifier.fillMaxWidth().padding(top = NdTheme.spacing.s).tourAnchor(TourAnchor.LIVE_TAKE)
@@ -406,13 +420,24 @@ private fun DefenseCall(ask: LiveGame.Ask.Defense, game: LiveGame, book: Playboo
     var picked by remember(ask) { mutableStateOf<Play?>(null) }
     // His call drawn as he made it: the sheet's nearest play with his own details.
     val coordinators = named?.second?.takeIf { named.first == formation }?.let { PlayDiagram.asCalled(it, ask.suggested) }
+    val state = remember(ask) { ask.snap.state.toPlayState() }
+    // The leader's two alternates: the coordinator's with his call, or his own pick's, his to change.
+    val theirs = remember(ask) { named?.let { (f, p) -> PlayCallChoice.audibles(f, p, state) }.orEmpty() }
+    var mine by remember(ask, formation, picked) {
+        mutableStateOf(picked?.let { PlayCallChoice.audibles(formation, it, state) }.orEmpty())
+    }
     SituationBlock("Your call", meta = "Defense") {
         val shown = picked ?: coordinators
         PlayCallWindow(
             remember(formation, shown) { PlayDiagram.defense(formation, shown) },
             PlayCallChoice.windowTitle(picked, coordinators),
             picked, "Play this call",
-        ) { play -> game.answer(Playbooks.defense(formation, play)) }
+            under = {
+                val p = picked
+                if (p != null) AudiblesRow(formation, p, mine) { mine = it }
+                else if (coordinators != null) AudiblesRow(formation, named.second, theirs, onSwap = null)
+            },
+        ) { play -> game.answer(Playbooks.defense(formation, play), mine.map { Playbooks.defense(formation, it) }) }
         Text("Coordinator: " + (named?.let { "${it.first.name} - ${it.second.name}" } ?: "his own call"),
             style = NdTheme.type.body, color = c.chalk, modifier = Modifier.padding(top = NdTheme.spacing.m))
         val takeModifier = Modifier.fillMaxWidth().padding(top = NdTheme.spacing.s).tourAnchor(TourAnchor.LIVE_TAKE)
@@ -426,6 +451,50 @@ private fun DefenseCall(ask: LiveGame.Ask.Defense, game: LiveGame, book: Playboo
         }
         PlayChips("Pressure", formation.plays.filter { it.rushers > 0 }.map { it.name }, picked?.name) { n ->
             picked = formation.plays.first { it.name == n }
+        }
+    }
+}
+
+/**
+ * Under the play window: the two audibles that go to the line with [called].
+ * With [onSwap] (his own call) a tap on one lists the formation's other plays
+ * to swap it for; without (the coordinator's call) they are his coordinator's
+ * and go with it as they are.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AudiblesRow(formation: Formation, called: Play, audibles: List<Play>, onSwap: ((List<Play>) -> Unit)?) {
+    val c = NdTheme.colors
+    var swapping by remember(formation, called, audibles) { mutableStateOf<Int?>(null) }
+    Column(Modifier.padding(top = NdTheme.spacing.s)) {
+        if (audibles.isEmpty()) {
+            Text("No audible from this formation.", style = NdTheme.type.caption, color = c.chalkDim)
+            return@Column
+        }
+        if (onSwap == null) {
+            Text("Audibles: " + audibles.joinToString(", ") { it.name }, style = NdTheme.type.caption, color = c.chalkDim)
+            return@Column
+        }
+        Text("AUDIBLES - TAP ONE TO CHANGE IT", style = NdTheme.type.label, color = c.chalkDim,
+            modifier = Modifier.padding(bottom = NdTheme.spacing.xs))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(NdTheme.spacing.s),
+            verticalArrangement = Arrangement.spacedBy(NdTheme.spacing.s)) {
+            audibles.forEachIndexed { i, a ->
+                Chip(a.name, swapping == i, role = Role.Button) { swapping = if (swapping == i) null else i }
+            }
+        }
+        swapping?.let { at ->
+            Text("Swap ${audibles[at].name} for", style = NdTheme.type.caption, color = c.chalkDim,
+                modifier = Modifier.padding(top = NdTheme.spacing.s, bottom = NdTheme.spacing.xs))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(NdTheme.spacing.s),
+                verticalArrangement = Arrangement.spacedBy(NdTheme.spacing.s)) {
+                PlayCallChoice.swapOptions(formation, called, audibles).forEach { option ->
+                    Chip(option.name, false, role = Role.Button) {
+                        onSwap(PlayCallChoice.swap(audibles, at, option, called))
+                        swapping = null
+                    }
+                }
+            }
         }
     }
 }

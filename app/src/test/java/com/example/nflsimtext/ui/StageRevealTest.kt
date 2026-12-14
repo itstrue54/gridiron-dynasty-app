@@ -1,0 +1,39 @@
+package com.example.nflsimtext.ui
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+/** The reads design: a just-played snap is told one stage at a time, then its result. */
+class StageRevealTest {
+
+    @Test
+    fun `nothing but the first stage at the start`() {
+        assertEquals(1, StageReveal.visible(total = 3, startedAtMs = 1_000, nowMs = 1_000, stepMs = 500, revealAll = false))
+    }
+
+    @Test
+    fun `one more stage each step`() {
+        assertEquals(2, StageReveal.visible(3, 1_000, 1_500, 500, false))
+        assertEquals(3, StageReveal.visible(3, 1_000, 2_000, 500, false))
+    }
+
+    @Test
+    fun `everything once revealAll`() {
+        assertEquals(3, StageReveal.visible(3, 1_000, 1_000, 500, revealAll = true))
+    }
+
+    @Test
+    fun `never more than total`() {
+        assertEquals(3, StageReveal.visible(3, 1_000, 60_000, 500, false))
+        assertEquals(0, StageReveal.visible(0, 1_000, 1_000, 500, false))
+    }
+
+    @Test
+    fun `the result is the beat after the last stage`() {
+        // Lines counted with the result: three stages and the result make four.
+        assertEquals(false, StageReveal.resultShown(stages = 3, visible = 3))
+        assertEquals(true, StageReveal.resultShown(stages = 3, visible = 4))
+        assertEquals(true, StageReveal.resultShown(stages = 0, visible = StageReveal.visible(1, 0, 0, 500, false)))
+        assertEquals(1_500L, StageReveal.resultAfterMs(stages = 3, stepMs = 500))
+    }
+}
