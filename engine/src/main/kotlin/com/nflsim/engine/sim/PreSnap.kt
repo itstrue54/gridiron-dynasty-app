@@ -169,7 +169,7 @@ object PreSnap {
         }
         val disguiseChance = ((t.disguiseBase + (dRating - 70f) * t.disguiseRating).coerceIn(0f, t.disguiseMax) +
             knowing * t.adaptDisguise).coerceAtMost(1f)
-        val strength = ((dRating - 50f) / 50f).coerceIn(0f, 1f) + knowing * t.adaptStrength
+        val strength = ((dRating - t.disguiseFloor) / t.disguiseRange).coerceIn(0f, 1f) + knowing * t.adaptStrength
         val disguise = when {
             disguiseRoll >= disguiseChance -> Disguise.NONE
             defense.isBlitz -> Disguise.CREEPER
@@ -199,7 +199,7 @@ object PreSnap {
 
         // ---- his audible -------------------------------------------------
         val options = listOf(offense) + offAudibles.filter { it != offense }.distinct().take(OPTIONS - 1)
-        val qbSd = t.judgmentNoise * (100 - qbAwareness) / 30f
+        val qbSd = t.judgmentNoise * (100 - qbAwareness) / t.judgmentNoiseRange
         val seen = options.mapIndexed { i, o -> fit(o, qbRead, t, ctx.state.down, ctx.state.distance) + qbNoise[i] * qbSd }
         val bestAudible = (1 until options.size).maxByOrNull { seen[it] }
         val audibled = bestAudible != null && seen[bestAudible] - seen[0] > t.audibleBar
@@ -231,7 +231,7 @@ object PreSnap {
                 audibled -> offense
                 else -> options.firstOrNull { (it is OffensivePlayCall.Run) != (offense is OffensivePlayCall.Run) } ?: offense
             }
-            val leaderSd = t.judgmentNoise * (100 - leaderAwareness) / 30f
+            val leaderSd = t.judgmentNoise * (100 - leaderAwareness) / t.judgmentNoiseRange
             val judged = defOptions.mapIndexed { i, d -> fit(seenOffense, Look.of(d), t, ctx.state.down, ctx.state.distance) + leaderNoise[i] * leaderSd }
             val best = (1 until defOptions.size).minByOrNull { judged[it] }
             if (best != null && judged[0] - judged[best] > t.leaderBar - primed * t.adaptLeaderBar) finalDefense = defOptions[best]

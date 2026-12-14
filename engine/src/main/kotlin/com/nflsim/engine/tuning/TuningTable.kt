@@ -167,13 +167,18 @@ data class TuningTable(
          */
         val openBar: Float = 4f,
         val readNoise: Float = 4f,
+        /** How many points below 100 Awareness make one [readNoise]: the error is readNoise x (100 - Awareness) / this. */
+        val readNoiseRange: Float = 30f,
         /** On third and fourth down, a read short of the sticks looks this much worse to him. */
         val shortOfSticks: Float = 4f,
         /**
          * Locking on: the chance he never leaves read 1, [lockOnBase] at a
-         * processing average of 50, falling to none at 80.
+         * processing average of [lockOnNone] less [lockOnRange] (50), falling
+         * to none at [lockOnNone] (80).
          */
         val lockOnBase: Float = 0.25f,
+        val lockOnNone: Float = 80f,
+        val lockOnRange: Float = 30f,
         /** A read this deep or shallower is a checkdown: caught standing, told as one. */
         val checkdownAirYards: Int = 3,
     )
@@ -1666,6 +1671,9 @@ data class TuningTable(
         val readSkill: Float = 0.06f,
         /** Logit a full-strength disguise takes off the read (strength runs 0 to 1). */
         val disguiseWeight: Float = 1.6f,
+        /** A disguise's strength runs 0 to 1 from a secondary of [disguiseFloor] to [disguiseFloor] + [disguiseRange] (Discipline and Play Recognition, averaged). */
+        val disguiseFloor: Float = 50f,
+        val disguiseRange: Float = 50f,
         // The fit table (PreSnap.fit), in tenths of a chance of a successful
         // play, measured from what the engine pays (Pass 31 in CALIBRATION.md).
         /** Fit per man the box is light (or heavy) of what the personnel can block (PreSnap.blockers), for a run; a pass gets the other side of it, scaled by passBoxShare. */
@@ -1706,6 +1714,8 @@ data class TuningTable(
         val audibleBar: Float = 0.6f,
         /** Judgment noise (sd of a fit) at Awareness 70; it scales with how far below 100 he is. */
         val judgmentNoise: Float = 0.2f,
+        /** How many points below 100 Awareness make one [judgmentNoise]. */
+        val judgmentNoiseRange: Float = 30f,
         /** Logit of the leader reading the offence right when he and the quarterback are even. */
         val leaderReadBase: Float = 1.0f,
         /** Logit per point of the leader's Play Recognition and Awareness above the quarterback's Awareness. */

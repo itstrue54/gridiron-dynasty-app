@@ -131,6 +131,21 @@ class ProgressionTest {
     }
 
     @Test
+    fun `where locking on stops and how fast his read error grows are the league's tuning`() {
+        // A quarterback at 85 is past the default point where locking on stops (80);
+        // move that point up and he can lock on again.
+        val base = withQb(context(), 85)
+        fun locks(p: com.nflsim.engine.tuning.TuningTable.Passing) =
+            snaps(base.copy(tuning = base.tuning.copy(passing = p)), dig, n = 2000).count { it.log["lockedOn"] != null }
+        val t = base.tuning.passing.copy(lockOnBase = 1f)
+        assertEquals(0, locks(t))
+        assertTrue(locks(t.copy(lockOnNone = 100f)) > 0)
+        // The error's range is a field too: the defaults keep the old 30.
+        assertEquals(30f, t.lockOnRange)
+        assertEquals(30f, t.readNoiseRange)
+    }
+
+    @Test
     fun `the same seed throws to the same man`() {
         val a = snaps(context(), dig, n = 400, seed = 9L).map { it.target to it.yards }
         val b = snaps(context(), dig, n = 400, seed = 9L).map { it.target to it.yards }

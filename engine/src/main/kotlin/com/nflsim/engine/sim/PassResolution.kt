@@ -170,9 +170,9 @@ internal object PassResolution {
         val budget = ((if (pressured) t.passing.pressuredReads else t.passing.cleanReads) +
             (processing - 70f) * t.passing.readsPerProcessing + rng.nextFloat())
             .toInt().coerceIn(1, reads.size)
-        val lockChance = t.passing.lockOnBase * ((80f - processing) / 30f).coerceIn(0f, 1f)
+        val lockChance = t.passing.lockOnBase * ((t.passing.lockOnNone - processing) / t.passing.lockOnRange).coerceIn(0f, 1f)
         val wouldLock = reads.size > 1 && rng.nextFloat() < lockChance
-        val noise = t.passing.readNoise * (100f - awareness) / 30f
+        val noise = t.passing.readNoise * (100f - awareness) / t.passing.readNoiseRange
         val cushion = if (preSnap?.misread == true) t.coverage.misreadCushion else 0f
         val lateDown = ctx.state.down >= 3
 

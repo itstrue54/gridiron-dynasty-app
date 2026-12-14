@@ -560,14 +560,14 @@ Every run and pass in the league - the CPU's games, the user's, the user's own c
    - or a rotation shows two deep and plays one, or the reverse.
 
    A staff that has read the offence's tendency hides what it loaded for it more often and better (§5.4). Both the shown and the real look are kept.
-3. **The quarterback reads it.** An undisguised look is read right `undisguisedReadRate` (0.97) of the time. A disguise is read right with logit `readBase` (0.9), plus `readSkill` (0.06) a point of his Play Recognition and Awareness (averaged) over 70, less `disguiseWeight` (1.6) times its strength. A misread disguise is taken for the look it showed; a misread honest look is taken for the other shell (two deep for one, or the reverse), and is told (`presnap.misread`): a misread is never silent.
+3. **The quarterback reads it.** An undisguised look is read right `undisguisedReadRate` (0.97) of the time. A disguise is read right with logit `readBase` (0.9), plus `readSkill` (0.06) a point of his Play Recognition and Awareness (averaged) over 70, less `disguiseWeight` (1.6) times its strength, 0 to 1 as the secondary's Discipline and Play Recognition run from `disguiseFloor` (50) over `disguiseRange` (50). A misread disguise is taken for the look it showed; a misread honest look is taken for the other shell (two deep for one, or the reverse), and is told (`presnap.misread`): a misread is never silent.
 4. **He audibles if he judges he should.** He weighs the call and its two audibles against the look he believes in, using `PreSnap.fit`:
    - The fit is in tenths of a chance of a successful play, with weights measured from paired replays (CALIBRATION.md Pass 31).
    - It is centred: each part of the look counts against how often it comes (`blitzRate`, `manRate`, `deepDefenders`), so it rewards what is unusual about this look, not one kind of play on every snap.
    - Box size is judged against what the personnel can block (`PreSnap.blockers`: five linemen, the tight ends, the backs but the carrier), not against seven.
    - A run's fit moves with the yards a down needs (`runYardsFree` 3.7, `fitRunPerYardNeeded`, `runYardsCap`).
 
-   His judgment is noisy, `judgmentNoise` (0.2) scaled by how far his Awareness is below 100. He switches only when an audible looks `audibleBar` (0.6) better. He can only audible to one of the two; an audible on a misread is an audible into the wrong play, and plays so. Close but staying is told as staying with the call.
+   His judgment is noisy, `judgmentNoise` (0.2) a `judgmentNoiseRange` (30) points his Awareness is below 100. He switches only when an audible looks `audibleBar` (0.6) better. He can only audible to one of the two; an audible on a misread is an audible into the wrong play, and plays so. Close but staying is told as staying with the call.
 5. **The defensive leader answers.** The leader (`PreSnap.leaderOf`) is the defence's linebacker or safety on the field highest in Play Recognition and Awareness; a lineman or corner leads only when neither is on. He reads the offence after any audible:
    - His read is right with logit `leaderReadBase` (1.0), plus `leaderSkill` (0.06) a point his Play Recognition and Awareness beat the quarterback's Awareness.
    - Fooled, he takes the offence for the play before the audible, or with no audible for the other of run and pass.
@@ -730,13 +730,13 @@ A pass is worked, not thrown blind at one named man (`PassResolution`). Sacks, s
 
 **Each read:**
 - How open the man is comes from the matchup as before (§5.6): route against coverage, release, bracket, deep help and the red-zone squeeze.
-- The quarterback sees that with an error of sd `readNoise` (4) at Awareness 70, scaled by (100 - Awareness) / 30.
+- The quarterback sees that with an error of sd `readNoise` (4) at Awareness 70, scaled by (100 - Awareness) / `readNoiseRange` (30).
 - A quarterback who misread the look before the snap (§5.3a) sees every read `coverage.misreadCushion` (8) more open than it is.
 - On third and fourth down, a read short of the sticks looks `shortOfSticks` (4) worse.
 - He throws to the first read that looks at least `openBar` (4) open. The throw itself - completion, interception, the catch - uses how open the man really is, through the code of §5.7, with the accuracy for that read's depth.
 
 **Going wrong:**
-- **Locking on.** He never leaves read 1, open or not, with chance `lockOnBase` (0.25) at a processing of 50, falling to none at 80.
+- **Locking on.** He never leaves read 1, open or not, with chance `lockOnBase` (0.25) at a processing of 50, falling to none at `lockOnNone` (80) over `lockOnRange` (30).
 - **Forced.** Out of reads with nobody open, he throws to the best he saw.
 - **Fooled.** A throw to a man who only looked open because of the misread adds `coverage.fooledInterception` (0.05) to the interception chance: he threw into the coverage he didn't see.
 - **Jumped.** Against zone, on a throw `coverage.jumpMinAirYards` (4) to `jumpMaxAirYards` (16) deep, the defence's linebacker highest in Play Recognition jumps the route (a safety if no linebacker is on). His chance is `jumpBase` (0.04), plus `jumpPerPoint` (0.004) a point his Play Recognition beats the passer's accuracy, at most `jumpMax` (0.15). A jump takes `jumpPenalty` (10) off the man's separation and makes the jumper the defender on the play.

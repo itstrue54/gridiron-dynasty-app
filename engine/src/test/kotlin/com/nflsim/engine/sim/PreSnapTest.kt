@@ -173,6 +173,19 @@ class PreSnapTest {
     }
 
     @Test
+    fun `how strong a disguise is and how noisy a read is are the league's tuning`() {
+        // A disguise is full strength at a secondary of 100 by default; ask for 200 and
+        // the same secondary hides it less well, so it is read right more often.
+        val ctx = withDefence(context(), 80)
+        val t = ctx.tuning.preSnap
+        assertEquals(50f, t.disguiseFloor)
+        assertEquals(50f, t.disguiseRange)
+        assertEquals(30f, t.judgmentNoiseRange)
+        val weaker = ctx.copy(tuning = ctx.tuning.copy(preSnap = t.copy(disguiseRange = 150f)))
+        assertTrue(misreadRate(weaker, disguisedOnly = true) < misreadRate(ctx, disguisedOnly = true))
+    }
+
+    @Test
     fun `book audibles resolve too`() {
         // Every call of every book goes through with its own audibles and stays on its sheet.
         val ctx = context()
