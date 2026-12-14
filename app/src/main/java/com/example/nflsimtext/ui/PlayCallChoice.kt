@@ -4,6 +4,7 @@ import com.nflsim.engine.playbook.Audibles
 import com.nflsim.engine.playbook.Formation
 import com.nflsim.engine.playbook.Play
 import com.nflsim.engine.sim.PlayState
+import com.nflsim.engine.tuning.TuningTable
 
 /** The play-call card's choices as the user picks: what it keeps and what the window says. */
 object PlayCallChoice {
@@ -24,9 +25,10 @@ object PlayCallChoice {
      * design), from its own formation or front: the same two the engine
      * would give the call, so the window shows what the quarterback carries.
      */
-    fun audibles(formation: Formation, play: Play, state: PlayState): List<Play> =
-        if (formation.front != null) Audibles.defensePlays(formation, play, state)
-        else Audibles.offensePlays(formation, play, state)
+    fun audibles(formation: Formation, play: Play, state: PlayState,
+                 calling: TuningTable.Calling = TuningTable.REALISTIC.calling): List<Play> =
+        if (formation.front != null) Audibles.defensePlays(formation, play, state, calling)
+        else Audibles.offensePlays(formation, play, state, calling)
 
     /** [current] with its [at]th audible swapped for [with]; unchanged if [with] is the call or already an audible. */
     fun swap(current: List<Play>, at: Int, with: Play, called: Play): List<Play> =

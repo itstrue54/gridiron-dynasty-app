@@ -518,6 +518,17 @@ data class TuningTable(
         val boxLoadDistance: Int = 3,
         val boxLightDistance: Int = 12,
         val boxGoalYards: Int = 12,
+        /**
+         * The audibles a coordinator hands over (the reads design): a throw of
+         * this many air yards counts as intermediate (a run's answer to a light
+         * box, when it has no play-action), a defence prefers a family switch
+         * that adds to the box with this many or fewer to go, and a sneak is an
+         * answer only on this many or fewer.
+         */
+        val audibleIntermediateMin: Int = 7,
+        val audibleIntermediateMax: Int = 18,
+        val audibleShortYardage: Int = 3,
+        val audibleSneakDistance: Int = 1,
     )
 
     /**

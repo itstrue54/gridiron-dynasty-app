@@ -361,9 +361,9 @@ private fun OffenseCall(ask: LiveGame.Ask.Offense, game: LiveGame, book: Playboo
     val state = remember(ask) { ask.snap.state.toPlayState() }
     // The two audibles that go to the line with the call: his coordinator's
     // with his call; with his own pick, the same rule's two, his to change.
-    val theirs = remember(ask) { named?.let { (f, p) -> PlayCallChoice.audibles(f, p, state) }.orEmpty() }
+    val theirs = remember(ask) { named?.let { (f, p) -> PlayCallChoice.audibles(f, p, state, game.calling) }.orEmpty() }
     var mine by remember(ask, formation, picked) {
-        mutableStateOf(picked?.let { PlayCallChoice.audibles(formation, it, state) }.orEmpty())
+        mutableStateOf(picked?.let { PlayCallChoice.audibles(formation, it, state, game.calling) }.orEmpty())
     }
     SituationBlock("Your call", meta = "Offense") {
         val shown = picked ?: coordinators
@@ -422,9 +422,9 @@ private fun DefenseCall(ask: LiveGame.Ask.Defense, game: LiveGame, book: Playboo
     val coordinators = named?.second?.takeIf { named.first == formation }?.let { PlayDiagram.asCalled(it, ask.suggested) }
     val state = remember(ask) { ask.snap.state.toPlayState() }
     // The leader's two alternates: the coordinator's with his call, or his own pick's, his to change.
-    val theirs = remember(ask) { named?.let { (f, p) -> PlayCallChoice.audibles(f, p, state) }.orEmpty() }
+    val theirs = remember(ask) { named?.let { (f, p) -> PlayCallChoice.audibles(f, p, state, game.calling) }.orEmpty() }
     var mine by remember(ask, formation, picked) {
-        mutableStateOf(picked?.let { PlayCallChoice.audibles(formation, it, state) }.orEmpty())
+        mutableStateOf(picked?.let { PlayCallChoice.audibles(formation, it, state, game.calling) }.orEmpty())
     }
     SituationBlock("Your call", meta = "Defense") {
         val shown = picked ?: coordinators

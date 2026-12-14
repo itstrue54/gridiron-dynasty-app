@@ -127,4 +127,22 @@ class AudiblesTest {
         val offSheetDef = DefensivePlayCall(DefensiveFront.GOAL_LINE, Coverage.COVER_6)
         if (Playbooks.nameOf(defBook, offSheetDef) == null) assertTrue(Audibles.defense(defBook, offSheetDef, state).isEmpty())
     }
+
+    @Test
+    fun `the coordinator's thresholds are the league's tuning`() {
+        val calling = com.nflsim.engine.tuning.TuningTable.REALISTIC.calling
+        // No throw counts as intermediate: some run loses the pass it would check to.
+        val noIntermediate = calling.copy(audibleIntermediateMin = 99, audibleIntermediateMax = 99)
+        val offenceMoved = offenseBooks.flatMap { it.plays }.any { (f, p) ->
+            p.isRun && Audibles.offensePlays(f, p, state, calling) != Audibles.offensePlays(f, p, state, noIntermediate)
+        }
+        assertTrue(offenceMoved, "no offensive audible read the intermediate range")
+        // Fourth and two is short yardage only by the league's word.
+        val shortState = PlayState(down = 4, distance = 2, yardLine = 40)
+        val noShort = calling.copy(audibleShortYardage = 0)
+        val defenceMoved = defenseBooks.flatMap { it.plays }.any { (f, p) ->
+            Audibles.defensePlays(f, p, shortState, calling) != Audibles.defensePlays(f, p, shortState, noShort)
+        }
+        assertTrue(defenceMoved, "no defensive alternate read short yardage")
+    }
 }

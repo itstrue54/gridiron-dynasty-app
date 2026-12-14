@@ -26,6 +26,8 @@ class LiveGame(
     val defense: Playbook,
     /** His club's depth chart as he has it now, changed mid-game on the depth chart (SnapCaller.depthPins). */
     private val pins: () -> com.nflsim.engine.model.DepthPins? = { null },
+    /** The league's play calling, whose thresholds pick the audibles the window shows (as the engine's do). */
+    val calling: com.nflsim.engine.tuning.TuningTable.Calling = com.nflsim.engine.tuning.TuningTable.REALISTIC.calling,
 ) : SnapCaller {
 
     override fun depthPins(): com.nflsim.engine.model.DepthPins? = pins()

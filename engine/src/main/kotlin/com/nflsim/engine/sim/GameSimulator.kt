@@ -1076,11 +1076,11 @@ class GameSimulator(
 
     /** A club's audibles for [call], from its book; none when the scheme has no book or the call isn't on it. */
     private fun audibles(scheme: String, call: OffensivePlayCall, state: PlayState): List<OffensivePlayCall> =
-        runCatching { com.nflsim.engine.playbook.Audibles.offense(com.nflsim.engine.playbook.Playbooks.forScheme(scheme), call, state) }
+        runCatching { com.nflsim.engine.playbook.Audibles.offense(com.nflsim.engine.playbook.Playbooks.forScheme(scheme), call, state, tuning.calling) }
             .getOrDefault(emptyList())
 
     private fun alternates(scheme: String, call: DefensivePlayCall, state: PlayState): List<DefensivePlayCall> =
-        runCatching { com.nflsim.engine.playbook.Audibles.defense(com.nflsim.engine.playbook.Playbooks.forScheme(scheme), call, state) }
+        runCatching { com.nflsim.engine.playbook.Audibles.defense(com.nflsim.engine.playbook.Playbooks.forScheme(scheme), call, state, tuning.calling) }
             .getOrDefault(emptyList())
 
     companion object {

@@ -1968,7 +1968,7 @@ Every coefficient in the sim lives in one serializable `TuningTable`, saved with
 `honours` (the Hall of Fame vote and the comeback award)
 `scouting` (what a club knows of a player: the band, the trait thresholds, how its own men become known, and how a draft budget is spread)
 `gameFlow` (tempo, plays per game, clock runoff, when a defence plays prevent)
-`calling` (how down, distance and score move a coordinator's pass rate; sneaks, backs kept in to block, blitz adds)
+`calling` (how down, distance and score move a coordinator's pass rate; sneaks, backs kept in to block, blitz adds; and which sheet plays his two audibles are: an intermediate throw's air yards, short yardage, the sneak's distance)
 `fourthDown` (go-for-it rates by distance and field position, aggression scaling, kicker range)
 `preSnap` (disguises, the quarterback's and the leader's reads, the fit table that judges an audible, and how a staff that has read a tendency hides what it loaded; 1.1, §5.3a)
 

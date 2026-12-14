@@ -43,6 +43,17 @@ class PlayCallChoiceTest {
     }
 
     @Test
+    fun `the window's audibles are the league's, as the engine's are`() {
+        val calling = com.nflsim.engine.tuning.TuningTable.REALISTIC.calling
+        val noIntermediate = calling.copy(audibleIntermediateMin = 99, audibleIntermediateMax = 99)
+        val moved = com.nflsim.engine.ratings.SchemeCatalog.all
+            .filter { it.side == com.nflsim.engine.ratings.SchemeSide.OFFENSE }
+            .flatMap { Playbooks.forScheme(it.id).plays }
+            .any { (f, p) -> p.isRun && PlayCallChoice.audibles(f, p, state, calling) != PlayCallChoice.audibles(f, p, state, noIntermediate) }
+        assertTrue("the window ignored the league's tuning", moved)
+    }
+
+    @Test
     fun `swapping keeps two different audibles`() {
         val (f, p) = Playbooks.forScheme("OFF_WEST_COAST").plays.first { (f, p) -> PlayCallChoice.audibles(f, p, state).size == 2 }
         val current = PlayCallChoice.audibles(f, p, state)
