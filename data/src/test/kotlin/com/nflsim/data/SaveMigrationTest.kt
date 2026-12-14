@@ -166,7 +166,7 @@ class SaveMigrationTest {
     }
 
     @Test
-    fun `a save on the Arcade or Grinder preset from before reads takes the preset's new passing`() {
+    fun `a Grinder save from before reads takes Grinder's new passing, an Arcade save keeps its own`() {
         // A save stores only tuning off the defaults, so a preset save from version 69
         // holds the preset's passing figures as they were, built on the old defaults.
         val t = com.nflsim.engine.tuning.TuningTable
@@ -182,7 +182,8 @@ class SaveMigrationTest {
             GZIPOutputStream(out).use { it.write(raw) }
             return SaveFile.decode(out.toByteArray()).league.tuning
         }
-        assertEquals(t.ARCADE.passing, load(t.ARCADE.copy(passing = oldArcade)).passing)
+        // Arcade's livelier passing is left as it was, by the user's call (2026-12-14).
+        assertEquals(oldArcade, load(t.ARCADE.copy(passing = oldArcade)).passing)
         assertEquals(t.GRINDER.passing, load(t.GRINDER.copy(passing = oldGrinder)).passing)
         // A figure the user moved himself is his, and stays.
         assertEquals(moved, load(t.REALISTIC.copy(passing = moved)).passing)
