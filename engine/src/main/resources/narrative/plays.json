@@ -569,6 +569,16 @@
     "{qb} is fooled by the look: {shown} becomes {look}.",
     "The defense hides it well. {qb} expects {shown} and gets {look}."
   ],
+  "presnap.misread": [
+    "{qb} thinks he sees {thought}. It was {look} all along.",
+    "{qb} reads {thought} where there is none. It's {look}.",
+    "Nothing hidden, but {qb} still reads {thought}. It's {look}.",
+    "{qb} gets the look wrong: he expects {thought}, and it's {look}.",
+    "{qb} misreads it as {thought}. The defense is in {look}.",
+    "The defense shows its hand, {look}, and {qb} still sees {thought}.",
+    "{qb} calls out {thought}. It's plainly {look}.",
+    "A rare miss from {qb}: he reads {thought} against {look}."
+  ],
   "presnap.audible": [
     "{qb} audibles to {play}.",
     "{qb} checks out of it and into {play}.",

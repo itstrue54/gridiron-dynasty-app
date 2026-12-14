@@ -560,7 +560,7 @@ Every run and pass in the league - the CPU's games, the user's, the user's own c
    - or a rotation shows two deep and plays one, or the reverse.
 
    A staff that has read the offence's tendency hides what it loaded for it more often and better (§5.4). Both the shown and the real look are kept.
-3. **The quarterback reads it.** An undisguised look is read right `undisguisedReadRate` (0.97) of the time. A disguise is read right with logit `readBase` (0.9), plus `readSkill` (0.06) a point of his Play Recognition and Awareness (averaged) over 70, less `disguiseWeight` (1.6) times its strength. A misread disguise is taken for the look it showed; a misread honest look is taken for the other shell (two deep for one, or the reverse).
+3. **The quarterback reads it.** An undisguised look is read right `undisguisedReadRate` (0.97) of the time. A disguise is read right with logit `readBase` (0.9), plus `readSkill` (0.06) a point of his Play Recognition and Awareness (averaged) over 70, less `disguiseWeight` (1.6) times its strength. A misread disguise is taken for the look it showed; a misread honest look is taken for the other shell (two deep for one, or the reverse), and is told (`presnap.misread`): a misread is never silent.
 4. **He audibles if he judges he should.** He weighs the call and its two audibles against the look he believes in, using `PreSnap.fit`:
    - The fit is in tenths of a chance of a successful play, with weights measured from paired replays (CALIBRATION.md Pass 31).
    - It is centred: each part of the look counts against how often it comes (`blitzRate`, `manRate`, `deepDefenders`), so it rewards what is unusual about this look, not one kind of play on every snap.
@@ -576,7 +576,7 @@ Every run and pass in the league - the CPU's games, the user's, the user's own c
 
 **Determinism.** The stage draws only from the game's own `split("presnap")` stream, held for the game as the injury stream is, and the same number of draws on every snap. A `SnapCaller` that returns every suggestion still plays draw for draw as the coordinators would (§5.11). The words come from the narration stream and never move a snap. A pre-snap penalty voids the stage's lines.
 
-**What the log keeps.** `PlayLog.offenseCall` and `defenseCall` name the calls that ran, after any audible, and the real defence rather than the look it showed. The stages, oldest first, are on `PlayLog.stages`, from `narrative/plays.json` (`presnap.read`, `presnap.fooled`, `presnap.audible`, `presnap.stay`, `presnap.answer`, then the reads' lines, §5.7a).
+**What the log keeps.** `PlayLog.offenseCall` and `defenseCall` name the calls that ran, after any audible, and the real defence rather than the look it showed. The stages, oldest first, are on `PlayLog.stages`, from `narrative/plays.json` (`presnap.read`, `presnap.fooled`, `presnap.misread`, `presnap.audible`, `presnap.stay`, `presnap.answer`, then the reads' lines, §5.7a).
 
 A one-line `PlayLog.summary` ("Audibled to HB Inside Zone · Fooled by the rotation", "Read 2 of 4") is written only for a notable snap (`PlayReport.summary`): an audible, a misread, the leader's answer, a throw past read 1, a lock-on, a forced throw or a jumped route. A disguise seen through is context, not news. Old logs have no stages (save version 70, a no-op step).
 

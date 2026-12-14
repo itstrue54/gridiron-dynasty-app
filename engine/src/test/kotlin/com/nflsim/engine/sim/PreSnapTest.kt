@@ -161,6 +161,18 @@ class PreSnapTest {
     }
 
     @Test
+    fun `a misread of an honest look is told, never silent`() {
+        // The rare misread of an undisguised look still costs him; the play says so.
+        val ctx = context().copy(narration = SplitMixRng(8L))
+        val qb = ctx.offense.quarterback.lastName
+        val rng = SplitMixRng(9L)
+        val honest = (1..4000).map { PreSnap.resolve(ctx, pass, listOf(run, quick), cover3, listOf(blitz), rng) }
+            .filter { it.disguise == Disguise.NONE && it.misread }
+        assertTrue(honest.isNotEmpty(), "no honest misreads to check")
+        honest.forEach { r -> assertTrue(r.stages.any { qb in it && r.qbRead.words in it }, "${r.stages}") }
+    }
+
+    @Test
     fun `book audibles resolve too`() {
         // Every call of every book goes through with its own audibles and stays on its sheet.
         val ctx = context()

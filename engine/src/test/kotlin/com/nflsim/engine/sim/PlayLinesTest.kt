@@ -70,6 +70,7 @@ class PlayLinesTest {
         "safety" to setOf("team"),
         "presnap.read" to setOf("qb", "look"),
         "presnap.fooled" to setOf("qb", "shown", "look"),
+        "presnap.misread" to setOf("qb", "thought", "look"),
         "presnap.audible" to setOf("qb", "play"),
         "presnap.stay" to setOf("qb"),
         "presnap.answer" to setOf("leader", "play"),

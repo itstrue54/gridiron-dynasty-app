@@ -244,6 +244,9 @@ object PreSnap {
             if (disguise != Disguise.NONE) {
                 add(if (readRight) PlayLines.write("presnap.read", words, "qb" to qb.lastName, "look" to real.words)
                     else PlayLines.write("presnap.fooled", words, "qb" to qb.lastName, "shown" to shown.words, "look" to real.words))
+            } else if (!readRight) {
+                // An honest look he still gets wrong costs him the same, so it is told too.
+                add(PlayLines.write("presnap.misread", words, "qb" to qb.lastName, "thought" to qbRead.words, "look" to real.words))
             }
             if (audibled) add(PlayLines.write("presnap.audible", words, "qb" to qb.lastName, "play" to playName(finalOffense, os)))
             else if (close) add(PlayLines.write("presnap.stay", words, "qb" to qb.lastName))
