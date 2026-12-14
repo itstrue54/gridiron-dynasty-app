@@ -90,8 +90,12 @@ fun GameDayScreen(dynasty: Dynasty, onBoxScore: () -> Unit = {}, onBack: () -> U
         if (still || i !in plays.indices) 0L else StageReveal.resultAfterMs(plays[i].stages.size, motion.beat.toLong())
     // The snap that comes next: the board and the field show the game as it
     // stands now, after the last play. A kickoff is not a snap: the board
-    // shows where it leaves the ball.
-    val now = plays.drop(shown).firstOrNull { it.kind != com.nflsim.engine.sim.PlayKind.KICKOFF } ?: plays.last()
+    // shows where it leaves the ball. While a stepped-to play is still being
+    // told, they stand at its snap, so they don't tell its ending first.
+    val revealedAt = lastPlays(plays, shown).first
+    val resultUp = rememberResultUp(revealedAt?.let { plays[it] }, animate)
+    val boardAt = StageReveal.boardShown(shown, revealedAt, animate, resultUp)
+    val now = plays.drop(boardAt).firstOrNull { it.kind != com.nflsim.engine.sim.PlayKind.KICKOFF } ?: plays.last()
 
     LaunchedEffect(shown, animate) {
         // The end zone takes the pylon, holds, and gives it back.
@@ -105,6 +109,7 @@ fun GameDayScreen(dynasty: Dynasty, onBoxScore: () -> Unit = {}, onBack: () -> U
         }
     }
     val done = shown >= plays.size
+    val boardDone = boardAt >= plays.size
     // The home crowd (SPEC 10) reacts as he steps through the game, not to a
     // game opened already at the final whistle.
     val crowd = rememberCrowd()
@@ -127,26 +132,26 @@ fun GameDayScreen(dynasty: Dynasty, onBoxScore: () -> Unit = {}, onBack: () -> U
     val defense = if (offenseIsHome) away else home
     // The ball changing hands says so on the field: the opening kickoff, and
     // after that whatever handed it over.
-    val change = if (done) null
-        else possessionChange(plays.take(shown), now.offense, now.quarter, now.homeScore, now.awayScore)
+    val change = if (boardDone) null
+        else possessionChange(plays.take(boardAt), now.offense, now.quarter, now.homeScore, now.awayScore)
 
     ScreenList {
         item {
             Scoreboard(
-                away = TeamScore(away.abbrev, away.name, if (done) game.awayScore else now.awayScore),
-                home = TeamScore(home.abbrev, home.name, if (done) game.homeScore else now.homeScore),
+                away = TeamScore(away.abbrev, away.name, if (boardDone) game.awayScore else now.awayScore),
+                home = TeamScore(home.abbrev, home.name, if (boardDone) game.homeScore else now.homeScore),
                 quarter = now.quarter,
                 clock = now.clockText,
                 animate = animate,
-                possession = if (done) null else if (offenseIsHome) BoardSide.HOME else BoardSide.AWAY,
-                status = if (done) "Final" else null,
+                possession = if (boardDone) null else if (offenseIsHome) BoardSide.HOME else BoardSide.AWAY,
+                status = if (boardDone) "Final" else null,
                 venue = home.stadium.name,
             )
         }
 
         item { LastPlayOf(plays, shown, dynasty.league, home, away, reveal = animate) }
 
-        if (!done) {
+        if (!boardDone) {
             item {
                 SituationBlock(
                     "${downAndDistance(now)} at ${spot(now, defense)}",
@@ -371,6 +376,29 @@ internal fun playDetail(play: PlayLog, league: com.nflsim.engine.model.League, h
     if (calls.isEmpty() && defender == null && injuries.isEmpty()) return null
     return PlayDetail(calls, defender, if (defender == null) null else play.defenderPlay?.good, injuries)
 }
+
+/**
+ * Whether [play]'s result line is up, for what waits on it outside the Last
+ * play card - the scoreboard, the field, the crowd. Read from [RevealMemory],
+ * as the card's reveal is, so both agree; true at once when [reveal] is off,
+ * motion is reduced, or a tap showed it all.
+ */
+@Composable
+internal fun rememberResultUp(play: PlayLog?, reveal: Boolean): Boolean {
+    val instant = play == null || !reveal || reducedMotion()
+    val step = NdTheme.motion.beat.toLong()
+    fun due(): Boolean = instant || play == null || StageReveal.resultDue(play.stages.size,
+        RevealMemory.app.start(play, System.currentTimeMillis()), System.currentTimeMillis(), step, RevealMemory.app.allShown(play))
+    var up by remember(play, instant) { mutableStateOf(due()) }
+    LaunchedEffect(play, instant) {
+        while (!due()) delay(RESULT_POLL_MS)
+        up = true
+    }
+    return up
+}
+
+/** How often what waits on a result line looks again (a tap can show it early). */
+private const val RESULT_POLL_MS = 100L
 
 /**
  * The last play at the top of the game, the way a broadcast puts the result

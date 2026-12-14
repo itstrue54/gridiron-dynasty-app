@@ -28,6 +28,7 @@ import com.example.nflsimtext.ui.components.SecondaryButton
 import com.example.nflsimtext.ui.components.Situation
 import com.example.nflsimtext.ui.components.SituationBlock
 import com.example.nflsimtext.ui.components.TeamScore
+import com.example.nflsimtext.ui.theme.reducedMotion
 import com.example.nflsimtext.ui.theme.NdTheme
 import com.nflsim.engine.model.Team
 import com.nflsim.engine.playbook.Formation
@@ -62,8 +63,16 @@ fun LiveGameScreen(dynasty: Dynasty, store: DynastyStore, onDone: () -> Unit) {
     val crowdNoise = crowdHome?.let { dynasty.league.team(it).stadium.crowdNoise } ?: 70
     val playsNow = (game?.ask?.snap ?: game?.last)?.plays.orEmpty()
     var crowdSeen by remember { mutableStateOf(0) }
+    val still = reducedMotion()
+    val beat = NdTheme.motion.beat.toLong()
     androidx.compose.runtime.LaunchedEffect(playsNow.size, game?.matchup) {
         if (playsNow.size < crowdSeen) crowdSeen = 0
+        // The snap just played is told in beats: the crowd waits for its result line.
+        lastPlays(playsNow, playsNow.size).first?.let { playsNow[it] }?.takeIf { !still }?.let { p ->
+            val start = RevealMemory.app.start(p, System.currentTimeMillis())
+            while (!StageReveal.resultDue(p.stages.size, start, System.currentTimeMillis(), beat, RevealMemory.app.allShown(p)))
+                kotlinx.coroutines.delay(100L)
+        }
         com.nflsim.engine.narrative.CrowdReactions.strongest(playsNow, crowdSeen, crowdNoise)?.let(crowd::play)
         crowd.bed(if (game == null || game.finalScore != null) 0f
             else com.nflsim.engine.narrative.CrowdReactions.ambient(playsNow.lastOrNull(), crowdNoise))
@@ -163,14 +172,22 @@ fun LiveGameScreen(dynasty: Dynasty, store: DynastyStore, onDone: () -> Unit) {
         null -> Unit
     }
 
+    // While the snap just played is told in beats, the board and the field
+    // stand at its snap, so they don't give its ending away first.
+    val playedNow = snap?.plays.orEmpty()
+    val revealedAt = lastPlays(playedNow, playedNow.size).first
+    val resultUp = rememberResultUp(revealedAt?.let { playedNow[it] }, reveal = true)
+    val heldAt = if (StageReveal.boardShown(playedNow.size, revealedAt, true, resultUp) < playedNow.size)
+        revealedAt?.let { playedNow[it] } else null
+    val board = heldAt ?: state?.let(::logOf)
     ScreenList {
         item {
             Scoreboard(
-                away = TeamScore(away.abbrev, away.name, state?.awayScore ?: 0),
-                home = TeamScore(home.abbrev, home.name, state?.homeScore ?: 0),
-                quarter = state?.quarter ?: 1,
-                clock = state?.let { "%d:%02d".format(it.secondsLeft / 60, it.secondsLeft % 60) } ?: "15:00",
-                possession = state?.let { if (it.possession == EngineSide.HOME) BoardSide.HOME else BoardSide.AWAY },
+                away = TeamScore(away.abbrev, away.name, board?.awayScore ?: 0),
+                home = TeamScore(home.abbrev, home.name, board?.homeScore ?: 0),
+                quarter = board?.quarter ?: 1,
+                clock = board?.let { "%d:%02d".format(it.clock / 60, it.clock % 60) } ?: "15:00",
+                possession = board?.let { if (it.offense == EngineSide.HOME) BoardSide.HOME else BoardSide.AWAY },
                 venue = home.stadium.name,
             )
         }
@@ -202,27 +219,28 @@ fun LiveGameScreen(dynasty: Dynasty, store: DynastyStore, onDone: () -> Unit) {
                 SecondaryButton("Roster", { panel = GamePanel.ROSTER }, Modifier.weight(1f))
             }
         }
-        if (state != null) {
-            val offense = if (state.possession == EngineSide.HOME) home else away
-            val defense = if (state.possession == EngineSide.HOME) away else home
-            // The ball changing hands says so on the field.
-            val change = possessionChange(played, state.possession, state.quarter, state.homeScore, state.awayScore)
+        if (board != null) {
+            val offense = if (board.offense == EngineSide.HOME) home else away
+            val defense = if (board.offense == EngineSide.HOME) away else home
+            // The ball changing hands says so on the field, once the play that handed it over has been told.
+            val change = if (heldAt != null) null
+                else possessionChange(played, board.offense, board.quarter, board.homeScore, board.awayScore)
             item {
                 SituationBlock(
-                    "${downAndDistance(logOf(state))} at ${spotAt(state.yardLine, defense)}",
+                    "${downAndDistance(board)} at ${spotAt(board.yardLine, defense)}",
                     meta = "${offense.abbrev} ball",
                     situation = when {
-                        state.yardLine >= 80 -> Situation.RED_ZONE
-                        state.down >= 3 -> Situation.THIRD_DOWN
+                        board.yardLine >= 80 -> Situation.RED_ZONE
+                        board.down >= 3 -> Situation.THIRD_DOWN
                         else -> Situation.NORMAL
                     },
                 ) {
                     DriveTracker(
-                        ballOn = state.yardLine,
-                        lineToGain = (state.yardLine + state.distance).coerceAtMost(100),
+                        ballOn = board.yardLine,
+                        lineToGain = (board.yardLine + board.distance).coerceAtMost(100),
                         direction = Direction.RIGHT,
-                        ballLabel = spotAt(state.yardLine, defense),
-                        gainLabel = spotAt((state.yardLine + state.distance).coerceAtMost(100), defense),
+                        ballLabel = spotAt(board.yardLine, defense),
+                        gainLabel = spotAt((board.yardLine + board.distance).coerceAtMost(100), defense),
                         animate = false,
                         banner = change?.let { possessionBanner(it, offense.abbrev) },
                     )

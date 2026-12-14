@@ -23,6 +23,19 @@ object StageReveal {
 
     /** How long after the reveal begins the result line shows. */
     fun resultAfterMs(stages: Int, stepMs: Long): Long = stages * stepMs
+
+    /** Whether a play's result line is up: its [stages]' beats have passed since [startedAtMs], or a tap showed it all. */
+    fun resultDue(stages: Int, startedAtMs: Long, nowMs: Long, stepMs: Long, allShown: Boolean): Boolean =
+        allShown || nowMs - startedAtMs >= resultAfterMs(stages, stepMs)
+
+    /**
+     * How many plays the scoreboard and the field count: [shown], or - while
+     * the play at [revealedAt] is still being told - only those before it, so
+     * the board stands at its snap and the score, the ball and the banner
+     * don't give the ending away before its result line.
+     */
+    fun boardShown(shown: Int, revealedAt: Int?, revealing: Boolean, resultUp: Boolean): Int =
+        if (revealing && !resultUp && revealedAt != null) revealedAt else shown
 }
 
 /**

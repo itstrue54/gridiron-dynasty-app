@@ -63,4 +63,23 @@ class StageRevealTest {
         assertEquals(10L, memory.start("a", 10))
         assertEquals(3L, memory.start("c", 20))
     }
+
+    @Test
+    fun `the result is up once its stages' beats have passed, or a tap showed it all`() {
+        // Three stages a beat apart from 1,000: the result line comes at 2,500.
+        assertFalse(StageReveal.resultDue(stages = 3, startedAtMs = 1_000, nowMs = 2_499, stepMs = 500, allShown = false))
+        assertTrue(StageReveal.resultDue(3, 1_000, 2_500, 500, false))
+        assertTrue(StageReveal.resultDue(3, 1_000, 1_000, 500, allShown = true))
+        assertTrue(StageReveal.resultDue(0, 1_000, 1_000, 500, false))
+    }
+
+    @Test
+    fun `the board holds at the play being told until its result is up`() {
+        // Twelve plays shown, the one being told is the 11th (index 10): the board
+        // stands at its snap, so the score and the ball don't tell the ending first.
+        assertEquals(10, StageReveal.boardShown(shown = 12, revealedAt = 10, revealing = true, resultUp = false))
+        assertEquals(12, StageReveal.boardShown(12, 10, revealing = true, resultUp = true))
+        assertEquals(12, StageReveal.boardShown(12, 10, revealing = false, resultUp = false))
+        assertEquals(12, StageReveal.boardShown(12, null, revealing = true, resultUp = false))
+    }
 }
