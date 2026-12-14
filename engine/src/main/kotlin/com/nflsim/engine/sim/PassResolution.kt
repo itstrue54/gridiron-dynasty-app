@@ -188,8 +188,8 @@ internal object PassResolution {
             if (lateDown && reads[i].airYards < ctx.state.distance) seen -= t.passing.shortOfSticks
             if (seen > bestSeen) { bestSeen = seen; bestAt = i }
             if (seen >= t.passing.openBar) { thrownAt = i; break }
-            // He never comes off his first look.
-            if (i == 0 && wouldLock) { thrownAt = 0; lockedOn = true; break }
+            // He never comes off his first look - when he had another look to come off to.
+            if (i == 0 && wouldLock && budget > 1) { thrownAt = 0; lockedOn = true; break }
         }
         val forced = thrownAt < 0
         if (forced) thrownAt = bestAt

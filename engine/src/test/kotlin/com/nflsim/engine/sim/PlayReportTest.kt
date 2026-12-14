@@ -92,5 +92,10 @@ class PlayReportTest {
         assertTrue(past.startsWith("Saw the rotation") && past.contains("Read 2 of"), past)
         assertEquals("Locked on to read 1", PlayReport.summary(pre(), thrown(1, "lockedOn"), book))
         assertEquals("Route jumped", PlayReport.summary(pre(), thrown(1, "jumped"), book))
+        // Forced is news only when he looked past a covered man; one look under pressure is just a throw.
+        fun forced(read: Int, seen: Int) = PlayResult(PlayOutcome.COMPLETION, 9, 5,
+            log = SimLog(mapOf("readThrown" to read.toFloat(), "readsSeen" to seen.toFloat(), "forced" to 1f)))
+        assertNull(PlayReport.summary(pre(), forced(1, 1), book), "one look, forced")
+        assertEquals("Forced read 2", PlayReport.summary(pre(), forced(2, 3), book))
     }
 }

@@ -1140,6 +1140,12 @@ seen on a throw 1.32, share thrown past read 1 0.219. (Before the knowing
 staff: disguises 0.347, misreads 0.347, answers 0.070 - the rise is the
 staffs that have read a tendency hiding what they loaded for it.)
 
+**After the final review:** a quarterback with only one look no longer
+"locks on" (there was nothing to come off), and the summary no longer
+calls one pressured look "Forced". The read and target are the same on
+those snaps, so the 1,000-game run (seed 2026) reads identically: 23 of 23
+bands, TARGETS and PRESNAP unchanged to the figures above.
+
 ## Still unmeasured
 
 Everything on this list has been measured: season shape (pass 7), talent at the top (pass 8), and rebuilds and dynasties (pass 9).

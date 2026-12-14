@@ -120,6 +120,17 @@ class ProgressionTest {
     }
 
     @Test
+    fun `a quarterback with one look never locks on`() {
+        // A slow reader, and a pocket that only ever gives him one look: there is nothing
+        // to come off, so he can't have stared anything down.
+        val base = withQb(context(), 50)
+        val r = base.tuning.passing.copy(cleanReads = 1f, pressuredReads = 1f, readsPerProcessing = 0f, lockOnBase = 1f)
+        val ctx = base.copy(tuning = base.tuning.copy(passing = r))
+        val locked = snaps(ctx, dig, n = 1000).count { it.log["lockedOn"] != null }
+        assertEquals(0, locked, "locked on with one look")
+    }
+
+    @Test
     fun `the same seed throws to the same man`() {
         val a = snaps(context(), dig, n = 400, seed = 9L).map { it.target to it.yards }
         val b = snaps(context(), dig, n = 400, seed = 9L).map { it.target to it.yards }

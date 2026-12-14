@@ -33,7 +33,9 @@ object PlayReport {
             val of = ReadOrder.forCall(call).size
             when {
                 result.log["lockedOn"] != null -> { bits += "Locked on to read 1"; notable = true }
-                result.log["forced"] != null -> { bits += "Forced read $thrown"; notable = true }
+                // One look under pressure is just a throw (the read.forced line holds back the same way).
+                result.log["forced"] != null && (result.log["readsSeen"]?.toInt() ?: 0) > 1 ->
+                    { bits += "Forced read $thrown"; notable = true }
                 thrown > 1 -> { bits += "Read $thrown of $of"; notable = true }
             }
             if (result.log["jumped"] != null) { bits += "Route jumped"; notable = true }
