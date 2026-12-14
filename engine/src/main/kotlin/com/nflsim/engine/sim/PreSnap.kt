@@ -119,6 +119,22 @@ object PreSnap {
     fun blockers(personnel: Personnel): Int = 5 + personnel.tightEnds + (personnel.backs - 1).coerceAtLeast(0)
 
     /**
+     * What a caller's audibles for [call] come to (SnapCaller.offenseAudibles):
+     * each must be a run or pass in [call]'s personnel, or the coordinator's
+     * [suggested] stand; then the call itself and repeats are dropped, and two
+     * at most go to the line. An empty list is the caller's own: none.
+     */
+    fun offered(call: OffensivePlayCall, given: List<OffensivePlayCall>, suggested: List<OffensivePlayCall>): List<OffensivePlayCall> =
+        if (given.all { (it is OffensivePlayCall.Run || it is OffensivePlayCall.Pass) && it.personnel == call.personnel })
+            given.filter { it != call }.distinct().take(OPTIONS - 1)
+        else suggested
+
+    /** The same rule for the defence's alternates, in [call]'s front. */
+    fun offered(call: DefensivePlayCall, given: List<DefensivePlayCall>, suggested: List<DefensivePlayCall>): List<DefensivePlayCall> =
+        if (given.all { it.front == call.front }) given.filter { it != call }.distinct().take(OPTIONS - 1)
+        else suggested
+
+    /**
      * The defence's man at the line: its linebacker or safety highest in Play
      * Recognition and Awareness; a lineman or corner only when neither is on.
      */

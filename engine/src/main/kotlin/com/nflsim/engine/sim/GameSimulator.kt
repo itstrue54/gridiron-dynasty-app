@@ -655,15 +655,11 @@ class GameSimulator(
 
         // Each call goes to the line with two audibles from its own formation or front (SPEC 5.3).
         val offAudibles = audibles(offTeam.team.offenseScheme, calledOff, playState).let { suggested ->
-            if (snap != null && offense == callerSide) caller!!.offenseAudibles(snap, calledOff, suggested)
-                .takeIf { it.all { a -> (a is OffensivePlayCall.Run || a is OffensivePlayCall.Pass) && a.personnel == calledOff.personnel } }
-                ?: suggested
+            if (snap != null && offense == callerSide) PreSnap.offered(calledOff, caller!!.offenseAudibles(snap, calledOff, suggested), suggested)
             else suggested
         }
         val defAudibles = alternates(defTeam.team.defenseScheme, calledDef, playState).let { suggested ->
-            if (snap != null && offense != callerSide) caller!!.defenseAudibles(snap, calledDef, suggested)
-                .takeIf { it.all { a -> a.front == calledDef.front } }
-                ?: suggested
+            if (snap != null && offense != callerSide) PreSnap.offered(calledDef, caller!!.defenseAudibles(snap, calledDef, suggested), suggested)
             else suggested
         }
         val atLine = adapted.copy(

@@ -21,12 +21,15 @@ interface SnapCaller {
     /**
      * The two audibles the quarterback takes to the line with [call], the
      * club's call with the ball (SPEC 5.3). [suggested] is what the
-     * coordinator would give him for it. Kept only if each is a run or pass
-     * in [call]'s personnel; otherwise the suggestion stands.
+     * coordinator would give him for it. What is checked (PreSnap.offered):
+     * each must be a run or pass in [call]'s personnel, or the suggestion
+     * stands; the call itself and repeats are dropped, and two at most are
+     * kept. An empty list means none, not the coordinator's. Nothing checks
+     * that an audible is on the club's sheet: the app only offers its own.
      */
     fun offenseAudibles(snap: Snap, call: OffensivePlayCall, suggested: List<OffensivePlayCall>): List<OffensivePlayCall> = suggested
 
-    /** The defensive leader's two alternates for [call]: the same rule, in [call]'s front. */
+    /** The defensive leader's two alternates for [call]: the same checks, in [call]'s front. */
     fun defenseAudibles(snap: Snap, call: DefensivePlayCall, suggested: List<DefensivePlayCall>): List<DefensivePlayCall> = suggested
 
     /** Fourth down: go for it, punt or kick. */

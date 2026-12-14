@@ -186,6 +186,24 @@ class PreSnapTest {
     }
 
     @Test
+    fun `a caller's audibles are kept only when they belong to the call, never the call itself`() {
+        val coordinator = listOf(run, quick)
+        val screen = OffensivePlayCall.Pass(PassConcept.SCREEN, Personnel.P_11)
+        // The call itself and repeats are dropped, and two at most go to the line.
+        assertEquals(listOf(run), PreSnap.offered(pass, listOf(pass, run, run), coordinator))
+        assertEquals(listOf(run, quick), PreSnap.offered(pass, listOf(run, quick, screen), coordinator))
+        // None is his to send.
+        assertEquals(emptyList<OffensivePlayCall>(), PreSnap.offered(pass, emptyList(), coordinator))
+        // Another personnel isn't this call's: the coordinator's stand.
+        val heavy = OffensivePlayCall.Run(RunConcept.INSIDE_ZONE, Personnel.P_22)
+        assertEquals(coordinator, PreSnap.offered(pass, listOf(heavy), coordinator))
+        // On defence, the same rule in the call's front.
+        val other = DefensivePlayCall(DefensiveFront.THREE_FOUR_TWO_GAP, Coverage.COVER_2_ZONE)
+        assertEquals(listOf(blitz), PreSnap.offered(cover3, listOf(cover3, blitz), listOf(lightBox)))
+        assertEquals(listOf(lightBox), PreSnap.offered(cover3, listOf(other), listOf(lightBox)))
+    }
+
+    @Test
     fun `book audibles resolve too`() {
         // Every call of every book goes through with its own audibles and stays on its sheet.
         val ctx = context()
