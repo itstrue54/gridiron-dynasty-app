@@ -110,6 +110,27 @@ class LiveGameTest {
     }
 
     @Test
+    fun `his own call from a formation with no audibles carries none, not the coordinator's`() {
+        val d = start()
+        val game = live(d)
+        val book = Playbooks.forScheme(d.team.offenseScheme)
+        val (f, p) = book.plays.first { it.second.pass != null }
+        val call = Playbooks.offense(f, p)
+        val his = listOf(Playbooks.offense(f, f.plays.first { it != p }))
+        val snap = snapFor(d)
+        val pool = Executors.newSingleThreadExecutor()
+        val carried = pool.submit<List<com.nflsim.engine.sim.OffensivePlayCall>> {
+            val c = game.offense(snap, call)
+            game.offenseAudibles(snap, c, his)
+        }
+        while (game.ask == null) Thread.sleep(1)
+        // The window said "No audible from this formation": he sends none.
+        game.answer(call, emptyList())
+        assertEquals(emptyList<Any>(), carried.get(10, TimeUnit.SECONDS))
+        pool.shutdown()
+    }
+
+    @Test
     fun `taking the coordinator's call takes his audibles`() {
         val d = start()
         val game = live(d)

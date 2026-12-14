@@ -108,34 +108,42 @@ class LiveGame(
      */
     private val answers = LinkedBlockingQueue<Pair<Ask, Answer>>()
 
-    /** An answer and, with a call, the audibles he sent with it (empty: his coordinator's). */
-    private data class Answer(val value: Any, val audibles: List<Any>)
+    /** An answer and, with his own call, the audibles he sent with it (null: his coordinator's; empty: none). */
+    private data class Answer(val value: Any, val audibles: List<Any>?)
 
-    /** The audibles sent with the call just answered, for the engine to ask for next; empty, the coordinator's. */
-    private var sentAudibles: List<Any> = emptyList()
+    /** The audibles sent with the call just answered, for the engine to ask for next; null, the coordinator's. */
+    private var sentAudibles: List<Any>? = null
 
     override fun offense(snap: Snap, suggested: OffensivePlayCall): OffensivePlayCall {
         mark(snap)
         last = snap
-        sentAudibles = emptyList()
+        sentAudibles = null
         return if (!callOffense) suggested else wait(Ask.Offense(snap, suggested)) as OffensivePlayCall
     }
 
     override fun defense(snap: Snap, suggested: DefensivePlayCall): DefensivePlayCall {
         mark(snap)
         last = snap
-        sentAudibles = emptyList()
+        sentAudibles = null
         return if (!callDefense) suggested else wait(Ask.Defense(snap, suggested)) as DefensivePlayCall
     }
 
-    /** The audibles he sent with his call; none sent, his coordinator's. */
+    /**
+     * The audibles he sent with his own call - none, if his formation had
+     * none to give - or his coordinator's when he took the coordinator's call.
+     */
     override fun offenseAudibles(snap: Snap, call: OffensivePlayCall, suggested: List<OffensivePlayCall>): List<OffensivePlayCall> =
-        sentAudibles.filterIsInstance<OffensivePlayCall>().takeIf { it.isNotEmpty() && it.size == sentAudibles.size }
-            .also { sentAudibles = emptyList() } ?: suggested
+        sent<OffensivePlayCall>() ?: suggested
 
     override fun defenseAudibles(snap: Snap, call: DefensivePlayCall, suggested: List<DefensivePlayCall>): List<DefensivePlayCall> =
-        sentAudibles.filterIsInstance<DefensivePlayCall>().takeIf { it.isNotEmpty() && it.size == sentAudibles.size }
-            .also { sentAudibles = emptyList() } ?: suggested
+        sent<DefensivePlayCall>() ?: suggested
+
+    /** What he sent, once, as calls of this side; null for the coordinator's. */
+    private inline fun <reified T> sent(): List<T>? {
+        val s = sentAudibles ?: return null
+        sentAudibles = null
+        return s.filterIsInstance<T>().takeIf { it.size == s.size }
+    }
 
     override fun timeout(snap: Snap, suggested: Boolean): Boolean {
         if (!timeoutArmed) return suggested
@@ -196,10 +204,10 @@ class LiveGame(
 
     /**
      * The user's call for what [ask] is waiting on, with the two audibles he
-     * gives his quarterback or defensive leader for it (the reads design);
-     * none, his coordinator's.
+     * gives his quarterback or defensive leader for it (the reads design).
+     * Null, his coordinator's; empty, none - his formation had none to give.
      */
-    fun answer(call: Any, audibles: List<Any> = emptyList()) {
+    fun answer(call: Any, audibles: List<Any>? = null) {
         val a = ask ?: return
         answers.offer(a to Answer(call, audibles))
     }
