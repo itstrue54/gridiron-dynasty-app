@@ -722,7 +722,7 @@ A pass is worked, not thrown blind at one named man (`PassResolution`). Sacks, s
 
 **The read order** (`sim.ReadOrder`, from `reads.json`):
 - Read 1 is the man the call names, on the concept's own route; `targetsQuick`, `targetsMiddle` and `targetsDeep` still say who that is.
-- Reads 2-4 are the concept's complementary routes and depths, going round the formation from past read 1. A read wanted from a tight end or a back starts from where the concept puts its route.
+- Reads 2-4 are the concept's complementary routes and depths, going round the formation from past read 1. When read 1 is a tight end or a back, the receivers are taken from where the concept puts its route: each concept's `start` in `reads.json`, round the receivers on the field.
 - A man kept in to block (backs first, then tight ends, never read 1) is not a read. The order shrinks to who is out, never below one read.
 - The play window numbers the same men in the same order.
 

@@ -76,4 +76,27 @@ class ReadOrderTest {
         }.filterNotNull().toSet()
         assertTrue(past.size > 1, "every concept's second read past the tight end: $past")
     }
+
+    @Test
+    fun `where the receivers start is written per concept in reads json, not taken from the enum`() {
+        // The values the old ordinal spread gave, written out by name.
+        val starts = mapOf("SCREEN" to 0, "FLAT" to 1, "SLANT" to 2, "STICK" to 3, "CROSSER" to 4, "CURL" to 5,
+            "DIG" to 6, "OUT" to 7, "CORNER" to 8, "POST" to 9, "GO" to 10, "SEAM" to 11)
+        assertEquals(starts, PassConcept.entries.associate { it.name to ReadOrder.receiverStart(it) })
+    }
+
+    @Test
+    fun `every read order is the one the game shipped with`() {
+        // reads-golden.txt: concept, personnel, called target, protectors, then slot:airYards per read,
+        // captured before the spread moved into reads.json. Keyed by name, so reordering the enum changes nothing.
+        val golden = ReadOrderTest::class.java.getResourceAsStream("/reads-golden.txt")!!.bufferedReader().readLines()
+        assertEquals(1260, golden.size)
+        golden.forEach { line ->
+            val (c, p, t, x, reads) = line.split(" ")
+            val personnel = Personnel.valueOf(p)
+            val got = ReadOrder.forCall(OffensivePlayCall.Pass(PassConcept.valueOf(c), personnel,
+                extraProtectors = x.toInt(), primaryTarget = t.toInt()), personnel)
+            assertEquals(reads, got.joinToString(",") { "${it.slot}:${it.airYards}" }, line)
+        }
+    }
 }

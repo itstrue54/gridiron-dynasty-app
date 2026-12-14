@@ -1,5 +1,7 @@
 {
   "_note": "Reads 2-4 for each pass concept, after read 1 (the called target on the concept's own route). Each is filled by the first unused, unblocking man of the preferred kind, else anyone left. Quick concepts get one read and a checkdown at most.",
+  "_starts": "Past a tight end or back as read 1, reads 2-4 start round the receivers at start % receivers, so no one receiver is every concept's second read.",
+  "starts": { "SCREEN": 0, "FLAT": 1, "SLANT": 2, "STICK": 3, "CROSSER": 4, "CURL": 5, "DIG": 6, "OUT": 7, "CORNER": 8, "POST": 9, "GO": 10, "SEAM": 11 },
   "concepts": {
     "SCREEN":  [],
     "FLAT":    [ { "airYards": 6,  "prefer": "receiver" } ],

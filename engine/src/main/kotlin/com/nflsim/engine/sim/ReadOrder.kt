@@ -22,15 +22,29 @@ object ReadOrder {
     private data class Entry(val airYards: Int, val prefer: String)
 
     @Serializable
-    private data class Table(val concepts: Map<String, List<Entry>>)
+    private data class Table(val starts: Map<String, Int>, val concepts: Map<String, List<Entry>>)
 
-    private val table: Map<PassConcept, List<Entry>> by lazy {
+    private val raw: Table by lazy {
         val text = ReadOrder::class.java.getResourceAsStream("/reads.json")
             ?.bufferedReader()?.use { it.readText() }
             ?: error("no reads.json")
-        val raw = Json { ignoreUnknownKeys = true }.decodeFromString(Table.serializer(), text).concepts
-        PassConcept.entries.associateWith { raw[it.name] ?: error("reads.json has no ${it.name}") }
+        Json { ignoreUnknownKeys = true }.decodeFromString(Table.serializer(), text)
     }
+
+    private val table: Map<PassConcept, List<Entry>> by lazy {
+        PassConcept.entries.associateWith { raw.concepts[it.name] ?: error("reads.json has no ${it.name}") }
+    }
+
+    private val starts: Map<PassConcept, Int> by lazy {
+        PassConcept.entries.associateWith { raw.starts[it.name] ?: error("reads.json has no start for ${it.name}") }
+    }
+
+    /**
+     * Where round the receivers a concept's reads 2-4 start when read 1 is a
+     * tight end or back (taken modulo the receivers on the field), from
+     * reads.json, so the order never hangs on the enum's.
+     */
+    fun receiverStart(concept: PassConcept): Int = starts.getValue(concept)
 
     private enum class Kind { RECEIVER, TIGHT_END, BACK }
 
@@ -67,7 +81,7 @@ object ReadOrder {
             // Past a tight end or back, the receivers start where the concept
             // puts its route, so no one receiver is every concept's second read.
             val start = if (kinds[first] == Kind.RECEIVER) first + 1
-                else call.concept.ordinal % personnel.receivers.coerceAtLeast(1)
+                else receiverStart(call.concept) % personnel.receivers.coerceAtLeast(1)
             val open = (kinds.indices.drop(start) + kinds.indices.take(start))
                 .filter { it !in used && it !in blocked }
             val slot = open.firstOrNull { kinds[it] == kindOf(entry.prefer) } ?: open.firstOrNull() ?: break
