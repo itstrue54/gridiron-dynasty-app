@@ -166,6 +166,29 @@ class SaveMigrationTest {
     }
 
     @Test
+    fun `a save on the Arcade or Grinder preset from before reads takes the preset's new passing`() {
+        // A save stores only tuning off the defaults, so a preset save from version 69
+        // holds the preset's passing figures as they were, built on the old defaults.
+        val t = com.nflsim.engine.tuning.TuningTable
+        val oldArcade = t.ARCADE.passing.copy(
+            baseCompletion = 0.888f + 0.03f, yacScale = 0.35f * 1.3f, depthPenaltyPerYard = 0.0203f * 0.8f)
+        val oldGrinder = t.GRINDER.passing.copy(baseCompletion = 0.888f - 0.04f, yacScale = 0.35f * 0.85f)
+        val moved = t.REALISTIC.passing.copy(baseCompletion = 0.86f)
+        fun load(preset: com.nflsim.engine.tuning.TuningTable): com.nflsim.engine.tuning.TuningTable {
+            val d = dynasty()
+            val old = d.copy(league = d.league.copy(tuning = preset))
+            val raw = cbor.encodeToByteArray(Envelope.serializer(), Envelope(69, old))
+            val out = ByteArrayOutputStream()
+            GZIPOutputStream(out).use { it.write(raw) }
+            return SaveFile.decode(out.toByteArray()).league.tuning
+        }
+        assertEquals(t.ARCADE.passing, load(t.ARCADE.copy(passing = oldArcade)).passing)
+        assertEquals(t.GRINDER.passing, load(t.GRINDER.copy(passing = oldGrinder)).passing)
+        // A figure the user moved himself is his, and stays.
+        assertEquals(moved, load(t.REALISTIC.copy(passing = moved)).passing)
+    }
+
+    @Test
     fun `a played game keeps its stages through a save`() {
         val d = com.nflsim.engine.season.DynastyEngine.advance(dynasty())
         val plays = d.lastGame!!.playByPlay

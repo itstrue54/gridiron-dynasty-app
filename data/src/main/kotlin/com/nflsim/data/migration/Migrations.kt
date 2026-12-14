@@ -137,7 +137,8 @@ object Migrations {
         // LeagueNames gains wildCard, divisional and conferenceChampionship, blank (the game's wording) on read.
         Step(68, "playoff rounds can be named (SPEC 9.4); nothing to move") { it },
         // PlayLog gains stages and a summary, empty on read; the tuning table gains preSnap and the progression's fields, defaulted on read.
-        Step(69, "plays keep their stages before and after the snap (SPEC 5.3); nothing to move") { it },
+        // Pass 31 retuned the passing defaults the presets lean from, and a preset save holds its passing as figures built on the old ones.
+        Step(69, "plays keep their stages before and after the snap (SPEC 5.3); preset saves take their preset's new passing", ::repointPresetPassing),
     )
 
     /**
@@ -167,6 +168,30 @@ object Migrations {
             else it
         }
         return dynasty.copy(league = dynasty.league.copy(players = players))
+    }
+
+    /**
+     * Arcade and Grinder lean from Realistic's passing (TuningTable), and Pass 31
+     * moved Realistic's completion, depth penalty and yards after the catch. A
+     * save stores only tuning off the defaults, so a preset save from before it
+     * holds the preset's figures built on the old defaults: about ten points of
+     * completion off its character, and shown as "Custom values". A passing
+     * group that is exactly the old preset's is the preset, and takes the new
+     * one; a user who moved a passing figure himself keeps what he set.
+     */
+    private fun repointPresetPassing(dynasty: Dynasty): Dynasty {
+        val t = com.nflsim.engine.tuning.TuningTable
+        // The pre-Pass-31 defaults, as the presets' offsets applied them (Grinder never moved depth, so a save holds the default).
+        val oldArcade = t.ARCADE.passing.copy(
+            baseCompletion = 0.888f + 0.03f, yacScale = 0.35f * 1.3f, depthPenaltyPerYard = 0.0203f * 0.8f)
+        val oldGrinder = t.GRINDER.passing.copy(baseCompletion = 0.888f - 0.04f, yacScale = 0.35f * 0.85f)
+        val tuning = dynasty.league.tuning
+        val passing = when (tuning.passing) {
+            oldArcade -> t.ARCADE.passing
+            oldGrinder -> t.GRINDER.passing
+            else -> return dynasty
+        }
+        return dynasty.copy(league = dynasty.league.copy(tuning = tuning.copy(passing = passing)))
     }
 
     /** The dynasty a save of version [from] holds, as version [to] reads it. */
