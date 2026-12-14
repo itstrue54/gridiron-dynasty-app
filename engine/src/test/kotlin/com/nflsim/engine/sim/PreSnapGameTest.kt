@@ -37,26 +37,59 @@ class PreSnapGameTest {
         assertTrue(snaps.any { it.summary?.startsWith("Audibled to") == true }, "nobody audibled in a whole game")
     }
 
+    /** What his side called on each of its snaps, by the snap's place in the log, with the audibles it took. */
+    private class Recorder(val d: Dynasty) : SnapCaller {
+        val asked = mutableMapOf<Int, Pair<String, List<String>>>()
+        val defended = mutableMapOf<Int, String>()
+        override fun offenseAudibles(snap: Snap, call: OffensivePlayCall, suggested: List<OffensivePlayCall>): List<OffensivePlayCall> {
+            val scheme = d.league.team(d.userTeamId).offenseScheme
+            asked[snap.plays.size] = PlayReport.offenseCall(call, scheme) to suggested.map { PlayReport.offenseCall(it, scheme) }
+            return suggested
+        }
+        override fun defenseAudibles(snap: Snap, call: DefensivePlayCall, suggested: List<DefensivePlayCall>): List<DefensivePlayCall> {
+            defended[snap.plays.size] = PlayReport.defenseCall(call, d.league.team(d.userTeamId).defenseScheme)
+            return suggested
+        }
+    }
+
     @Test
     fun `the log names the call that ran, after any audible`() {
         val d = start()
-        val asked = mutableListOf<Pair<String, List<String>>>()
-        val recorder = object : SnapCaller {
-            override fun offenseAudibles(snap: Snap, call: OffensivePlayCall, suggested: List<OffensivePlayCall>): List<OffensivePlayCall> {
-                val scheme = d.league.team(d.userTeamId).offenseScheme
-                asked += PlayReport.offenseCall(call, scheme) to suggested.map { PlayReport.offenseCall(it, scheme) }
-                return suggested
-            }
-        }
+        val recorder = Recorder(d)
         val game = DynastyEngine.advance(d, caller = recorder).lastGame!!
         val side = if (game.home == d.userTeamId) Side.HOME else Side.AWAY
-        val his = game.playByPlay.filter { it.kind == PlayKind.SNAP && it.offense == side && it.offenseCall != null }
-        val audibled = his.filter { it.summary?.startsWith("Audibled to") == true }
-        audibled.forEach { p ->
-            assertTrue(asked.any { (called, audibles) -> p.offenseCall in audibles && p.offenseCall != called },
-                "${p.offenseCall} logged after an audible, but it was neither of the audibles offered")
+        val his = game.playByPlay.withIndex().filter { (_, p) -> p.kind == PlayKind.SNAP && p.offense == side && p.offenseCall != null }
+        // Every one of his snaps was asked for at its own place in the log.
+        his.forEach { (i, p) -> assertTrue(i in recorder.asked, "snap $i (${p.text}) was never asked for") }
+        val audibled = his.filter { (_, p) -> p.summary?.startsWith("Audibled to") == true }
+        assertTrue(audibled.isNotEmpty(), "he never audibled")
+        audibled.forEach { (i, p) ->
+            val (called, audibles) = recorder.asked.getValue(i)
+            assertTrue(p.offenseCall in audibles && p.offenseCall != called,
+                "${p.offenseCall} logged after an audible from $called, but the audibles offered were $audibles")
             assertTrue(p.summary!!.contains(p.offenseCall!!.substringAfter(" - ")), "${p.summary} vs ${p.offenseCall}")
         }
+    }
+
+    @Test
+    fun `a flag before the snap logs the calls as called, since no audible was told`() {
+        // A quarterback who always takes an audible when he has one, so flags fall on audibled snaps.
+        val base = start()
+        val tuning = base.league.tuning.copy(preSnap = base.league.tuning.preSnap.copy(audibleBar = -100f))
+        var d = base.copy(league = base.league.copy(tuning = tuning))
+        val flagged = mutableListOf<Pair<PlayLog, Pair<String, List<String>>>>()
+        repeat(4) {
+            val recorder = Recorder(d)
+            d = DynastyEngine.advance(d, caller = recorder)
+            val game = d.lastGame!!
+            val side = if (game.home == d.userTeamId) Side.HOME else Side.AWAY
+            game.playByPlay.withIndex()
+                .filter { (i, p) -> p.offense == side && i in recorder.asked &&
+                    listOf("False start", "Offside", "Delay of game", "Encroachment", "Neutral zone").any { it in p.text } }
+                .forEach { (i, p) -> flagged += p to recorder.asked.getValue(i) }
+        }
+        assertTrue(flagged.any { (_, asked) -> asked.second.isNotEmpty() }, "no flag fell on a snap with an audible to take")
+        flagged.forEach { (p, asked) -> assertEquals(asked.first, p.offenseCall, p.text) }
     }
 
     @Test

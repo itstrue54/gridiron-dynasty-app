@@ -694,15 +694,17 @@ class GameSimulator(
                 }
             }
         }
+        // A flag before the snap stops it before anybody reads anything, so
+        // no audible was told: the log names the calls as they were called.
+        val flaggedEarly = result.penalty?.type?.preSnap == true
         log(
             state, result.log.narrative + (result.penalty?.let { " (${it.description})" } ?: ""),
-            offenseCall = PlayReport.offenseCall(offCall, offTeam.team.offenseScheme),
-            defenseCall = PlayReport.defenseCall(defCall, defTeam.team.defenseScheme),
+            offenseCall = PlayReport.offenseCall(if (flaggedEarly) calledOff else offCall, offTeam.team.offenseScheme),
+            defenseCall = PlayReport.defenseCall(if (flaggedEarly) calledDef else defCall, defTeam.team.defenseScheme),
             defender = standout,
             injured = injuries.drop(hurtBefore),
-            // A flag before the snap stops it before anybody reads anything.
-            stages = if (result.penalty?.type?.preSnap == true) emptyList() else pre.stages + result.log.stages,
-            summary = if (result.penalty?.type?.preSnap == true) null
+            stages = if (flaggedEarly) emptyList() else pre.stages + result.log.stages,
+            summary = if (flaggedEarly) null
                 else PlayReport.summary(pre, result, offTeam.team.offenseScheme),
         )
         return PlayOutcomeBundle(result, offCall is OffensivePlayCall.Pass, offCall)

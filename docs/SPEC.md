@@ -576,7 +576,7 @@ Every run and pass in the league - the CPU's games, the user's, the user's own c
 
 **Determinism.** The stage draws only from the game's own `split("presnap")` stream, held for the game as the injury stream is, and the same number of draws on every snap. A `SnapCaller` that returns every suggestion still plays draw for draw as the coordinators would (§5.11). The words come from the narration stream and never move a snap. A pre-snap penalty voids the stage's lines.
 
-**What the log keeps.** `PlayLog.offenseCall` and `defenseCall` name the calls that ran, after any audible, and the real defence rather than the look it showed. The stages, oldest first, are on `PlayLog.stages`, from `narrative/plays.json` (`presnap.read`, `presnap.fooled`, `presnap.misread`, `presnap.audible`, `presnap.stay`, `presnap.answer`, then the reads' lines, §5.7a).
+**What the log keeps.** `PlayLog.offenseCall` and `defenseCall` name the calls that ran, after any audible, and the real defence rather than the look it showed. A flag before the snap stops it before anything is read or told, so that play logs the calls as called. The stages, oldest first, are on `PlayLog.stages`, from `narrative/plays.json` (`presnap.read`, `presnap.fooled`, `presnap.misread`, `presnap.audible`, `presnap.stay`, `presnap.answer`, then the reads' lines, §5.7a).
 
 A one-line `PlayLog.summary` ("Audibled to HB Inside Zone · Fooled by the rotation", "Read 2 of 4") is written only for a notable snap (`PlayReport.summary`): an audible, a misread, the leader's answer, a throw past read 1, a lock-on, a forced throw or a jumped route. A disguise seen through is context, not news. Old logs have no stages (save version 70, a no-op step).
 
