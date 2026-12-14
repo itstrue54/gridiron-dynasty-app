@@ -1168,6 +1168,13 @@ data class TuningTable(
          */
         val draftNeedTaken: Float = 0.5f,
         /**
+         * Overall points a prospect is marked down for each man a club's room
+         * at his position stands at or past its usual size (with those it has
+         * drafted already): a club with six backs takes another only if he is
+         * far the best left.
+         */
+        val draftFullRoom: Float = 4f,
+        /**
          * Times a prospect's exposure, setting how well clubs read the board.
          * Above 1 they scout better than the league does and the best players
          * go first; at 0 the board is a lottery.
