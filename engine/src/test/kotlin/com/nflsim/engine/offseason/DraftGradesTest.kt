@@ -111,4 +111,17 @@ class DraftGradesTest {
         val taken = backsTaken(ai)
         assertTrue(taken <= 1, "a club with six backs drafted $taken more")
     }
+
+    @Test
+    fun `a club's room is looked up once a pick, not once a prospect`() {
+        val cls = SyntheticDraftClass.generate(2027, 100_000, com.nflsim.engine.rng.SplitMixRng(5L), TuningTable.REALISTIC)
+        var lookups = 0
+        DraftRunner.run(
+            slots = (1..4).map { it to com.nflsim.engine.model.TeamId(9) }, prospects = cls,
+            schemeFor = { com.nflsim.engine.ratings.SchemeCatalog.offensive.first() }, needsFor = { emptyMap() },
+            year = 2027, rng = com.nflsim.engine.rng.SplitMixRng(1L),
+            depthFor = { lookups++; emptyMap() },
+        )
+        assertTrue(lookups <= 4, "looked up the room $lookups times for 4 picks")
+    }
 }

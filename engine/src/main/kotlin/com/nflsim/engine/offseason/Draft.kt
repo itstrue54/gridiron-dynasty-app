@@ -245,6 +245,8 @@ object DraftRunner {
 
             val (dept, focus) = scouting(team)
             val chosen = userPick(overallPick, team)?.let { id -> available.firstOrNull { it.id.v == id } }
+            // The club's rooms going in, read once a pick (ai.draftFullRoom).
+            val rooms = if (chosen == null) depthFor(team) else emptyMap()
             val choice = chosen ?: available.maxByOrNull { p ->
                 val lens = ScoutingLens.of(
                     playerId = p.id.v,
@@ -256,7 +258,7 @@ object DraftRunner {
                 val talent = lens.view(overall(p)).point.toFloat()
                 val fit = schemeFit(p, scheme)
                 val need = needs[p.position] ?: 0.4f
-                val room = (depthFor(team)[p.position] ?: 0) + (taken[team]?.get(p.position) ?: 0)
+                val room = (rooms[p.position] ?: 0) + (taken[team]?.get(p.position) ?: 0)
                 val over = (room - (TeamNeeds.ROSTER_TEMPLATE[p.position] ?: 1) + 1).coerceAtLeast(0)
                 talent + need * ai.draftNeedWeight + fit * ai.draftFitWeight - over * ai.draftFullRoom
             } ?: return@forEach

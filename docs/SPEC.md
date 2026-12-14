@@ -1422,6 +1422,17 @@ position multiplies its need there by `ai.draftNeedTaken` (0.5) for the rest
 of the draft - in its picks, its trades up and its grades - so a club that
 took a tackle in round one is no longer shopping for tackles in round two.
 
+**A full room stays full.** A need says nothing about depth beyond the
+starters, and talent alone can outweigh a need of nothing, so the board
+also knows how many each club already carries at every position going in.
+A prospect is marked down `ai.draftFullRoom` (4 overall points) for each
+man the club's room there stands at or past its usual size
+(`TeamNeeds.ROSTER_TEMPLATE`), counting those it has drafted already: a
+club with six backs takes another only if he is far the best left. The
+markdown shapes its picks only. Trades up and grades read the need, which
+a full room already holds low, so a pick into a deep room still grades as
+filling no need.
+
 **The GM's pick** (`DraftPause.gmPicks`). The user can hand his pick on the
 clock, or every pick he has left, to his GM, who makes it as the league's
 clubs do theirs: the board as the club's scouts read it, its needs, its
