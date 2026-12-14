@@ -24,3 +24,35 @@ object StageReveal {
     /** How long after the reveal begins the result line shows. */
     fun resultAfterMs(stages: Int, stepMs: Long): Long = stages * stepMs
 }
+
+/**
+ * When each recent play's reveal began, and whether a tap showed it all,
+ * kept outside the card. The Last play card leaves composition when the
+ * in-game depth chart or roster opens or the user changes tab, and state
+ * remembered in it would start the reveal over when it came back; read from
+ * here, a play already told shows as told. Plays are keyed by their log
+ * line; only the most recent [capacity] are kept.
+ */
+class RevealMemory(private val capacity: Int = 64) {
+    private class Entry(val startedAtMs: Long, var all: Boolean = false)
+
+    private val entries = object : LinkedHashMap<Any, Entry>() {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Any, Entry>?) = size > capacity
+    }
+
+    /** When [play]'s reveal began: [nowMs] the first time it is shown, the same time ever after. */
+    @Synchronized
+    fun start(play: Any, nowMs: Long): Long = entries.getOrPut(play) { Entry(nowMs) }.startedAtMs
+
+    /** A tap showed [play] whole. */
+    @Synchronized
+    fun showAll(play: Any) { entries[play]?.all = true }
+
+    @Synchronized
+    fun allShown(play: Any): Boolean = entries[play]?.all == true
+
+    companion object {
+        /** The app's: the card reads this, so a play is told once however often it is shown. */
+        val app = RevealMemory()
+    }
+}

@@ -380,8 +380,9 @@ internal fun playDetail(play: PlayLog, league: com.nflsim.engine.model.League, h
  * With [reveal] - a play just stepped to, or just played after his call -
  * the snap is told in beats (the reads design): the read at the line, the
  * audible, each read, then the result, [com.example.nflsimtext.ui.theme.NdMotion.beat] apart; a tap shows it
- * all. The start is saved with the play, so scrolling the box away and back,
- * or opening it again, never tells it twice.
+ * all. The start is kept by the play ([RevealMemory]), so scrolling the box
+ * away and back, opening a panel or another tab, or opening it again, never
+ * tells it twice.
  */
 @Composable
 internal fun LastPlay(play: PlayLog?, event: PlayEvent?, detail: PlayDetail? = null, then: PlayLog? = null, reveal: Boolean = false) {
@@ -389,8 +390,10 @@ internal fun LastPlay(play: PlayLog?, event: PlayEvent?, detail: PlayDetail? = n
     val stages = play?.stages.orEmpty()
     val step = NdTheme.motion.beat.toLong()
     val instant = !reveal || reducedMotion()
-    val startedAt = rememberSaveable(play) { System.currentTimeMillis() }
-    var all by rememberSaveable(play) { mutableStateOf(instant) }
+    // Held in RevealMemory, not the card: the card leaves the screen when a panel or another tab
+    // opens, and a play already told comes back told.
+    val startedAt = remember(play) { play?.let { RevealMemory.app.start(it, System.currentTimeMillis()) } ?: 0L }
+    var all by remember(play) { mutableStateOf(instant || (play != null && RevealMemory.app.allShown(play))) }
     var now by remember(play) { mutableLongStateOf(System.currentTimeMillis()) }
     // The stages and then the result, one line a beat.
     val lines = stages.size + 1
@@ -403,7 +406,7 @@ internal fun LastPlay(play: PlayLog?, event: PlayEvent?, detail: PlayDetail? = n
         }
     }
     SituationBlock("Last play", meta = if (play == null) "Kickoff" else null) {
-      Column(Modifier.clickable(enabled = !resultShown, onClickLabel = "Show the whole play") { all = true }) {
+      Column(Modifier.clickable(enabled = !resultShown, onClickLabel = "Show the whole play") { all = true; play?.let { RevealMemory.app.showAll(it) } }) {
         if (play == null) {
             Text("The game is about to kick off.", style = NdTheme.type.body, color = c.chalk)
         } else {

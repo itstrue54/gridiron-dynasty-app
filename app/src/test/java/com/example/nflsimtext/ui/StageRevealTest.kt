@@ -1,6 +1,8 @@
 package com.example.nflsimtext.ui
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** The reads design: a just-played snap is told one stage at a time, then its result. */
@@ -35,5 +37,30 @@ class StageRevealTest {
         assertEquals(true, StageReveal.resultShown(stages = 3, visible = 4))
         assertEquals(true, StageReveal.resultShown(stages = 0, visible = StageReveal.visible(1, 0, 0, 500, false)))
         assertEquals(1_500L, StageReveal.resultAfterMs(stages = 3, stepMs = 500))
+    }
+
+    @Test
+    fun `a play already told is not told again when its card comes back`() {
+        // The card leaves the screen (a depth chart, another tab) and comes back later.
+        val memory = RevealMemory()
+        val play = "3rd & 4 - Reyes to Ortiz for 9"
+        val first = memory.start(play, nowMs = 1_000)
+        val back = memory.start(play, nowMs = 60_000)
+        assertEquals(first, back)
+        assertEquals(4, StageReveal.visible(4, back, 60_000, 500, revealAll = false))
+        // A tap to show it all stays shown.
+        val other = "1st & 10 - Inside zone for 3"
+        memory.start(other, nowMs = 70_000)
+        memory.showAll(other)
+        assertTrue(memory.allShown(other))
+        assertFalse(memory.allShown(play))
+    }
+
+    @Test
+    fun `the memory keeps the most recent plays only`() {
+        val memory = RevealMemory(capacity = 2)
+        memory.start("a", 1); memory.start("b", 2); memory.start("c", 3)
+        assertEquals(10L, memory.start("a", 10))
+        assertEquals(3L, memory.start("c", 20))
     }
 }
