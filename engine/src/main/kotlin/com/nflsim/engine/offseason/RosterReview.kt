@@ -5,6 +5,7 @@ import com.nflsim.engine.model.Position
 import com.nflsim.engine.model.Team
 import com.nflsim.engine.narrative.TemplateBook
 import com.nflsim.engine.ratings.Scheme
+import com.nflsim.engine.rng.Rng
 import com.nflsim.engine.rng.SplitMixRng
 import com.nflsim.engine.tuning.TuningTable
 
@@ -27,7 +28,7 @@ data class Review(
     val call: ReviewCall,
     val reasons: List<String>,
     val capHit: Int,
-    /** What the market would pay him now (Pricer.annual: ability, age and last season's production). */
+    /** His general manager's read of what the market would pay him now (Pricer.annual: ability, age and last season's production), as true as his judgement. */
     val worth: Int,
     /** This year's cap hit less what a release now accelerates onto this year. */
     val saving: Int,
@@ -42,7 +43,10 @@ data class Review(
  * on** (what a release saves after dead money). Each man is kept, released,
  * or shopped to the league before he would be cut.
  *
- * Pure judgement, no draws: the same roster gets the same review. Thresholds
+ * Judgement, as good as the general manager's: he reads each man's worth
+ * through [TuningTable.Review.misread] shrunk by his judgement, from a child
+ * of [rng] named for the year, the club and the man, so the same roster gets
+ * the same review. Thresholds
  * are TuningTable.Review; the overpaid big-deal cut keeps the value cut's
  * own thresholds (ai.capBigDeal, ai.capMeaningfulSaving), which it replaces.
  *
@@ -65,6 +69,8 @@ object RosterReview {
         worth: (Player) -> Int,
         ai: TuningTable.Ai,
         t: TuningTable.Review,
+        /** The club's eye: each man's misread comes from a child of it named for the year, the club and the man. */
+        rng: Rng,
     ): List<Review> {
         val active = roster.filter { it.contract?.isActive(year) == true }
         val value = active.associate { it.id.v to rosterValue(it, scheme(it.position), year, club.gm.winNowVsFuture, ai) }
@@ -101,9 +107,18 @@ object RosterReview {
             val overpaidSpare get() = spare && p.id.v !in starts && hit > fair && affordable
             val shoppable get() = spare && fair - hit >= t.shopSurplus
         }
+        // His general manager's read of each man's worth: off by a share that
+        // shrinks with his judgement, the same every time he looks at the man.
+        val sd = t.misread * (1f - club.gm.judgement.coerceIn(0f, 1f))
+        fun read(p: Player): Int {
+            val true_ = worth(p)
+            if (sd <= 0f) return true_
+            val e = rng.split("$year|${club.id.v}|${p.id.v}").gaussian(0f, sd).coerceIn(-2f * sd, 2f * sd)
+            return Math.round(true_ * (1f + e))
+        }
         val cases = active.map { p ->
             val dead = p.contract!!.deadCap(year)
-            Case(p, p.capHit(year), worth(p), dead.thisYear, dead.total)
+            Case(p, p.capHit(year), read(p), dead.thisYear, dead.total)
         }
 
         // Who goes, within what each group can spare and the club's caps.

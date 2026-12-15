@@ -83,6 +83,8 @@ class SeasonReviewStepTest {
             scheme = { pos -> pause.ctx.scheme(user, pos) },
             worth = { p -> pause.pricer.annual(p, pause.ctx.scheme(user, p.position), pause.year) },
             ai = season.league.tuning.ai, t = season.league.tuning.review,
+            // His own general manager's eye, as the step reads every club.
+            rng = com.nflsim.engine.rng.SplitMixRng(season.league.seed).split("review-read"),
         )
         val acted = direct.filter { it.call != ReviewCall.KEEP }
         assertTrue(acted.isNotEmpty(), "the fixture's club has no advice to compare")

@@ -8,6 +8,9 @@ import com.nflsim.engine.model.Position
 import com.nflsim.engine.model.Ratings
 import com.nflsim.engine.ratings.Scheme
 import com.nflsim.engine.ratings.SchemeCatalog
+import com.nflsim.engine.model.Team
+import com.nflsim.engine.rng.Rng
+import com.nflsim.engine.rng.SplitMixRng
 import com.nflsim.engine.tuning.TuningTable
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -21,10 +24,12 @@ class RosterReviewTest {
     private val ai = TuningTable.REALISTIC.ai
     private val t = TuningTable.REALISTIC.review
 
-    // An even-handed front office: no youth or win-now lean, average patience.
+    // An even-handed front office: no youth or win-now lean, average patience,
+    // and a general manager who reads his own men exactly, so these tests see
+    // the rules themselves; the judgement tests below set it lower.
     private val club by lazy {
         val c = league.teams.first()
-        c.copy(gm = c.gm.copy(winNowVsFuture = 0.5f, riskTolerance = 0.5f))
+        c.copy(gm = c.gm.copy(winNowVsFuture = 0.5f, riskTolerance = 0.5f, judgement = 1f))
     }
     private val scheme: (Position) -> Scheme = { pos ->
         if (pos.isOffense) SchemeCatalog[club.offenseScheme] else SchemeCatalog[club.defenseScheme]
@@ -55,8 +60,20 @@ class RosterReviewTest {
         return base.filter { it.position != pos } + group
     }
 
-    private fun review(roster: List<Player>, worth: Map<Int, Int> = emptyMap()) =
-        RosterReview.review(club, roster, year, scheme, { p -> worth[p.id.v] ?: p.capHit(year) }, ai, t)
+    private fun review(
+        roster: List<Player>,
+        worth: Map<Int, Int> = emptyMap(),
+        gm: Team = club,
+        tt: TuningTable.Review = t,
+        rng: Rng = SplitMixRng(7L),
+    ) = RosterReview.review(gm, roster, year, scheme, { p -> worth[p.id.v] ?: p.capHit(year) }, ai, tt, rng)
+
+    private fun judged(judgement: Float) = club.copy(gm = club.gm.copy(judgement = judgement))
+
+    /** Six good receivers and six surplus ones each paid exactly what he is worth: a true read keeps them all. */
+    private fun evenSurplus(): List<Player> = rosterWith(Position.WR,
+        listOf(Man(85, 27, 5_000), Man(84, 27, 5_000), Man(83, 27, 5_000), Man(82, 27, 5_000), Man(81, 27, 5_000), Man(80, 27, 5_000)) +
+            List(6) { Man(60, 27, 1_000) })
 
     private fun List<Review>.of(p: Player) = first { it.player == p.id.v }
 
@@ -181,5 +198,47 @@ class RosterReviewTest {
         val roster = rosterWith(Position.RB, listOf(Man(80, 27, 4_000), Man(74, 28, 1_000)))
         val reviews = review(roster)
         assertEquals(roster.filter { it.contract?.isActive(year) == true }.map { it.id.v }.sorted(), reviews.map { it.player }.sorted())
+    }
+
+    @Test
+    fun `a sharp general manager's review is the true-worth review`() {
+        val roster = evenSurplus()
+        val misreading = t.copy(misread = 0.3f)
+        assertEquals(review(roster, tt = t.copy(misread = 0f)), review(roster, gm = judged(1f), tt = misreading))
+    }
+
+    @Test
+    fun `a poor general manager makes calls a sharp one would not`() {
+        val roster = evenSurplus()
+        val tt = t.copy(misread = 0.3f)
+        val sharp = review(roster, gm = judged(1f), tt = tt)
+        val poor = review(roster, gm = judged(0f), tt = tt)
+        assertTrue(sharp.none { it.call == ReviewCall.RELEASE && it.position == Position.WR }, "${sharp.filter { it.call != ReviewCall.KEEP }}")
+        assertTrue(sharp.map { it.call } != poor.map { it.call }, "a poor read changed nothing")
+        // His calls follow his read, not the truth: every man he releases he reads as worth less than he costs.
+        poor.filter { it.call == ReviewCall.RELEASE }.forEach { assertTrue(it.worth < it.capHit, "$it") }
+    }
+
+    @Test
+    fun `a general manager misreads a man the same way every time he looks`() {
+        val roster = evenSurplus()
+        val tt = t.copy(misread = 0.3f)
+        assertEquals(review(roster, gm = judged(0f), tt = tt, rng = SplitMixRng(7L)), review(roster, gm = judged(0f), tt = tt, rng = SplitMixRng(7L)))
+    }
+
+    @Test
+    fun `a club willing to eat more dead money than it saves cuts the man`() {
+        // Saving 1,200 a year after 1,800 of bonus comes forward: a loss, within twice the saving.
+        val roster = rosterWith(Position.WR, listOf(
+            Man(80, 27, 5_000), Man(78, 27, 4_000), Man(76, 27, 3_000), Man(70, 27, 1_200),
+            Man(68, 27, 1_000), Man(66, 27, 1_000), Man(60, 27, 3_000, dead = 1_800)))
+        val last = group(roster, Position.WR).last()
+        val dead = last.contract!!.deadCap(year).thisYear
+        val saving = last.capHit(year) - dead
+        assertTrue(saving in 1 until dead, "the setup should be a cut at a loss: saving $saving, dead $dead")
+        assertTrue(dead <= 2 * saving, "within twice the saving: saving $saving, dead $dead")
+        val worth = mapOf(last.id.v to 900)
+        assertEquals(ReviewCall.RELEASE, review(roster, worth, tt = t.copy(deadShare = 2f)).of(last).call)
+        assertTrue(review(roster, worth, tt = t.copy(deadShare = 1f)).of(last).call != ReviewCall.RELEASE)
     }
 }

@@ -1752,8 +1752,18 @@ data class TuningTable(
         val youngerBy: Int = 2,
         /** ...and within this much roster value blocks him. */
         val behindWithin: Float = 2f,
-        /** A spare man paid over his worth goes if this year's dead money is no more than this share of what he saves. */
+        /**
+         * A man paid over his worth goes if this year's dead money is no more
+         * than this share of what he saves. Above 1 a club eats a loss to move
+         * on; it guards the overpaid big deal as well as the spare man.
+         */
         val deadShare: Float = 0.5f,
+        /**
+         * How far a general manager with no judgement misreads a man's worth:
+         * one standard deviation, as a share of the worth. It shrinks with his
+         * judgement (GmProfile.judgement) and is nothing for a perfect one.
+         */
+        val misread: Float = 0f,
         /**
          * A spare man worth this much more than he costs (thousands) is shopped
          * rather than kept. Set by CALIBRATION Pass 33: at 500 nearly every

@@ -1472,6 +1472,7 @@ object OffseasonEngine {
                 worth = { p -> pricer.annual(p, ctx.scheme(club.id, p.position), ctx.newYear) },
                 ai = ctx.league.tuning.ai,
                 t = ctx.league.tuning.review,
+                rng = SplitMixRng(ctx.league.seed).split("review-read"),
             )
         }
         // The block first: a man the club can do without but is worth more than
