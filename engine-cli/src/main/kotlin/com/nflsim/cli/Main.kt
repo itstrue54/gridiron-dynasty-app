@@ -651,6 +651,7 @@ private fun offCal(args: Array<String>) {
     // Of those, the season-end review's releases (a release with a reason); the rest are cap compliance, camp and upgrades.
     val reviewCuts = mutableListOf<Double>()
     val starTrades = mutableListOf<Double>(); val pickTrades = mutableListOf<Double>()
+    val shopTrades = mutableListOf<Double>()
     val retirements = mutableListOf<Double>()
 
     repeat(leagues) { n ->
@@ -687,6 +688,7 @@ private fun offCal(args: Array<String>) {
                 reviewCuts += r.releases.count { it.reason.isNotBlank() } / clubs
                 signings += r.signingCount / clubs
                 starTrades += r.starTrades.toDouble()
+                shopTrades += r.shopTrades.toDouble()
                 pickTrades += r.pickTrades.size.toDouble()
                 retirements += r.retirementCount.toDouble()
             }
@@ -702,6 +704,7 @@ private fun offCal(args: Array<String>) {
     println("  %-46s %8.2f".format("  of which season-end review releases", reviewCuts.average()))
     println("  %-46s %8.2f".format("free agents signed per club", signings.average()))
     println("  %-46s %8.2f".format("stars traded to contenders per league", starTrades.average()))
+    println("  %-46s %8.2f".format("men sold off the block per league", shopTrades.average()))
     println("  %-46s %8.2f".format("draft picks traded per league", pickTrades.average()))
     println("  %-46s %8.2f".format("retirements per league", retirements.average()))
     println("  %-46s %8.2f".format("rostered mean age", age.average()))

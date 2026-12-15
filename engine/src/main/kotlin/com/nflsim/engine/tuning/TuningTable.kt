@@ -1760,6 +1760,8 @@ data class TuningTable(
         val maxReleases: Int = 4,
         /** Most men a club puts on the block. */
         val maxShopped: Int = 2,
+        /** Most men a club buys off other clubs' blocks a spring (TradeBlock). */
+        val maxBought: Int = 1,
     )
 
     companion object {

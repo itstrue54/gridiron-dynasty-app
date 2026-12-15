@@ -114,6 +114,8 @@ data class OffseasonReport(
     val cutdownDeadMoney: Int = 0,
     /** Stars traded to contenders, and the young players who went the other way. */
     val starTrades: Int = 0,
+    /** Men sold off a club's block at its season-end review (TradeBlock). */
+    val shopTrades: Int = 0,
     val youngTraded: Int = 0,
     /** Fifth-year options on first-round rookie deals, taken and turned down. */
     val optionsExercised: Int = 0,
@@ -604,7 +606,9 @@ object OffseasonEngine {
             // A new season starts healthy: injuries heal and wear wears off.
             year = newYear, teams = teams,
             transactions = league.transactions + springWire(
-                newYear, retirements, trades, state.releases, signings, draft.picks, survivors),
+                // Review releases carry their reason; camp and upgrade cuts in valueCuts don't, and stay off as before.
+                newYear, retirements, trades, state.releases + valueCuts.filter { it.reason.isNotBlank() },
+                signings, draft.picks, survivors),
             history = league.history.copy(
                 seasons = league.history.seasons.filterNot { it.year == ctx.oldYear } + SeasonRecord(
                     year = ctx.oldYear,
@@ -729,6 +733,7 @@ object OffseasonEngine {
             cutdownFresh = state.cutdownFresh,
             cutdownDeadMoney = state.cutdownDeadMoney,
             starTrades = trades.count { it.reason == ContenderTrades.STAR_REASON },
+            shopTrades = trades.count { it.reason == TradeBlock.REASON },
             youngTraded = trades.count { it.reason == ContenderTrades.YOUNG_REASON },
             optionsExercised = state.optionsExercised,
             optionsDeclined = state.optionsDeclined,
@@ -1469,13 +1474,44 @@ object OffseasonEngine {
                 t = ctx.league.tuning.review,
             )
         }
+        // The block first: a man the club can do without but is worth more than
+        // he costs goes for a pick if another club wants him. One nobody takes
+        // is kept - shopping and releasing for cost can't both apply to a man
+        // (RosterReview), so he never falls to the release test.
+        val shopped = reviews.filterKeys { it != user.v }.flatMap { (team, mine) ->
+            mine.filter { it.call == ReviewCall.SHOP }.map { TeamId(team) to it.player }
+        }
+        val block = TradeBlock.shop(
+            com.nflsim.engine.season.TradeDesk.Book(
+                league = ctx.league,
+                players = state.players,
+                picks = state.picks,
+                deadMoney = state.deadMoney,
+                year = ctx.newYear,
+                draftYear = ctx.newYear,
+                order = Picks.draftOrder(ctx.league.teams.map { it.id }, { id -> ctx.standings.record(id).winPct },
+                    ctx.dynasty.results, ctx.dynasty.playoffs),
+                rosterLimit = OFFSEASON_ROSTER_LIMIT,
+                scheme = { team, pos -> ctx.scheme(team, pos) },
+            ),
+            shopped, user, ctx.league.tuning.review,
+        )
+        val shopState = state.copy(
+            players = block.book.players,
+            picks = block.book.picks,
+            deadMoney = block.book.deadMoney,
+            trades = state.trades + block.moves,
+            pickTrades = state.pickTrades + block.pickTrades,
+            reviews = reviews,
+        )
+
         val released = reviews.filterKeys { it != user.v }.values.flatten()
             .filter { it.call == ReviewCall.RELEASE }.associateBy { it.player }
-        if (released.isEmpty()) return state.copy(reviews = reviews)
+        if (released.isEmpty()) return shopState
 
-        val dead = state.deadMoney.toMutableMap()
+        val dead = shopState.deadMoney.toMutableMap()
         val cuts = mutableListOf<Release>()
-        val players = state.players.map { p ->
+        val players = shopState.players.map { p ->
             val r = released[p.id.v] ?: return@map p
             val team = p.teamId!!
             val deadCap = p.contract?.deadCap(ctx.newYear)?.thisYear ?: 0
@@ -1488,11 +1524,10 @@ object OffseasonEngine {
             )
             p.copy(teamId = null, contract = null, status = PlayerStatus.FREE_AGENT)
         }
-        return state.copy(
+        return shopState.copy(
             players = players,
             deadMoney = dead,
-            valueCuts = state.valueCuts + cuts,
-            reviews = reviews,
+            valueCuts = shopState.valueCuts + cuts,
         )
     }
 
