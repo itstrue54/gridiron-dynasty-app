@@ -122,6 +122,7 @@ object StaffImport {
                     winNowVsFuture = g.winNowVsFuture ?: team.gm.winNowVsFuture,
                     loyaltyToOwnPlayers = g.loyaltyToOwnPlayers ?: team.gm.loyaltyToOwnPlayers,
                     riskTolerance = g.riskTolerance ?: team.gm.riskTolerance,
+                    judgement = g.judgement ?: team.gm.judgement,
                 )
             } ?: team.gm
             team.copy(offenseScheme = offense, defenseScheme = defense, staff = newStaff, gm = gm)

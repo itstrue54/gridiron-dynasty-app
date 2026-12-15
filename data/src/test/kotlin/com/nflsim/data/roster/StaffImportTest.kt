@@ -66,6 +66,25 @@ class StaffImportTest {
     }
 
     @Test
+    fun `a general manager's judgement comes from the file, or is drawn as a new league draws it`() {
+        val named = """{"teams":[{"abbrev":"KC","players":$players,"gm":{"name":"Sharp Person","judgement":0.85}},
+            {"abbrev":"BUF","players":$players,"gm":{"name":"Plain Person","risk":0.3}}]}"""
+        val r = LeagueImport.build(named, 2026, 7L)
+        val league = assertNotNull(r.league, "${r.errors}")
+        assertTrue(r.errors.isEmpty(), "${r.errors}")
+        assertEquals(0.85f, league.teams.single { it.abbrev == "KC" }.gm.judgement)
+        val generated = LeagueGenerator.generate(2026, 7L).teams.single { it.abbrev == "BUF" }.gm.judgement
+        assertEquals(generated, league.teams.single { it.abbrev == "BUF" }.gm.judgement, "a file that says nothing keeps the drawn judgement")
+    }
+
+    @Test
+    fun `a judgement outside nought to one is a problem`() {
+        val bad = """{"teams":[{"abbrev":"KC","players":$players,"gm":{"name":"Odd Person","judgement":1.5}}]}"""
+        val r = LeagueImport.build(bad, 2026, 7L)
+        assertTrue(r.errors.any { "judgement" in it }, "${r.errors}")
+    }
+
+    @Test
     fun `a slot the file leaves empty keeps its generated coach, and says so`() {
         val partial = """{"teams":[{"abbrev":"KC","players":$players,"staff":{"headCoach":"Only Name"}}]}"""
         val r = LeagueImport.build(partial, 2026, 7L)

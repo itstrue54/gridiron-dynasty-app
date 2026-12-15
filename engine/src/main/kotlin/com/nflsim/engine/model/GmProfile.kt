@@ -30,6 +30,12 @@ data class GmProfile(
     val riskTolerance: Float = 0.5f,
     /** The season he took the chair: 0 for the general managers a league starts with. */
     val since: Int = 0,
+    /**
+     * How well he reads his own roster: near the truth at 1, well off it at 0
+     * (the season-end review, SPEC 7). A skill, not a style, so unlike the
+     * other traits it is never shown as a number.
+     */
+    val judgement: Float = 0.5f,
 ) {
     /** Share of a team's space it will commit in one offseason. */
     val spendShare: Float get() = 0.62f + winNowVsFuture * 0.36f
@@ -60,6 +66,8 @@ data class GmProfile(
             winNowVsFuture = rng.nextFloat(),
             loyaltyToOwnPlayers = rng.nextFloat(),
             riskTolerance = rng.nextFloat(),
+            // Drawn last, so the traits above keep the values they had before it existed.
+            judgement = rng.nextFloat(),
         )
     }
 }
