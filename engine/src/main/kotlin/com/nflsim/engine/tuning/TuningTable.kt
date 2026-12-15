@@ -1018,9 +1018,8 @@ data class TuningTable(
         val capMinRoster: Int = 46,
         /** A cap hit worth restructuring or cutting over, in thousands. */
         val capBigDeal: Int = 6_000,
-        /** A release worth making for value saves at least this much, and a club makes at most this many. */
+        /** A release worth making for value saves at least this much (how many a club makes is review.maxReleases). */
         val capMeaningfulSaving: Int = 2_500,
-        val capMaxValueCuts: Int = 3,
         /**
          * Camp (TrainingCamp): a club makes at most [campMaxMoves] moves on what
          * camp showed. A man camp passed by goes when his cap hit is over his

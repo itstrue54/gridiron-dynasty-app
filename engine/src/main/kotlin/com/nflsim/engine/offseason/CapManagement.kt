@@ -22,6 +22,8 @@ data class Release(
     val overall: Int,
     val savings: Int,
     val deadMoney: Int,
+    /** Why his club let him go, when it said (the season-end review); blank for a cap-compliance cut. */
+    val reason: String = "",
 )
 
 /**
@@ -180,66 +182,5 @@ object CapManagement {
     ): Boolean {
         val atPosition = roster.count { it.position == player.position }
         return atPosition > TeamNeeds.requiredStarters(player.position)
-    }
-
-    /**
-     * Releasing a player who is not worth his cap hit, to fund one who is.
-     *
-     * Teams that only cut to become compliant never cut anybody, because a
-     * team that is never over the cap is never forced to act. Real releases
-     * are a value judgement made in February: this player costs more than he
-     * is worth, and the money buys somebody better.
-     */
-    fun pruneBadValue(
-        league: League,
-        players: List<Player>,
-        year: Int,
-        scheme: (TeamId?, Position) -> Scheme,
-        price: (Player, Scheme) -> Int,
-        deadMoney: Map<Int, Int>,
-    ): Triple<List<Player>, Map<Int, Int>, List<Release>> {
-        val byTeam = players.filter { it.teamId != null }.groupBy { it.teamId!! }
-        val kept = mutableListOf<Player>()
-        val released = mutableListOf<Player>()
-        val notes = mutableListOf<Release>()
-        val dead = deadMoney.toMutableMap()
-
-        league.teams.forEach { team ->
-            val roster = (byTeam[team.id] ?: emptyList()).toMutableList()
-            var cuts = 0
-
-            while (cuts < league.tuning.ai.capMaxValueCuts) {
-                val candidate = roster
-                    .filter { p ->
-                        val worth = price(p, scheme(team.id, p.position))
-                        val hit = p.capHit(year)
-                        val saving = hit - (p.contract?.deadCap(year)?.thisYear ?: 0)
-                        hit > worth * team.gm.patience &&
-                            hit > league.tuning.ai.capBigDeal &&
-                            saving > league.tuning.ai.capMeaningfulSaving &&
-                            roster.count { it.position == p.position } >
-                                TeamNeeds.requiredStarters(p.position)
-                    }
-                    .maxByOrNull { p -> p.capHit(year) - price(p, scheme(team.id, p.position)) }
-                    ?: break
-
-                val deadCap = candidate.contract?.deadCap(year)?.thisYear ?: 0
-                val saving = candidate.capHit(year) - deadCap
-                roster.remove(candidate)
-                dead[team.id.v] = (dead[team.id.v] ?: 0) + deadCap
-                released += candidate.copy(
-                    teamId = null, contract = null, status = PlayerStatus.FREE_AGENT)
-                notes += Release(
-                    candidate.id.v, candidate.name, candidate.position.label, team.id.v,
-                    overall(candidate, scheme(team.id, candidate.position)),
-                    saving, deadCap,
-                )
-                cuts++
-            }
-            kept += roster
-        }
-
-        val untouched = players.filter { it.teamId == null }
-        return Triple(kept + released + untouched, dead, notes)
     }
 }

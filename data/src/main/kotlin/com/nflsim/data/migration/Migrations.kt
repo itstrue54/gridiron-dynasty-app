@@ -139,6 +139,9 @@ object Migrations {
         // PlayLog gains stages and a summary, empty on read; the tuning table gains preSnap and the progression's fields, defaulted on read.
         // Pass 31 retuned the passing defaults the presets lean from, and a preset save holds its passing as figures built on the old ones.
         Step(69, "plays keep their stages before and after the snap (SPEC 5.3); Grinder saves take Grinder's new passing", ::repointPresetPassing),
+        // A release gains its reason, blank on read; the tuning table gains review, defaulted on read, and loses
+        // ai.capMaxValueCuts, which the decoder ignores (review.maxReleases took its place).
+        Step(70, "every club reviews its roster at season end; the review replaces the value cut (SPEC 7); nothing to move") { it },
     )
 
     /**

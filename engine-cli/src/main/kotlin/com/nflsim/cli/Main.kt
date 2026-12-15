@@ -648,6 +648,8 @@ private fun offCal(args: Array<String>) {
     val carried = mutableListOf<Double>()
     // Per offseason, per club: cap casualties, free-agent signings; per league: star trades, picks traded.
     val casualties = mutableListOf<Double>(); val signings = mutableListOf<Double>()
+    // Of those, the season-end review's releases (a release with a reason); the rest are cap compliance, camp and upgrades.
+    val reviewCuts = mutableListOf<Double>()
     val starTrades = mutableListOf<Double>(); val pickTrades = mutableListOf<Double>()
     val retirements = mutableListOf<Double>()
 
@@ -682,6 +684,7 @@ private fun offCal(args: Array<String>) {
             d.lastOffseason?.let { r ->
                 val clubs = d.league.teams.size.toDouble()
                 casualties += r.capCasualties / clubs
+                reviewCuts += r.releases.count { it.reason.isNotBlank() } / clubs
                 signings += r.signingCount / clubs
                 starTrades += r.starTrades.toDouble()
                 pickTrades += r.pickTrades.size.toDouble()
@@ -696,6 +699,7 @@ private fun offCal(args: Array<String>) {
     println("OFFSEASON CALIBRATION: $leagues leagues (seeds $seed0-${seed0 + leagues - 1}), $years seasons each, ${secs}s")
     println()
     println("  %-46s %8.2f".format("cap casualties per club (compliance + value)", casualties.average()))
+    println("  %-46s %8.2f".format("  of which season-end review releases", reviewCuts.average()))
     println("  %-46s %8.2f".format("free agents signed per club", signings.average()))
     println("  %-46s %8.2f".format("stars traded to contenders per league", starTrades.average()))
     println("  %-46s %8.2f".format("draft picks traded per league", pickTrades.average()))

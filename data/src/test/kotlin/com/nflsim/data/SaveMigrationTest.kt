@@ -190,6 +190,20 @@ class SaveMigrationTest {
     }
 
     @Test
+    fun `a version 70 save loads at 71 with its releases unreasoned and the review group at defaults`() {
+        // Before the season-end review a release carried no reason and the tuning table no review group.
+        val d = dynasty()
+        val cut = com.nflsim.engine.offseason.Release(1, "A Man", "WR", d.league.teams.first().id.v, 70, 1_000, 200)
+        val old = d.copy(lastOffseason = com.nflsim.engine.offseason.OffseasonReport(year = 2027, releases = listOf(cut)))
+        val raw = cbor.encodeToByteArray(Envelope.serializer(), Envelope(70, old))
+        val out = ByteArrayOutputStream()
+        GZIPOutputStream(out).use { it.write(raw) }
+        val loaded = SaveFile.decode(out.toByteArray())
+        assertEquals("", loaded.lastOffseason!!.releases.single().reason)
+        assertEquals(com.nflsim.engine.tuning.TuningTable.Review(), loaded.league.tuning.review)
+    }
+
+    @Test
     fun `a played game keeps its stages through a save`() {
         val d = com.nflsim.engine.season.DynastyEngine.advance(dynasty())
         val plays = d.lastGame!!.playByPlay

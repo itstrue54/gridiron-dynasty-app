@@ -389,8 +389,8 @@ object OffseasonEngine {
         // ---- contenders buy a star (SPEC 8.4, without picks) --------
         state = stepContenderTrades(ctx, state)
 
-        // ---- 7. cut the contracts that are not worth it --------------
-        state = stepPruneBadValue(ctx, state)
+        // ---- 7. every club's season-end review (SPEC 7 phase 4) -------
+        state = stepSeasonReview(ctx, state)
 
         // ---- fifth-year options on first-round rookie deals (CBA) ------
         state = stepFifthYearOptions(ctx, state)
@@ -1445,24 +1445,54 @@ object OffseasonEngine {
         )
     }
 
-    /** Part of SPEC 7 phase 4. Judgement, not compliance. */
-    private fun stepPruneBadValue(
+    /**
+     * Part of SPEC 7 phase 4. Judgement, not compliance: every club reviews
+     * everyone under contract - need, want, and whether it can afford to
+     * move on (RosterReview). AI clubs act on it; the user's club keeps every
+     * review as advice for the contracts screen and loses nobody to it.
+     */
+    private fun stepSeasonReview(
         ctx: OffseasonContext,
         state: OffseasonState,
     ): OffseasonState {
         val pricer = state.requirePricer()
-        val (players, deadMoney, cuts) = CapManagement.pruneBadValue(
-            league = ctx.league,
-            players = state.players,
-            year = ctx.newYear,
-            scheme = ctx.scheme,
-            price = { p, sch -> pricer.annual(p, sch, ctx.newYear) },
-            deadMoney = state.deadMoney,
-        )
+        val user = ctx.dynasty.userTeamId
+        val rosters = state.players.filter { it.teamId != null }.groupBy { it.teamId!! }
+        val reviews = ctx.league.teams.associate { club ->
+            club.id.v to RosterReview.review(
+                club = club,
+                roster = rosters[club.id] ?: emptyList(),
+                year = ctx.newYear,
+                scheme = { pos -> ctx.scheme(club.id, pos) },
+                worth = { p -> pricer.annual(p, ctx.scheme(club.id, p.position), ctx.newYear) },
+                ai = ctx.league.tuning.ai,
+                t = ctx.league.tuning.review,
+            )
+        }
+        val released = reviews.filterKeys { it != user.v }.values.flatten()
+            .filter { it.call == ReviewCall.RELEASE }.associateBy { it.player }
+        if (released.isEmpty()) return state.copy(reviews = reviews)
+
+        val dead = state.deadMoney.toMutableMap()
+        val cuts = mutableListOf<Release>()
+        val players = state.players.map { p ->
+            val r = released[p.id.v] ?: return@map p
+            val team = p.teamId!!
+            val deadCap = p.contract?.deadCap(ctx.newYear)?.thisYear ?: 0
+            dead[team.v] = (dead[team.v] ?: 0) + deadCap
+            cuts += Release(
+                p.id.v, p.name, p.position.label, team.v,
+                overall(p, ctx.scheme(team, p.position)),
+                p.capHit(ctx.newYear) - deadCap, deadCap,
+                reason = r.reasons.firstOrNull().orEmpty(),
+            )
+            p.copy(teamId = null, contract = null, status = PlayerStatus.FREE_AGENT)
+        }
         return state.copy(
             players = players,
-            deadMoney = deadMoney,
+            deadMoney = dead,
             valueCuts = state.valueCuts + cuts,
+            reviews = reviews,
         )
     }
 
