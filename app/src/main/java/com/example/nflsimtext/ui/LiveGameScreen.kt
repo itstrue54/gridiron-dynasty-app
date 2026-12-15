@@ -67,8 +67,9 @@ fun LiveGameScreen(dynasty: Dynasty, store: DynastyStore, onDone: () -> Unit) {
     val beat = NdTheme.motion.beat.toLong()
     androidx.compose.runtime.LaunchedEffect(playsNow.size, game?.matchup) {
         if (playsNow.size < crowdSeen) crowdSeen = 0
-        // The snap just played is told in beats: the crowd waits for its result line.
-        lastPlays(playsNow, playsNow.size).first?.let { playsNow[it] }?.takeIf { !still }?.let { p ->
+        // The snap he just called is told in beats: the crowd waits for its result line.
+        lastPlays(playsNow, playsNow.size).first?.takeIf { StageReveal.isHisSnap(it, game?.calledAt) }
+            ?.let { playsNow[it] }?.takeIf { !still }?.let { p ->
             val start = RevealMemory.app.start(p, System.currentTimeMillis())
             while (!StageReveal.resultDue(p.stages.size, start, System.currentTimeMillis(), beat, RevealMemory.app.allShown(p)))
                 kotlinx.coroutines.delay(100L)
@@ -176,8 +177,10 @@ fun LiveGameScreen(dynasty: Dynasty, store: DynastyStore, onDone: () -> Unit) {
     // stand at its snap, so they don't give its ending away first.
     val playedNow = snap?.plays.orEmpty()
     val revealedAt = lastPlays(playedNow, playedNow.size).first
-    val resultUp = rememberResultUp(revealedAt?.let { playedNow[it] }, reveal = true)
-    val heldAt = if (StageReveal.boardShown(playedNow.size, revealedAt, true, resultUp) < playedNow.size)
+    // Only the snap he called is told in beats; the other club's show whole.
+    val hisSnap = StageReveal.isHisSnap(revealedAt, game.calledAt)
+    val resultUp = rememberResultUp(revealedAt?.let { playedNow[it] }, reveal = hisSnap)
+    val heldAt = if (StageReveal.boardShown(playedNow.size, revealedAt, hisSnap, resultUp) < playedNow.size)
         revealedAt?.let { playedNow[it] } else null
     val board = heldAt ?: state?.let(::logOf)
     ScreenList {
@@ -196,9 +199,9 @@ fun LiveGameScreen(dynasty: Dynasty, store: DynastyStore, onDone: () -> Unit) {
         }
         // What just happened, at the top; the log of the game stays at the foot.
         val played = snap?.plays.orEmpty()
-        // The snap just played after his call is told in beats; the plays
-        // the other club ran in between are result lines only.
-        item { LastPlayOf(played, played.size, dynasty.league, home, away, reveal = true) }
+        // The snap he called is told in beats; a snap the other club ran
+        // since shows whole, as do the plays listed in between.
+        item { LastPlayOf(played, played.size, dynasty.league, home, away, reveal = hisSnap) }
         // The game stops only for his snaps: whatever the other club ran in
         // between (a third down, then the punt or the kick) is listed here.
         val (lastAt, thenAt) = lastPlays(played, played.size)

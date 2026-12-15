@@ -86,6 +86,31 @@ class LiveGameTest {
         assertTrue("gaps $gaps", gaps.any { it > 1 })
     }
 
+    @Test
+    fun `the snap he called is the one at his call's place in the log`() {
+        val d = start()
+        val game = live(d)
+        val asks = mutableListOf<Pair<Int?, Int>>()
+        val (after, _) = play(d, game) { g, _ ->
+            // He calls his offence only, so the other club's snaps go by between his calls.
+            g.callDefense = false
+            // A snap's own call: not a fourth-down choice or a kickoff.
+            val a = g.ask
+            if (a is LiveGame.Ask.Offense || a is LiveGame.Ask.Defense) asks += g.calledAt to a.snap!!.plays.size
+            g.takeSuggestion()
+        }
+        val log = after.lastGame!!.playByPlay
+        val side = if (after.lastGame!!.home == d.userTeamId) com.nflsim.engine.sim.Side.HOME else com.nflsim.engine.sim.Side.AWAY
+        assertEquals("before his first call nothing is his", null, asks.first().first)
+        asks.zipWithNext().forEach { (before, now) ->
+            if (before.second < log.size && log[before.second].kind == com.nflsim.engine.sim.PlayKind.SNAP) {
+                assertEquals(before.second, now.first)
+                assertEquals(side, log[before.second].offense)
+            }
+        }
+        assertTrue("some of his calls were asked", asks.size > 20)
+    }
+
     private fun snapFor(d: Dynasty) = com.nflsim.engine.sim.Snap(
         com.nflsim.engine.sim.GameState(d.userTeamId, d.league.teams.last().id), com.nflsim.engine.sim.Side.HOME, emptyList())
 

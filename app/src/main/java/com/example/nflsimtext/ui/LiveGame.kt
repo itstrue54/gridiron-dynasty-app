@@ -68,6 +68,15 @@ class LiveGame(
      */
     var playsSeen by mutableStateOf(0)
         private set
+
+    /**
+     * Where in the log the last snap he called stands: its index is the
+     * play count when he was asked for it. Only that snap is told in beats
+     * (StageReveal.isHisSnap); the other club's snaps in between show whole.
+     * Null until his first call of the game.
+     */
+    var calledAt by mutableStateOf<Int?>(null)
+        private set
     private var atCall = 0
 
     private fun mark(snap: Snap) {
@@ -118,14 +127,16 @@ class LiveGame(
         mark(snap)
         last = snap
         sentAudibles = null
-        return if (!callOffense) suggested else wait(Ask.Offense(snap, suggested)) as OffensivePlayCall
+        if (!callOffense) return suggested
+        return (wait(Ask.Offense(snap, suggested)) as OffensivePlayCall).also { calledAt = snap.plays.size }
     }
 
     override fun defense(snap: Snap, suggested: DefensivePlayCall): DefensivePlayCall {
         mark(snap)
         last = snap
         sentAudibles = null
-        return if (!callDefense) suggested else wait(Ask.Defense(snap, suggested)) as DefensivePlayCall
+        if (!callDefense) return suggested
+        return (wait(Ask.Defense(snap, suggested)) as DefensivePlayCall).also { calledAt = snap.plays.size }
     }
 
     /**
@@ -164,6 +175,7 @@ class LiveGame(
         last = null
         playsSeen = 0
         atCall = 0
+        calledAt = null
         finalScore = null
         timeoutArmed = false
         callOffense = !restToCoordinators

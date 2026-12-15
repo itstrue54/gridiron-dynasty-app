@@ -36,6 +36,13 @@ object StageReveal {
      */
     fun boardShown(shown: Int, revealedAt: Int?, revealing: Boolean, resultUp: Boolean): Int =
         if (revealing && !resultUp && revealedAt != null) revealedAt else shown
+
+    /**
+     * In a called game, whether the last play ([revealedAt]) is the snap he
+     * called ([calledAt], LiveGame): only that one is told in beats. The other
+     * club's snaps that ran since show whole.
+     */
+    fun isHisSnap(revealedAt: Int?, calledAt: Int?): Boolean = revealedAt != null && revealedAt == calledAt
 }
 
 /**

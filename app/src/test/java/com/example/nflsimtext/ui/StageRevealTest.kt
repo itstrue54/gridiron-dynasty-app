@@ -82,4 +82,15 @@ class StageRevealTest {
         assertEquals(12, StageReveal.boardShown(12, 10, revealing = false, resultUp = false))
         assertEquals(12, StageReveal.boardShown(12, null, revealing = true, resultUp = false))
     }
+
+    @Test
+    fun `in a called game only the snap he called is told in beats`() {
+        // His call went to the line at log index 40: that snap is told in beats.
+        assertTrue(StageReveal.isHisSnap(revealedAt = 40, calledAt = 40))
+        // The other club's snap after it (he called offence only) shows whole.
+        assertFalse(StageReveal.isHisSnap(revealedAt = 43, calledAt = 40))
+        // Before his first call, nothing is his.
+        assertFalse(StageReveal.isHisSnap(revealedAt = 3, calledAt = null))
+        assertFalse(StageReveal.isHisSnap(revealedAt = null, calledAt = 40))
+    }
 }
