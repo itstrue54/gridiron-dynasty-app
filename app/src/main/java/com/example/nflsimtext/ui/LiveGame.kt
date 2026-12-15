@@ -26,6 +26,8 @@ class LiveGame(
     val defense: Playbook,
     /** His club's depth chart as he has it now, changed mid-game on the depth chart (SnapCaller.depthPins). */
     private val pins: () -> com.nflsim.engine.model.DepthPins? = { null },
+    /** The league's play calling, whose thresholds pick the audibles the window shows (as the engine's do). */
+    val calling: com.nflsim.engine.tuning.TuningTable.Calling = com.nflsim.engine.tuning.TuningTable.REALISTIC.calling,
 ) : SnapCaller {
 
     override fun depthPins(): com.nflsim.engine.model.DepthPins? = pins()
@@ -66,6 +68,15 @@ class LiveGame(
      */
     var playsSeen by mutableStateOf(0)
         private set
+
+    /**
+     * Where in the log the last snap he called stands: its index is the
+     * play count when he was asked for it. Only that snap is told in beats
+     * (StageReveal.isHisSnap); the other club's snaps in between show whole.
+     * Null until his first call of the game.
+     */
+    var calledAt by mutableStateOf<Int?>(null)
+        private set
     private var atCall = 0
 
     private fun mark(snap: Snap) {
@@ -104,18 +115,45 @@ class LiveGame(
      * before the game starts waiting is not lost; tagged, so a second tap on
      * an old question is not taken as the answer to the next.
      */
-    private val answers = LinkedBlockingQueue<Pair<Ask, Any>>()
+    private val answers = LinkedBlockingQueue<Pair<Ask, Answer>>()
+
+    /** An answer and, with his own call, the audibles he sent with it (null: his coordinator's; empty: none). */
+    private data class Answer(val value: Any, val audibles: List<Any>?)
+
+    /** The audibles sent with the call just answered, for the engine to ask for next; null, the coordinator's. */
+    private var sentAudibles: List<Any>? = null
 
     override fun offense(snap: Snap, suggested: OffensivePlayCall): OffensivePlayCall {
         mark(snap)
         last = snap
-        return if (!callOffense) suggested else wait(Ask.Offense(snap, suggested)) as OffensivePlayCall
+        sentAudibles = null
+        if (!callOffense) return suggested
+        return (wait(Ask.Offense(snap, suggested)) as OffensivePlayCall).also { calledAt = snap.plays.size }
     }
 
     override fun defense(snap: Snap, suggested: DefensivePlayCall): DefensivePlayCall {
         mark(snap)
         last = snap
-        return if (!callDefense) suggested else wait(Ask.Defense(snap, suggested)) as DefensivePlayCall
+        sentAudibles = null
+        if (!callDefense) return suggested
+        return (wait(Ask.Defense(snap, suggested)) as DefensivePlayCall).also { calledAt = snap.plays.size }
+    }
+
+    /**
+     * The audibles he sent with his own call - none, if his formation had
+     * none to give - or his coordinator's when he took the coordinator's call.
+     */
+    override fun offenseAudibles(snap: Snap, call: OffensivePlayCall, suggested: List<OffensivePlayCall>): List<OffensivePlayCall> =
+        sent<OffensivePlayCall>() ?: suggested
+
+    override fun defenseAudibles(snap: Snap, call: DefensivePlayCall, suggested: List<DefensivePlayCall>): List<DefensivePlayCall> =
+        sent<DefensivePlayCall>() ?: suggested
+
+    /** What he sent, once, as calls of this side; null for the coordinator's. */
+    private inline fun <reified T> sent(): List<T>? {
+        val s = sentAudibles ?: return null
+        sentAudibles = null
+        return s.filterIsInstance<T>().takeIf { it.size == s.size }
     }
 
     override fun timeout(snap: Snap, suggested: Boolean): Boolean {
@@ -137,6 +175,7 @@ class LiveGame(
         last = null
         playsSeen = 0
         atCall = 0
+        calledAt = null
         finalScore = null
         timeoutArmed = false
         callOffense = !restToCoordinators
@@ -169,15 +208,20 @@ class LiveGame(
             val (to, answer) = answers.take()
             if (to === a) {
                 ask = null
-                return answer
+                sentAudibles = answer.audibles
+                return answer.value
             }
         }
     }
 
-    /** The user's call for what [ask] is waiting on. */
-    fun answer(call: Any) {
+    /**
+     * The user's call for what [ask] is waiting on, with the two audibles he
+     * gives his quarterback or defensive leader for it (the reads design).
+     * Null, his coordinator's; empty, none - his formation had none to give.
+     */
+    fun answer(call: Any, audibles: List<Any>? = null) {
         val a = ask ?: return
-        answers.offer(a to call)
+        answers.offer(a to Answer(call, audibles))
     }
 
     /** Take the coordinator's call for the snap in hand. */

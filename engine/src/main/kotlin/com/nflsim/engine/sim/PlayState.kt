@@ -55,6 +55,8 @@ enum class PlayOutcome(val label: String, val isPass: Boolean, val stopsClock: B
 data class SimLog(
     val values: Map<String, Float> = emptyMap(),
     val narrative: String = "",
+    /** The snap told a stage at a time before [narrative], the result (SPEC 5.3): reads, a lock-on, a jump. */
+    val stages: List<String> = emptyList(),
 ) {
     operator fun get(key: String): Float? = values[key]
 

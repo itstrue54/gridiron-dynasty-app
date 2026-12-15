@@ -136,6 +136,9 @@ object Migrations {
         Step(67, "a club's draft need is spent with each man it takes there (SPEC 8.5); nothing to move") { it },
         // LeagueNames gains wildCard, divisional and conferenceChampionship, blank (the game's wording) on read.
         Step(68, "playoff rounds can be named (SPEC 9.4); nothing to move") { it },
+        // PlayLog gains stages and a summary, empty on read; the tuning table gains preSnap and the progression's fields, defaulted on read.
+        // Pass 31 retuned the passing defaults the presets lean from, and a preset save holds its passing as figures built on the old ones.
+        Step(69, "plays keep their stages before and after the snap (SPEC 5.3); Grinder saves take Grinder's new passing", ::repointPresetPassing),
     )
 
     /**
@@ -165,6 +168,26 @@ object Migrations {
             else it
         }
         return dynasty.copy(league = dynasty.league.copy(players = players))
+    }
+
+    /**
+     * Grinder leans from Realistic's passing (TuningTable), and Pass 31 moved
+     * Realistic's completion, depth penalty and yards after the catch. A save
+     * stores only tuning off the defaults, so a Grinder save from before it
+     * holds Grinder's figures built on the old defaults: about ten points of
+     * completion above its character, and shown as "Custom values". A passing
+     * group that is exactly the old Grinder's is Grinder, and takes the new
+     * one; a user who moved a passing figure himself keeps what he set. An
+     * Arcade save keeps its livelier old passing, by the user's call
+     * (2026-12-14): Arcade is meant to be loose.
+     */
+    private fun repointPresetPassing(dynasty: Dynasty): Dynasty {
+        val t = com.nflsim.engine.tuning.TuningTable
+        // The pre-Pass-31 defaults, as Grinder's offsets applied them (Grinder never moved depth, so a save holds the default).
+        val oldGrinder = t.GRINDER.passing.copy(baseCompletion = 0.888f - 0.04f, yacScale = 0.35f * 0.85f)
+        val tuning = dynasty.league.tuning
+        if (tuning.passing != oldGrinder) return dynasty
+        return dynasty.copy(league = dynasty.league.copy(tuning = tuning.copy(passing = t.GRINDER.passing)))
     }
 
     /** The dynasty a save of version [from] holds, as version [to] reads it. */

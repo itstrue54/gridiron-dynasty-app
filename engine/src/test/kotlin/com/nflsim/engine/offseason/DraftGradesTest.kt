@@ -83,4 +83,45 @@ class DraftGradesTest {
         assertTrue(auto.size >= 7, "all seven rounds")
         assertEquals(null, pause.boardFor(user, auto).stoppedAt, "nothing left to decide")
     }
+
+    @Test
+    fun `a club whose room is already full takes at most one more there`() {
+        // The six best running backs, and the thirty best of everyone else no better
+        // than the weakest of them: on talent alone, backs go first.
+        val cls = SyntheticDraftClass.generate(2027, 100_000, com.nflsim.engine.rng.SplitMixRng(5L), TuningTable.REALISTIC)
+        val rb = com.nflsim.engine.model.Position.RB
+        val backs = cls.filter { it.position == rb }.sortedByDescending { com.nflsim.engine.ratings.overall(it) }.take(6)
+        val floor = backs.minOf { com.nflsim.engine.ratings.overall(it) }
+        val rest = cls.filter { it.position != rb && com.nflsim.engine.ratings.overall(it) <= floor }
+            .sortedByDescending { com.nflsim.engine.ratings.overall(it) }.take(30)
+        val club = com.nflsim.engine.model.TeamId(9)
+        val scheme = com.nflsim.engine.ratings.SchemeCatalog.offensive.first()
+        fun backsTaken(ai: TuningTable.Ai): Int {
+            val result = DraftRunner.run(
+                slots = (1..4).map { it to club }, prospects = backs + rest,
+                schemeFor = { scheme }, needsFor = { emptyMap() }, year = 2027,
+                rng = com.nflsim.engine.rng.SplitMixRng(1L),
+                ai = ai.copy(draftScoutingConfidence = 20f),
+                depthFor = { mapOf(rb to 6) },
+            )
+            return result.picks.count { result.drafted.getValue(it.player).position == rb }
+        }
+        // Without the full-room markdown the club stacks backs; with it, one at most.
+        assertTrue(backsTaken(ai.copy(draftFullRoom = 0f)) >= 2, "the setup should tempt a club to stack backs")
+        val taken = backsTaken(ai)
+        assertTrue(taken <= 1, "a club with six backs drafted $taken more")
+    }
+
+    @Test
+    fun `a club's room is looked up once a pick, not once a prospect`() {
+        val cls = SyntheticDraftClass.generate(2027, 100_000, com.nflsim.engine.rng.SplitMixRng(5L), TuningTable.REALISTIC)
+        var lookups = 0
+        DraftRunner.run(
+            slots = (1..4).map { it to com.nflsim.engine.model.TeamId(9) }, prospects = cls,
+            schemeFor = { com.nflsim.engine.ratings.SchemeCatalog.offensive.first() }, needsFor = { emptyMap() },
+            year = 2027, rng = com.nflsim.engine.rng.SplitMixRng(1L),
+            depthFor = { lookups++; emptyMap() },
+        )
+        assertTrue(lookups <= 4, "looked up the room $lookups times for 4 picks")
+    }
 }

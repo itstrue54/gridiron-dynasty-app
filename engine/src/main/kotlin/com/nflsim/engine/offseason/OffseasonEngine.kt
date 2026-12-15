@@ -1082,6 +1082,7 @@ object OffseasonEngine {
             },
             year = ctx.newYear,
             rng = rng.split("picks|${ctx.newYear}"),
+            depthFor = { id -> (rosterNow[id] ?: emptyList()).groupingBy { it.position }.eachCount() },
             // A club watches the positions it told its scouts to watch. A club
             // that has not said - every AI club - points them at its two
             // biggest needs, which is what a scouting department would do.

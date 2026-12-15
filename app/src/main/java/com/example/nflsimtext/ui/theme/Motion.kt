@@ -19,6 +19,8 @@ data class NdMotion(
     val quick: Int = 120,
     val standard: Int = 220,
     val signature: Int = 450,
+    /** The pause between the lines of a play told in beats: the read, the audible, each read, the result. */
+    val beat: Int = 500,
 ) {
     fun <T> quickSpec() = tween<T>(quick, easing = FastOutSlowInEasing)
     fun <T> standardSpec() = tween<T>(standard, easing = FastOutSlowInEasing)

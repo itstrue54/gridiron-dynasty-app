@@ -2,12 +2,14 @@ package com.example.nflsimtext.ui
 
 import com.nflsim.engine.playbook.Formation
 import com.nflsim.engine.playbook.Play
+import com.nflsim.engine.playbook.Playbooks
 import com.nflsim.engine.sim.Coverage
 import com.nflsim.engine.sim.DefensiveFront
 import com.nflsim.engine.sim.DefensivePlayCall
 import com.nflsim.engine.sim.OffensivePlayCall
 import com.nflsim.engine.sim.PassConcept
 import com.nflsim.engine.sim.Personnel
+import com.nflsim.engine.sim.ReadOrder
 import com.nflsim.engine.sim.RunConcept
 
 /**
@@ -26,7 +28,8 @@ object PlayDiagram {
     /** [x] across the field, 0..1; [y] yards from the line of scrimmage, + downfield for the offence. */
     data class Spot(val x: Float, val y: Float)
 
-    data class Man(val at: Spot, val kind: Kind, val key: Boolean = false)
+    /** [read]: his place in the quarterback's progression, 1-4, on a pass; null otherwise. */
+    data class Man(val at: Spot, val kind: Kind, val key: Boolean = false, val read: Int? = null)
 
     enum class LineKind { ROUTE, RUN, BLOCK, FAKE, BLITZ, MAN }
 
@@ -178,6 +181,8 @@ object PlayDiagram {
         val lines = mutableListOf<Line>()
         var keyIndex = -1
         var caption = formation.name
+        // Each eligible man's place in the progression, as the engine reads it.
+        var readOf: Map<Int, Int> = emptyMap()
 
         if (play?.run != null) {
             val concept = play.run!!
@@ -196,11 +201,10 @@ object PlayDiagram {
         } else if (play?.pass != null) {
             val concept = play.pass!!
             keyIndex = play.target.coerceIn(0, skill.size - 1)
-            // Kept in to block: backs first, then tight ends, never the first read.
-            val blockers = skill.indices
-                .filter { it != keyIndex && skill[it].first != Kind.RECEIVER }
-                .sortedBy { if (skill[it].first == Kind.BACK) 0 else 1 }
-                .take(play.protect).toSet()
+            val call = Playbooks.offense(formation, play) as OffensivePlayCall.Pass
+            // Kept in to block and the read order: the engine's own rules (ReadOrder).
+            val blockers = ReadOrder.blockers(call, personnel)
+            readOf = ReadOrder.forCall(call, personnel).withIndex().associate { (i, r) -> r.slot to i + 1 }
             skill.forEachIndexed { i, (kind, at) ->
                 when {
                     i == keyIndex -> lines += Line(route(concept, at), LineKind.ROUTE, key = true)
@@ -222,7 +226,7 @@ object PlayDiagram {
         }
 
         val men = lineup.line.map { Man(it, Kind.LINEMAN) } + Man(lineup.qb, Kind.QB) +
-            skill.mapIndexed { i, (kind, at) -> Man(at, kind, key = i == keyIndex) }
+            skill.mapIndexed { i, (kind, at) -> Man(at, kind, key = i == keyIndex, read = readOf[i]) }
         return Drawing(men, emptyList(), lines, emptyList(), caption)
     }
 

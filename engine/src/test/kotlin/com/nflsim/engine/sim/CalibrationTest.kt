@@ -2,6 +2,7 @@ package com.nflsim.engine.sim
 
 import com.nflsim.engine.gen.LeagueGenerator
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
@@ -61,5 +62,47 @@ class CalibrationTest {
         val b = GameCalibration.run(league, games = 12, seed = 11L)
         assertTrue(a.metrics.map { it.value } == b.metrics.map { it.value },
             "two runs of the same seed disagreed")
+    }
+
+    @Test
+    fun `calibration reports how targets spread by position`() {
+        val league = LeagueGenerator.generate(2026, 2026L)
+        val m = GameCalibration.run(league, games = 40, seed = 7L).metrics.filter { it.group == "TARGETS" }
+        assertEquals(setOf("share to WR", "share to TE", "share to RB", "top target's share"), m.map { it.name }.toSet())
+        assertTrue(m.all { it.diagnostic && it.value in 0.0..1.0 })
+        val shares = m.filter { it.name.startsWith("share to") }.sumOf { it.value }
+        assertTrue(shares in 0.95..1.0001, "WR+TE+RB shares $shares")   // QB/others may catch a few
+    }
+
+    @Test
+    fun `calibration reports the snap at the line and the progression`() {
+        val league = LeagueGenerator.generate(2026, 2026L)
+        val m = GameCalibration.run(league, games = 40, seed = 7L).metrics.filter { it.group == "PRESNAP" }
+            .associate { it.name to it }
+        assertEquals(setOf("audible rate", "leader answer rate", "disguise rate", "misread share of disguises",
+            "mean reads seen", "share thrown past read 1"), m.keys)
+        assertTrue(m.values.all { it.diagnostic })
+        m.filterKeys { it != "mean reads seen" }.values.forEach { assertTrue(it.value in 0.0..1.0, "${it.name} ${it.value}") }
+        assertTrue(m.getValue("mean reads seen").value in 1.0..4.0)
+    }
+
+    // Pass 30 (docs/CALIBRATION.md, December 2026): who the ball went to before
+    // the quarterback read anything - 1,000 games, league and run seed 2026.
+    private val pass30Targets = mapOf(
+        "share to WR" to 0.594,
+        "share to TE" to 0.223,
+        "share to RB" to 0.184,
+        "top target's share" to 0.307,
+    )
+
+    @Test
+    fun `targets still spread as they did before reads`() {
+        val league = LeagueGenerator.generate(2026, 2026L)
+        val m = GameCalibration.run(league, games = 1000, seed = 2026L).metrics
+            .filter { it.group == "TARGETS" }.associate { it.name to it.value }
+        pass30Targets.forEach { (name, before) ->
+            val now = m.getValue(name)
+            assertTrue(kotlin.math.abs(now - before) <= 0.03, "$name: %.3f now, %.3f at Pass 30".format(now, before))
+        }
     }
 }

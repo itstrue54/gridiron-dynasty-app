@@ -981,6 +981,171 @@ Switching the special-teams effects off one at a time on 16 leagues showed each 
 
 Not changed: the settled league is inside its band, and fixing it is a calibration project of its own - free agency's bidding and how talent turns into wins - not a tune of one coefficient.
 
+## Pass 30 — December 2026 (baseline before reads and audibles)
+
+**What was run:** `./gradlew :engine-cli:run --args="gamecal --games=1000"` on `qb-reads` before any reads or audibles change (league and run seed 2026, the same draw `CalibrationTest` uses). This is the baseline the reads-and-audibles change is held to (`docs/superpowers/specs/2026-12-12-qb-reads-design.md`).
+
+**Bands (23 of 23 passing):**
+
+| Metric | Value | Band |
+|---|---|---|
+| Carries per team per game | 27.3 | 25.0–28.0 |
+| Fumbles lost per team per game | 0.54 | 0.50–0.80 |
+| Pass attempts per team per game | 34.2 | 32.0–36.0 |
+| Passing TD per team per game | 1.48 | 1.30–1.70 |
+| Sacks per team per game | 2.31 | 2.10–2.60 |
+| Yards per carry | 4.40 | 4.10–4.60 |
+| Carries losing yardage | 0.14 | 0.08–0.18 |
+| Carries of 20+ | 0.017 | 0.008–0.030 |
+| Fumbles per carry | 0.010 | 0.004–0.014 |
+| Completion % | 0.66 | 0.63–0.68 |
+| Yards per attempt | 7.12 | 6.80–7.50 |
+| INT rate | 0.023 | 0.020–0.028 |
+| Sack rate | 0.063 | 0.055–0.085 |
+| Penalties per snap | 0.099 | 0.060–0.120 |
+| Points per team per game | 22.1 | 21.0–24.5 |
+| Yards per team per game | 348 | 320–360 |
+| Plays per team per game | 64.4 | 62.0–67.0 |
+| Third-down conversion | 0.38 | 0.37–0.42 |
+| Red zone TD rate | 0.56 | 0.53–0.60 |
+| Turnovers per team per game | 1.34 | 1.00–1.80 |
+| Accepted penalties per team per game | 6.4 | 5.5–7.0 |
+| Home win rate | 0.55 | 0.52–0.60 |
+| Games decided by ≤3 | 0.22 | 0.18–0.26 |
+
+**Targets (new diagnostics, `GameCalibration` group TARGETS):** share to WR **0.594**, to TE **0.223**, to backs (RB and FB) **0.184**; the most-targeted man's share of his club's targets per game **0.307**. After reads and audibles each must stay within 0.03 of these.
+
+## Pass 31 — December 2026 (reads and audibles)
+
+**What changed in the game:** every snap in the league now has a line (a
+look, maybe a disguise, the quarterback's read and his audible, the
+defensive leader's answer) and every pass a progression (reads 1-4). With
+the Task 4/5 start values a game audibled on 55% of snaps, the league ran
+35.8 times a game and threw 20.5, and scored 14.8 points
+(`docs/superpowers/specs/2026-12-12-qb-reads-design.md`).
+
+**What was run:** `GameCalibration` at 300 games to explore and 1,000 to
+confirm (league and run seed 2026, the draw `CalibrationTest` uses), plus a
+measurement of what the engine pays: each run/pass snap's call and its two
+audibles replayed six times on the same dice against the real defence (150
+games, ~22,000 replays), and each audibled snap replayed 20 times both ways.
+
+**What the replays showed:** the fit table's start values paid bonuses the
+resolution never paid. A check to a quick throw lost about five yards and a
+quarter of its success rate even against a blitz read right; a stop route
+got half a point against every zone. Against the same snap, a run gains on
+a pass by about 0.04 success per man the box is light, 0.03 against a
+blitz, and loses 0.033 per yard a down needs (even at 4.3 yards a down);
+a quick throw gains 0.03 on a blitz and loses 0.03 against man.
+
+**Code changes (each with its test):**
+
+- `PreSnap.fit` is in tenths of a chance of a successful play, weights from
+  the replays; a box is light or heavy of what the personnel can block
+  (`PreSnap.blockers`: five linemen, the tight ends, the backs but one), not
+  of seven; a run's fit moves with yards a down; each look term counts
+  against how often it comes (`blitzRate`, `manRate`, `deepDefenders`), so no
+  kind of play is favoured on every snap. No term for what a kind of play
+  is worth on any look - the coordinator's call already prices that.
+- `ReadOrder`: reads 2-4 go round the formation from past read 1 (past a
+  tight end or back, from where the concept puts its route) instead of
+  always to the first receiver of the kind.
+- `PlayReport.summary` is written only for a notable snap (an audible, a
+  misread, the leader's answer, a throw past read 1, a lock-on, a forced
+  throw, a jumped route).
+- `GameCalibration` reports a PRESNAP group (below).
+- A staff that has read a tendency (SPEC 5.4) loads for it knowingly: the
+  look it loaded (a man more in the box against a run-heavy offence, a
+  blitz against a pass-heavy one) is disguised more often and better, a
+  loaded box showing a man fewer until late, and its leader reads and
+  answers a check out of the tendency sooner. Without it the quarterback
+  read the stacked box and checked out of the run, and `AdaptationTest` (a
+  staff rated 100 against one rated 0, an offence that runs nine times in
+  ten) read 5.036 yards a carry against 5.026. With it: 4.779 against
+  5.048, inside SPEC 5.4's 0.2-0.35 a carry.
+
+**Changed defaults (old -> new):**
+
+| Field | Old | New |
+|---|---|---|
+| `preSnap.fitBoxPerMan` | 0.8 (per man off seven) | 0.31 (per man off the personnel's blockers) |
+| `preSnap.fitQuickVsBlitz` | 1.0 | 0.25 |
+| `preSnap.fitDeepVsBlitz` | 0.8 | 0.3 |
+| `preSnap.fitDeepPerSafety` | 0.4 | 0.1 |
+| `preSnap.fitCoverageBeater` | 0.5 | 0.2 |
+| `preSnap.fitRunVsBlitz` | 0.3 | 0.26 |
+| `preSnap.blitzRate` | - | 0.28 (new) |
+| `preSnap.manRate` | - | 0.41 (new) |
+| `preSnap.deepDefenders` | - | 2.2 (new) |
+| `preSnap.runYardsFree` | - | 3.7 (new; measured crossover 4.3) |
+| `preSnap.fitRunPerYardNeeded` | - | 0.33 (new) |
+| `preSnap.runYardsCap` | - | 10 (new) |
+| `preSnap.judgmentNoise` | 0.5 | 0.2 |
+| `preSnap.audibleBar` | 0.5 | 0.6 |
+| `preSnap.leaderBar` | 0.5 | 0.55 |
+| `preSnap.adaptDisguise` | - | 0.8 (new) |
+| `preSnap.adaptStrength` | - | 1.5 (new) |
+| `preSnap.adaptLeaderRead` | - | 1.5 (new) |
+| `preSnap.adaptLeaderBar` | - | 0.6 (new) |
+| `passing.baseCompletion` | 0.888 | 0.79 |
+| `passing.depthPenaltyPerYard` | 0.0203 | 0.0125 |
+| `passing.yacScale` | 0.35 | 0.50 |
+| `passing.targetsQuick` | 0.21 0.15 0.10 0.24 0.30 | 0.16 0.14 0.10 0.28 0.32 |
+| `passing.targetsMiddle` | 0.29 0.23 0.16 0.23 0.09 | 0.22 0.21 0.17 0.29 0.11 |
+| `passing.targetsDeep` | 0.44 0.29 0.13 0.13 0.01 | 0.37 0.29 0.16 0.17 0.01 |
+
+**Bands (1,000 games, 23 of 23 passing; Pass 30 and the untuned reads
+build for comparison):**
+
+| Metric | Pass 30 | Reads, untuned | Pass 31 | Band |
+|---|---|---|---|---|
+| Carries per team per game | 27.3 | 35.8 | 26.5 | 25.0–28.0 |
+| Fumbles lost per team per game | 0.54 | | 0.55 | 0.50–0.80 |
+| Pass attempts per team per game | 34.2 | 20.5 | 35.0 | 32.0–36.0 |
+| Passing TD per team per game | 1.48 | | 1.55 | 1.30–1.70 |
+| Sacks per team per game | 2.31 | 1.24 | 2.34 | 2.10–2.60 |
+| Yards per carry | 4.40 | 4.53 | 4.41 | 4.10–4.60 |
+| Carries losing yardage | 0.14 | | 0.145 | 0.08–0.18 |
+| Carries of 20+ | 0.017 | | 0.017 | 0.008–0.030 |
+| Fumbles per carry | 0.010 | | 0.011 | 0.004–0.014 |
+| Completion % | 0.66 | 0.749 | 0.676 | 0.63–0.68 |
+| Yards per attempt | 7.12 | 5.14 | 7.02 | 6.80–7.50 |
+| INT rate | 0.023 | 0.022 | 0.022 | 0.020–0.028 |
+| Sack rate | 0.063 | | 0.063 | 0.055–0.085 |
+| Penalties per snap | 0.099 | | 0.099 | 0.060–0.120 |
+| Points per team per game | 22.1 | 14.8 | 21.8 | 21.0–24.5 |
+| Yards per team per game | 348 | 259 | 346 | 320–360 |
+| Plays per team per game | 64.4 | 58.0 | 64.4 | 62.0–67.0 |
+| Third-down conversion | 0.38 | 0.28 | 0.382 | 0.37–0.42 |
+| Red zone TD rate | 0.56 | 0.47 | 0.546 | 0.53–0.60 |
+| Turnovers per team per game | 1.34 | | 1.33 | 1.00–1.80 |
+| Accepted penalties per team per game | 6.4 | | 6.36 | 5.5–7.0 |
+| Home win rate | 0.55 | | 0.567 | 0.52–0.60 |
+| Games decided by ≤3 | 0.22 | 0.19 | 0.201 | 0.18–0.26 |
+
+Points (21.8 against 22.1), yards per attempt and the red zone sit a little
+below Pass 30: a check from a pass to a run trades yards for a surer play
+(replayed both ways, audibles gain about +0.03 success and lose about half
+a yard), so the line costs a little yardage it buys back in third downs.
+Home win rate read 0.547 to 0.588 across the tuning steps with no change
+that touches home and away; it is the noisiest band at this size.
+
+**TARGETS (each within 0.03 of Pass 30, held by `CalibrationTest`):** share
+to WR 0.603 (0.594), TE 0.227 (0.223), backs 0.171 (0.184), top target's
+share 0.329 (0.307).
+
+**PRESNAP (diagnostics):** audible rate 0.113 of snaps, leader answer rate
+0.085, disguise rate 0.410, misread share of disguises 0.422, mean reads
+seen on a throw 1.32, share thrown past read 1 0.219. (Before the knowing
+staff: disguises 0.347, misreads 0.347, answers 0.070 - the rise is the
+staffs that have read a tendency hiding what they loaded for it.)
+
+**After the final review:** a quarterback with only one look no longer
+"locks on" (there was nothing to come off), and the summary no longer
+calls one pressured look "Forced". The read and target are the same on
+those snaps, so the 1,000-game run (seed 2026) reads identically: 23 of 23
+bands, TARGETS and PRESNAP unchanged to the figures above.
+
 ## Still unmeasured
 
 Everything on this list has been measured: season shape (pass 7), talent at the top (pass 8), and rebuilds and dynasties (pass 9).

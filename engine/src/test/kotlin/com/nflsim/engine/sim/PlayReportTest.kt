@@ -73,4 +73,41 @@ class PlayReportTest {
             }
         }
     }
+
+    @Test
+    fun `a routine snap has no summary, a notable one does`() {
+        val dig = OffensivePlayCall.Pass(PassConcept.DIG)
+        val cover3 = DefensivePlayCall(DefensiveFront.FOUR_THREE_OVER, Coverage.COVER_3)
+        val look = Look(Coverage.COVER_3, 7, false)
+        fun pre(disguise: Disguise = Disguise.NONE, misread: Boolean = false) =
+            PreSnapResult(dig, cover3, disguise, look, look, misread, false, null, false, false, emptyList())
+        fun thrown(read: Int, vararg flags: String) = PlayResult(PlayOutcome.COMPLETION, 9, 5,
+            log = SimLog(mapOf("readThrown" to read.toFloat()) + flags.associateWith { 1f }))
+        val book = "OFF_WEST_COAST"
+
+        assertNull(PlayReport.summary(pre(), thrown(1), book), "read 1, nothing else")
+        assertNull(PlayReport.summary(pre(Disguise.ROTATION), thrown(1), book), "a disguise seen through, and nothing else, is not news")
+        assertEquals("Fooled by the rotation", PlayReport.summary(pre(Disguise.ROTATION, misread = true), thrown(1), book))
+        val past = PlayReport.summary(pre(Disguise.ROTATION), thrown(2), book)!!
+        assertTrue(past.startsWith("Saw the rotation") && past.contains("Read 2 of"), past)
+        assertEquals("Locked on to read 1", PlayReport.summary(pre(), thrown(1, "lockedOn"), book))
+        assertEquals("Route jumped", PlayReport.summary(pre(), thrown(1, "jumped"), book))
+        // Forced is news only when he looked past a covered man; one look under pressure is just a throw.
+        fun forced(read: Int, seen: Int) = PlayResult(PlayOutcome.COMPLETION, 9, 5,
+            log = SimLog(mapOf("readThrown" to read.toFloat(), "readsSeen" to seen.toFloat(), "forced" to 1f)))
+        assertNull(PlayReport.summary(pre(), forced(1, 1), book), "one look, forced")
+        assertEquals("Forced read 2", PlayReport.summary(pre(), forced(2, 3), book))
+    }
+
+    @Test
+    fun `read N of M counts the reads he actually had`() {
+        // On a thin roster the resolver may have had fewer reads than the sheet's order.
+        val dig = OffensivePlayCall.Pass(PassConcept.DIG)
+        val cover3 = DefensivePlayCall(DefensiveFront.FOUR_THREE_OVER, Coverage.COVER_3)
+        val look = Look(Coverage.COVER_3, 7, false)
+        val pre = PreSnapResult(dig, cover3, Disguise.NONE, look, look, false, false, null, false, false, emptyList())
+        val result = PlayResult(PlayOutcome.COMPLETION, 9, 5,
+            log = SimLog(mapOf("readThrown" to 2f, "readsOrdered" to 2f)))
+        assertEquals("Read 2 of 2", PlayReport.summary(pre, result, "OFF_WEST_COAST"))
+    }
 }

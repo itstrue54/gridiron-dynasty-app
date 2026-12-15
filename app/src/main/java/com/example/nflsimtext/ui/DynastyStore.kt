@@ -228,6 +228,7 @@ class DynastyStore(private val saveDir: File) {
             com.nflsim.engine.playbook.Playbooks.forScheme(current.team.defenseScheme),
             // The depth chart as he leaves it between snaps: what the game plays from next.
             pins = { dynasty?.team?.depthPins },
+            calling = current.league.tuning.calling,
         )
         live = game
         try {

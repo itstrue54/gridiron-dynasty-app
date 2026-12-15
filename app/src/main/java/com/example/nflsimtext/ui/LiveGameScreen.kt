@@ -28,6 +28,7 @@ import com.example.nflsimtext.ui.components.SecondaryButton
 import com.example.nflsimtext.ui.components.Situation
 import com.example.nflsimtext.ui.components.SituationBlock
 import com.example.nflsimtext.ui.components.TeamScore
+import com.example.nflsimtext.ui.theme.reducedMotion
 import com.example.nflsimtext.ui.theme.NdTheme
 import com.nflsim.engine.model.Team
 import com.nflsim.engine.playbook.Formation
@@ -62,8 +63,17 @@ fun LiveGameScreen(dynasty: Dynasty, store: DynastyStore, onDone: () -> Unit) {
     val crowdNoise = crowdHome?.let { dynasty.league.team(it).stadium.crowdNoise } ?: 70
     val playsNow = (game?.ask?.snap ?: game?.last)?.plays.orEmpty()
     var crowdSeen by remember { mutableStateOf(0) }
+    val still = reducedMotion()
+    val beat = NdTheme.motion.beat.toLong()
     androidx.compose.runtime.LaunchedEffect(playsNow.size, game?.matchup) {
         if (playsNow.size < crowdSeen) crowdSeen = 0
+        // The snap he just called is told in beats: the crowd waits for its result line.
+        lastPlays(playsNow, playsNow.size).first?.takeIf { StageReveal.isHisSnap(it, game?.calledAt) }
+            ?.let { playsNow[it] }?.takeIf { !still }?.let { p ->
+            val start = RevealMemory.app.start(p, System.currentTimeMillis())
+            while (!StageReveal.resultDue(p.stages.size, start, System.currentTimeMillis(), beat, RevealMemory.app.allShown(p)))
+                kotlinx.coroutines.delay(100L)
+        }
         com.nflsim.engine.narrative.CrowdReactions.strongest(playsNow, crowdSeen, crowdNoise)?.let(crowd::play)
         crowd.bed(if (game == null || game.finalScore != null) 0f
             else com.nflsim.engine.narrative.CrowdReactions.ambient(playsNow.lastOrNull(), crowdNoise))
@@ -163,14 +173,24 @@ fun LiveGameScreen(dynasty: Dynasty, store: DynastyStore, onDone: () -> Unit) {
         null -> Unit
     }
 
+    // While the snap just played is told in beats, the board and the field
+    // stand at its snap, so they don't give its ending away first.
+    val playedNow = snap?.plays.orEmpty()
+    val revealedAt = lastPlays(playedNow, playedNow.size).first
+    // Only the snap he called is told in beats; the other club's show whole.
+    val hisSnap = StageReveal.isHisSnap(revealedAt, game.calledAt)
+    val resultUp = rememberResultUp(revealedAt?.let { playedNow[it] }, reveal = hisSnap)
+    val heldAt = if (StageReveal.boardShown(playedNow.size, revealedAt, hisSnap, resultUp) < playedNow.size)
+        revealedAt?.let { playedNow[it] } else null
+    val board = heldAt ?: state?.let(::logOf)
     ScreenList {
         item {
             Scoreboard(
-                away = TeamScore(away.abbrev, away.name, state?.awayScore ?: 0),
-                home = TeamScore(home.abbrev, home.name, state?.homeScore ?: 0),
-                quarter = state?.quarter ?: 1,
-                clock = state?.let { "%d:%02d".format(it.secondsLeft / 60, it.secondsLeft % 60) } ?: "15:00",
-                possession = state?.let { if (it.possession == EngineSide.HOME) BoardSide.HOME else BoardSide.AWAY },
+                away = TeamScore(away.abbrev, away.name, board?.awayScore ?: 0),
+                home = TeamScore(home.abbrev, home.name, board?.homeScore ?: 0),
+                quarter = board?.quarter ?: 1,
+                clock = board?.let { "%d:%02d".format(it.clock / 60, it.clock % 60) } ?: "15:00",
+                possession = board?.let { if (it.offense == EngineSide.HOME) BoardSide.HOME else BoardSide.AWAY },
                 venue = home.stadium.name,
             )
         }
@@ -179,7 +199,9 @@ fun LiveGameScreen(dynasty: Dynasty, store: DynastyStore, onDone: () -> Unit) {
         }
         // What just happened, at the top; the log of the game stays at the foot.
         val played = snap?.plays.orEmpty()
-        item { LastPlayOf(played, played.size, dynasty.league, home, away) }
+        // The snap he called is told in beats; a snap the other club ran
+        // since shows whole, as do the plays listed in between.
+        item { LastPlayOf(played, played.size, dynasty.league, home, away, reveal = hisSnap) }
         // The game stops only for his snaps: whatever the other club ran in
         // between (a third down, then the punt or the kick) is listed here.
         val (lastAt, thenAt) = lastPlays(played, played.size)
@@ -200,27 +222,28 @@ fun LiveGameScreen(dynasty: Dynasty, store: DynastyStore, onDone: () -> Unit) {
                 SecondaryButton("Roster", { panel = GamePanel.ROSTER }, Modifier.weight(1f))
             }
         }
-        if (state != null) {
-            val offense = if (state.possession == EngineSide.HOME) home else away
-            val defense = if (state.possession == EngineSide.HOME) away else home
-            // The ball changing hands says so on the field.
-            val change = possessionChange(played, state.possession, state.quarter, state.homeScore, state.awayScore)
+        if (board != null) {
+            val offense = if (board.offense == EngineSide.HOME) home else away
+            val defense = if (board.offense == EngineSide.HOME) away else home
+            // The ball changing hands says so on the field, once the play that handed it over has been told.
+            val change = if (heldAt != null) null
+                else possessionChange(played, board.offense, board.quarter, board.homeScore, board.awayScore)
             item {
                 SituationBlock(
-                    "${downAndDistance(logOf(state))} at ${spotAt(state.yardLine, defense)}",
+                    "${downAndDistance(board)} at ${spotAt(board.yardLine, defense)}",
                     meta = "${offense.abbrev} ball",
                     situation = when {
-                        state.yardLine >= 80 -> Situation.RED_ZONE
-                        state.down >= 3 -> Situation.THIRD_DOWN
+                        board.yardLine >= 80 -> Situation.RED_ZONE
+                        board.down >= 3 -> Situation.THIRD_DOWN
                         else -> Situation.NORMAL
                     },
                 ) {
                     DriveTracker(
-                        ballOn = state.yardLine,
-                        lineToGain = (state.yardLine + state.distance).coerceAtMost(100),
+                        ballOn = board.yardLine,
+                        lineToGain = (board.yardLine + board.distance).coerceAtMost(100),
                         direction = Direction.RIGHT,
-                        ballLabel = spotAt(state.yardLine, defense),
-                        gainLabel = spotAt((state.yardLine + state.distance).coerceAtMost(100), defense),
+                        ballLabel = spotAt(board.yardLine, defense),
+                        gainLabel = spotAt((board.yardLine + board.distance).coerceAtMost(100), defense),
                         animate = false,
                         banner = change?.let { possessionBanner(it, offense.abbrev) },
                     )
@@ -274,7 +297,7 @@ fun LiveGameScreen(dynasty: Dynasty, store: DynastyStore, onDone: () -> Unit) {
             item {
                 SituationBlock("Play log", meta = if (plays.size == 1) "1 play" else "${plays.size} plays") {
                     (plays.size - 1 downTo maxOf(0, plays.size - 12)).forEach { i ->
-                        PlayLogEntry(downDistance = downAndDistance(plays[i]), text = plays[i].text, event = eventOf(plays, i))
+                        androidx.compose.runtime.key(i) { PlayLogRow(plays[i], eventOf(plays, i)) }
                     }
                 }
             }
@@ -356,13 +379,25 @@ private fun OffenseCall(ask: LiveGame.Ask.Offense, game: LiveGame, book: Playboo
     // His call drawn as he made it: the sheet's nearest play with his own details.
     val coordinators = named?.second?.takeIf { named.first == formation }?.let { PlayDiagram.asCalled(it, ask.suggested) }
     val late = ask.snap.state.let { it.quarter >= 4 || (it.quarter == 2 && it.secondsLeft <= 120) }
+    val state = remember(ask) { ask.snap.state.toPlayState() }
+    // The two audibles that go to the line with the call: his coordinator's
+    // with his call; with his own pick, the same rule's two, his to change.
+    val theirs = remember(ask) { named?.let { (f, p) -> PlayCallChoice.audibles(f, p, state, game.calling) }.orEmpty() }
+    var mine by remember(ask, formation, picked) {
+        mutableStateOf(picked?.let { PlayCallChoice.audibles(formation, it, state, game.calling) }.orEmpty())
+    }
     SituationBlock("Your call", meta = "Offense") {
         val shown = picked ?: coordinators
         PlayCallWindow(
             remember(formation, shown) { PlayDiagram.offense(formation, shown) },
             PlayCallChoice.windowTitle(picked, coordinators),
             picked, "Run this play",
-        ) { play -> game.answer(Playbooks.offense(formation, play)) }
+            under = {
+                val p = picked
+                if (p != null) AudiblesRow(formation, p, mine) { mine = it }
+                else if (coordinators != null) AudiblesRow(formation, named.second, theirs, onSwap = null)
+            },
+        ) { play -> game.answer(Playbooks.offense(formation, play), mine.map { Playbooks.offense(formation, it) }) }
         Text("Coordinator: " + (named?.let { "${it.first.name} - ${it.second.name}" } ?: "his own call"),
             style = NdTheme.type.body, color = c.chalk, modifier = Modifier.padding(top = NdTheme.spacing.m))
         val takeModifier = Modifier.fillMaxWidth().padding(top = NdTheme.spacing.s).tourAnchor(TourAnchor.LIVE_TAKE)
@@ -406,13 +441,24 @@ private fun DefenseCall(ask: LiveGame.Ask.Defense, game: LiveGame, book: Playboo
     var picked by remember(ask) { mutableStateOf<Play?>(null) }
     // His call drawn as he made it: the sheet's nearest play with his own details.
     val coordinators = named?.second?.takeIf { named.first == formation }?.let { PlayDiagram.asCalled(it, ask.suggested) }
+    val state = remember(ask) { ask.snap.state.toPlayState() }
+    // The leader's two alternates: the coordinator's with his call, or his own pick's, his to change.
+    val theirs = remember(ask) { named?.let { (f, p) -> PlayCallChoice.audibles(f, p, state, game.calling) }.orEmpty() }
+    var mine by remember(ask, formation, picked) {
+        mutableStateOf(picked?.let { PlayCallChoice.audibles(formation, it, state, game.calling) }.orEmpty())
+    }
     SituationBlock("Your call", meta = "Defense") {
         val shown = picked ?: coordinators
         PlayCallWindow(
             remember(formation, shown) { PlayDiagram.defense(formation, shown) },
             PlayCallChoice.windowTitle(picked, coordinators),
             picked, "Play this call",
-        ) { play -> game.answer(Playbooks.defense(formation, play)) }
+            under = {
+                val p = picked
+                if (p != null) AudiblesRow(formation, p, mine) { mine = it }
+                else if (coordinators != null) AudiblesRow(formation, named.second, theirs, onSwap = null)
+            },
+        ) { play -> game.answer(Playbooks.defense(formation, play), mine.map { Playbooks.defense(formation, it) }) }
         Text("Coordinator: " + (named?.let { "${it.first.name} - ${it.second.name}" } ?: "his own call"),
             style = NdTheme.type.body, color = c.chalk, modifier = Modifier.padding(top = NdTheme.spacing.m))
         val takeModifier = Modifier.fillMaxWidth().padding(top = NdTheme.spacing.s).tourAnchor(TourAnchor.LIVE_TAKE)
@@ -426,6 +472,50 @@ private fun DefenseCall(ask: LiveGame.Ask.Defense, game: LiveGame, book: Playboo
         }
         PlayChips("Pressure", formation.plays.filter { it.rushers > 0 }.map { it.name }, picked?.name) { n ->
             picked = formation.plays.first { it.name == n }
+        }
+    }
+}
+
+/**
+ * Under the play window: the two audibles that go to the line with [called].
+ * With [onSwap] (his own call) a tap on one lists the formation's other plays
+ * to swap it for; without (the coordinator's call) they are his coordinator's
+ * and go with it as they are.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AudiblesRow(formation: Formation, called: Play, audibles: List<Play>, onSwap: ((List<Play>) -> Unit)?) {
+    val c = NdTheme.colors
+    var swapping by remember(formation, called, audibles) { mutableStateOf<Int?>(null) }
+    Column(Modifier.padding(top = NdTheme.spacing.s)) {
+        if (audibles.isEmpty()) {
+            Text("No audible from this formation.", style = NdTheme.type.caption, color = c.chalkDim)
+            return@Column
+        }
+        if (onSwap == null) {
+            Text("Audibles: " + audibles.joinToString(", ") { it.name }, style = NdTheme.type.caption, color = c.chalkDim)
+            return@Column
+        }
+        Text("AUDIBLES - TAP ONE TO CHANGE IT", style = NdTheme.type.label, color = c.chalkDim,
+            modifier = Modifier.padding(bottom = NdTheme.spacing.xs))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(NdTheme.spacing.s),
+            verticalArrangement = Arrangement.spacedBy(NdTheme.spacing.s)) {
+            audibles.forEachIndexed { i, a ->
+                Chip(a.name, swapping == i, role = Role.Button) { swapping = if (swapping == i) null else i }
+            }
+        }
+        swapping?.let { at ->
+            Text("Swap ${audibles[at].name} for", style = NdTheme.type.caption, color = c.chalkDim,
+                modifier = Modifier.padding(top = NdTheme.spacing.s, bottom = NdTheme.spacing.xs))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(NdTheme.spacing.s),
+                verticalArrangement = Arrangement.spacedBy(NdTheme.spacing.s)) {
+                PlayCallChoice.swapOptions(formation, called, audibles).forEach { option ->
+                    Chip(option.name, false, role = Role.Button) {
+                        onSwap(PlayCallChoice.swap(audibles, at, option, called))
+                        swapping = null
+                    }
+                }
+            }
         }
     }
 }

@@ -153,6 +153,51 @@ class SaveMigrationTest {
     }
 
     @Test
+    fun `a save from before stages loads with no stages`() {
+        // A user's game from version 69: its plays knew no stages or summary.
+        val d = com.nflsim.engine.season.DynastyEngine.advance(dynasty())
+        val game = d.lastGame!!
+        val old = d.copy(lastGame = game.copy(playByPlay = game.playByPlay.map { it.copy(stages = emptyList(), summary = null) }))
+        val raw = cbor.encodeToByteArray(Envelope.serializer(), Envelope(69, old))
+        val out = ByteArrayOutputStream()
+        GZIPOutputStream(out).use { it.write(raw) }
+        val loaded = SaveFile.decode(out.toByteArray()).lastGame!!.playByPlay
+        assertTrue(loaded.isNotEmpty() && loaded.all { it.stages.isEmpty() && it.summary == null })
+    }
+
+    @Test
+    fun `a Grinder save from before reads takes Grinder's new passing, an Arcade save keeps its own`() {
+        // A save stores only tuning off the defaults, so a preset save from version 69
+        // holds the preset's passing figures as they were, built on the old defaults.
+        val t = com.nflsim.engine.tuning.TuningTable
+        val oldArcade = t.ARCADE.passing.copy(
+            baseCompletion = 0.888f + 0.03f, yacScale = 0.35f * 1.3f, depthPenaltyPerYard = 0.0203f * 0.8f)
+        val oldGrinder = t.GRINDER.passing.copy(baseCompletion = 0.888f - 0.04f, yacScale = 0.35f * 0.85f)
+        val moved = t.REALISTIC.passing.copy(baseCompletion = 0.86f)
+        fun load(preset: com.nflsim.engine.tuning.TuningTable): com.nflsim.engine.tuning.TuningTable {
+            val d = dynasty()
+            val old = d.copy(league = d.league.copy(tuning = preset))
+            val raw = cbor.encodeToByteArray(Envelope.serializer(), Envelope(69, old))
+            val out = ByteArrayOutputStream()
+            GZIPOutputStream(out).use { it.write(raw) }
+            return SaveFile.decode(out.toByteArray()).league.tuning
+        }
+        // Arcade's livelier passing is left as it was, by the user's call (2026-12-14).
+        assertEquals(oldArcade, load(t.ARCADE.copy(passing = oldArcade)).passing)
+        assertEquals(t.GRINDER.passing, load(t.GRINDER.copy(passing = oldGrinder)).passing)
+        // A figure the user moved himself is his, and stays.
+        assertEquals(moved, load(t.REALISTIC.copy(passing = moved)).passing)
+    }
+
+    @Test
+    fun `a played game keeps its stages through a save`() {
+        val d = com.nflsim.engine.season.DynastyEngine.advance(dynasty())
+        val plays = d.lastGame!!.playByPlay
+        assertTrue(plays.any { it.stages.isNotEmpty() }, "the week told no stages to save")
+        assertEquals(plays, SaveFile.decode(SaveFile.encode(d)).lastGame!!.playByPlay)
+    }
+
+    @Test
     fun `a figure his agent named survives a save`() {
         val d = dynasty()
         val man = d.league.players.first { it.teamId != null }

@@ -38,6 +38,7 @@ data class TuningTable(
     val needs: Needs = Needs(),
     val honours: Honours = Honours(),
     val scouting: Scouting = Scouting(),
+    val preSnap: PreSnap = PreSnap(),
 ) {
     @Serializable
     data class Passing(
@@ -53,16 +54,19 @@ data class TuningTable(
          * Completion probability at a dead-even matchup, before depth, in fair
          * weather. Raised from 0.83 with the depth penalty when the league was
          * set to throw more and complete shorter (SPEC 13.2's attempts band).
+         * Lowered to 0.79 (Pass 31) when the progression began finding the
+         * open man on a covered first read, with a lighter depth penalty and
+         * more after the catch so the yards stay where they were.
          */
-        val baseCompletion: Float = 0.888f,
+        val baseCompletion: Float = 0.79f,
         /** Completion penalty per yard of intended air distance. */
-        val depthPenaltyPerYard: Float = 0.0203f,
+        val depthPenaltyPerYard: Float = 0.0125f,
         /** Multiplier on completion when the quarterback is pressured. */
         val pressureCompletionMult: Float = 0.62f,
         val interceptionBase: Float = 0.021f,
         /** How much a badly-lost route matchup raises interception odds. */
         val interceptionCoverageScale: Float = 0.042f,
-        val yacScale: Float = 0.35f,
+        val yacScale: Float = 0.50f,
         val throwawayRate: Float = 0.34f,
         /** Pass rush: the better of power and finesse counts this much, the other the rest. */
         val rushBlendStrong: Float = 0.65f,
@@ -85,10 +89,15 @@ data class TuningTable(
          * for a quick throw, an intermediate one and a deep one. A back
          * catches flats and checkdowns; nobody throws a go route to a
          * fullback (SPEC 12: the play caller holds no numbers of its own).
+         * These name read 1 only: the progression (Pass 31) takes about a
+         * fifth of throws past it to whoever is open, which favours a club's
+         * best receiver, and an audible throws to its play sheet's man - so
+         * the coordinator's first reads lean off the top receiver to keep
+         * who catches the ball where it was.
          */
-        val targetsQuick: List<Float> = listOf(0.21f, 0.15f, 0.10f, 0.24f, 0.30f),
-        val targetsMiddle: List<Float> = listOf(0.29f, 0.23f, 0.16f, 0.23f, 0.09f),
-        val targetsDeep: List<Float> = listOf(0.44f, 0.29f, 0.13f, 0.13f, 0.01f),
+        val targetsQuick: List<Float> = listOf(0.16f, 0.14f, 0.10f, 0.28f, 0.32f),
+        val targetsMiddle: List<Float> = listOf(0.22f, 0.21f, 0.17f, 0.29f, 0.11f),
+        val targetsDeep: List<Float> = listOf(0.37f, 0.29f, 0.16f, 0.17f, 0.01f),
         /** Completion: what quarterback accuracy and receiver separation count for. */
         val accuracyWeight: Float = 0.35f,
         val separationWeight: Float = 0.45f,
@@ -142,6 +151,36 @@ data class TuningTable(
         val catchAndRunYards: Int = 20,
         /** A stop route's breakaway chance, as a share of an in-stride catch's. */
         val stopRouteBreakaway: Float = 0.42f,
+        /**
+         * The progression (SPEC 5): how many reads a quarterback gets through
+         * before he must throw - [cleanReads] in a clean pocket, [pressuredReads]
+         * with the rush on him, each plus [readsPerProcessing] a point of his
+         * Awareness and Play Recognition (averaged) over 70, rounded at random.
+         */
+        val cleanReads: Float = 3.0f,
+        val pressuredReads: Float = 1.0f,
+        val readsPerProcessing: Float = 0.03f,
+        /**
+         * He throws to the first read whose separation, as he sees it, is at
+         * least [openBar]. He sees it with an error of sd [readNoise] at
+         * Awareness 70, scaled by (100 - Awareness) / 30.
+         */
+        val openBar: Float = 4f,
+        val readNoise: Float = 4f,
+        /** How many points below 100 Awareness make one [readNoise]: the error is readNoise x (100 - Awareness) / this. */
+        val readNoiseRange: Float = 30f,
+        /** On third and fourth down, a read short of the sticks looks this much worse to him. */
+        val shortOfSticks: Float = 4f,
+        /**
+         * Locking on: the chance he never leaves read 1, [lockOnBase] at a
+         * processing average of [lockOnNone] less [lockOnRange] (50), falling
+         * to none at [lockOnNone] (80).
+         */
+        val lockOnBase: Float = 0.25f,
+        val lockOnNone: Float = 80f,
+        val lockOnRange: Float = 30f,
+        /** A read this deep or shallower is a checkdown: caught standing, told as one. */
+        val checkdownAirYards: Int = 3,
     )
 
     @Serializable
@@ -278,6 +317,31 @@ data class TuningTable(
         val coverageWeight: Float = 1.10f,
         /** Separation each deep defender beyond the first takes off a deep route. */
         val deepHelp: Float = 3.2f,
+        /**
+         * Separation a covered read seems to have when the quarterback misread
+         * the coverage before the snap: why a disguise throws interceptions.
+         */
+        val misreadCushion: Float = 8f,
+        /**
+         * Interception chance added to a throw he made only because the misread
+         * made its man look open (true separation under the bar): he threw into
+         * the coverage he didn't see.
+         */
+        val fooledInterception: Float = 0.05f,
+        /**
+         * Jumping the route: against zone, on a throw [jumpMinAirYards] to
+         * [jumpMaxAirYards] deep, the underneath defender highest in Play
+         * Recognition breaks on it with a chance of [jumpBase] plus
+         * [jumpPerPoint] a point his Play Recognition beats the passer's
+         * accuracy, at most [jumpMax]; a jump takes [jumpPenalty] off the
+         * receiver's separation.
+         */
+        val jumpBase: Float = 0.04f,
+        val jumpPerPoint: Float = 0.004f,
+        val jumpMax: Float = 0.15f,
+        val jumpPenalty: Float = 10f,
+        val jumpMinAirYards: Int = 4,
+        val jumpMaxAirYards: Int = 16,
     )
 
     @Serializable
@@ -459,6 +523,17 @@ data class TuningTable(
         val boxLoadDistance: Int = 3,
         val boxLightDistance: Int = 12,
         val boxGoalYards: Int = 12,
+        /**
+         * The audibles a coordinator hands over (the reads design): a throw of
+         * this many air yards counts as intermediate (a run's answer to a light
+         * box, when it has no play-action), a defence prefers a family switch
+         * that adds to the box with this many or fewer to go, and a sneak is an
+         * answer only on this many or fewer.
+         */
+        val audibleIntermediateMin: Int = 7,
+        val audibleIntermediateMax: Int = 18,
+        val audibleShortYardage: Int = 3,
+        val audibleSneakDistance: Int = 1,
     )
 
     /**
@@ -1109,6 +1184,13 @@ data class TuningTable(
          */
         val draftNeedTaken: Float = 0.5f,
         /**
+         * Overall points a prospect is marked down for each man a club's room
+         * at his position stands at or past its usual size (with those it has
+         * drafted already): a club with six backs takes another only if he is
+         * far the best left.
+         */
+        val draftFullRoom: Float = 4f,
+        /**
          * Times a prospect's exposure, setting how well clubs read the board.
          * Above 1 they scout better than the league does and the best players
          * go first; at 0 the board is a lottery.
@@ -1564,6 +1646,98 @@ data class TuningTable(
         val budgetRange: Float = 0.45f,
         val spreadWidth: Float = 6f,
         val leftover: Float = 0.08f,
+    )
+
+    /**
+     * Before the snap (SPEC 5.3): the look a defence shows, the quarterback's
+     * read of it, his audible, and the defensive leader's answer. One fit
+     * table judges both sides: positive suits the offence.
+     */
+    @Serializable
+    data class PreSnap(
+        /** Chance a defence disguises at a secondary of 70 Discipline and Play Recognition. */
+        val disguiseBase: Float = 0.30f,
+        /** Disguise chance per point of the secondary's average above 70. */
+        val disguiseRating: Float = 0.010f,
+        /** The most often a defence disguises. */
+        val disguiseMax: Float = 0.60f,
+        /** Of the disguises that aren't a creeper (a blitz shown as coverage), the share that show a blitz and drop (a sim) rather than rotate. */
+        val simShare: Float = 0.35f,
+        /** How often an undisguised look is read right, whoever reads it. */
+        val undisguisedReadRate: Float = 0.97f,
+        /** Logit of reading a disguise right at a quarterback of 70 against a disguise of no strength. */
+        val readBase: Float = 0.9f,
+        /** Logit per point of the quarterback's Play Recognition and Awareness above 70. */
+        val readSkill: Float = 0.06f,
+        /** Logit a full-strength disguise takes off the read (strength runs 0 to 1). */
+        val disguiseWeight: Float = 1.6f,
+        /** A disguise's strength runs 0 to 1 from a secondary of [disguiseFloor] to [disguiseFloor] + [disguiseRange] (Discipline and Play Recognition, averaged). */
+        val disguiseFloor: Float = 50f,
+        val disguiseRange: Float = 50f,
+        // The fit table (PreSnap.fit), in tenths of a chance of a successful
+        // play, measured from what the engine pays (Pass 31 in CALIBRATION.md).
+        /** Fit per man the box is light (or heavy) of what the personnel can block (PreSnap.blockers), for a run; a pass gets the other side of it, scaled by passBoxShare. */
+        val fitBoxPerMan: Float = 0.31f,
+        /** The share of a box's fit a pass takes, the other way round. */
+        val passBoxShare: Float = 0.4f,
+        /** How often a quarterback expects a blitz: the fit weighs a blitz, or its absence, against this. */
+        val blitzRate: Float = 0.28f,
+        /** How often he expects man coverage. */
+        val manRate: Float = 0.41f,
+        /** How many deep defenders he expects. */
+        val deepDefenders: Float = 2.2f,
+        /** Fit of a quick pass or a screen against a blitz (and what it loses when none comes). */
+        val fitQuickVsBlitz: Float = 0.25f,
+        /** Air yards from which a pass counts as a deep shot in the fit table. */
+        val deepAirYards: Int = 18,
+        /** Fit a deep pass loses against a blitz. */
+        val fitDeepVsBlitz: Float = 0.3f,
+        /** Fit of a deep pass per deep defender fewer than expected. */
+        val fitDeepPerSafety: Float = 0.1f,
+        /** Fit of a man-beater (slant, crosser) against man, and of a route that stops against zone. */
+        val fitCoverageBeater: Float = 0.2f,
+        /** A run against a blitz: the rush runs itself out of the play. */
+        val fitRunVsBlitz: Float = 0.26f,
+        /**
+         * Yards a down at which a run and a pass are even (yards to go over the
+         * downs left, third down counting as one). The engine's crossover
+         * measures 4.3; at that a quarterback checks first-and-ten passes into
+         * runs the coordinator already calls at his own rate, and the league's
+         * mix tips to the run.
+         */
+        val runYardsFree: Float = 3.7f,
+        /** Fit a run gains per yard a down needs short of runYardsFree, and loses per yard beyond it. */
+        val fitRunPerYardNeeded: Float = 0.33f,
+        /** Yards a down past which a run looks no worse. */
+        val runYardsCap: Float = 10f,
+        /** How much better an audible must look than the call before he switches. */
+        val audibleBar: Float = 0.6f,
+        /** Judgment noise (sd of a fit) at Awareness 70; it scales with how far below 100 he is. */
+        val judgmentNoise: Float = 0.2f,
+        /** How many points below 100 Awareness make one [judgmentNoise]. */
+        val judgmentNoiseRange: Float = 30f,
+        /** Logit of the leader reading the offence right when he and the quarterback are even. */
+        val leaderReadBase: Float = 1.0f,
+        /** Logit per point of the leader's Play Recognition and Awareness above the quarterback's Awareness. */
+        val leaderSkill: Float = 0.06f,
+        /** How much better an alternate must look before the leader switches. */
+        val leaderBar: Float = 0.55f,
+        // A staff that has read the offence's tendency (SPEC 5.4), per unit of
+        // how far it has read it (its adaptation over Adaptation's window, so
+        // already scaled by the head coach's adjustments).
+        /** Added to the chance it disguises the look it loaded for the tendency. */
+        val adaptDisguise: Float = 0.8f,
+        /**
+         * Added to that disguise's strength (0 to 1 before this). A staff rated
+         * 100 against an offence that only runs hides its loaded box past
+         * almost any quarterback: SPEC 5.4's 0.2-0.35 yards a carry it takes
+         * off such an offence needs it, since a box read right is checked out of.
+         */
+        val adaptStrength: Float = 1.5f,
+        /** Logit added to its leader reading a check out of the tendency right. */
+        val adaptLeaderRead: Float = 1.5f,
+        /** Taken off its leader's bar for answering that check. */
+        val adaptLeaderBar: Float = 0.6f,
     )
 
     companion object {

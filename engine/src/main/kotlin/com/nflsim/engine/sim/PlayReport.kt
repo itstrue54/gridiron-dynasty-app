@@ -10,6 +10,39 @@ import com.nflsim.engine.tuning.TuningTable
  */
 object PlayReport {
 
+    /**
+     * The short line under a snap's result (SPEC 5.3): an audible, a disguise
+     * seen through or bitten on, the leader's answer, and which read the ball
+     * went to when it wasn't simply the first. Null when the snap was routine.
+     */
+    fun summary(pre: PreSnapResult?, result: PlayResult, offenseScheme: String): String? {
+        val bits = mutableListOf<String>()
+        // A disguise seen through is context for something that happened, not news on its own.
+        var notable = false
+        if (pre != null) {
+            if (pre.audibled) { bits += "Audibled to " + offenseCall(pre.offense, offenseScheme).substringAfter(" - "); notable = true }
+            if (pre.disguise != Disguise.NONE) {
+                bits += (if (pre.misread) "Fooled by the " else "Saw the ") + pre.disguise.label
+                if (pre.misread) notable = true
+            }
+            if (pre.answered) pre.leader?.let { bits += "${it.lastName} answered"; notable = true }
+        }
+        val call = pre?.offense
+        val thrown = result.log["readThrown"]?.toInt() ?: 0
+        if (call is OffensivePlayCall.Pass && thrown >= 1) {
+            val of = result.log["readsOrdered"]?.toInt() ?: ReadOrder.forCall(call).size
+            when {
+                result.log["lockedOn"] != null -> { bits += "Locked on to read 1"; notable = true }
+                // One look under pressure is just a throw (the read.forced line holds back the same way).
+                result.log["forced"] != null && (result.log["readsSeen"]?.toInt() ?: 0) > 1 ->
+                    { bits += "Forced read $thrown"; notable = true }
+                thrown > 1 -> { bits += "Read $thrown of $of"; notable = true }
+            }
+            if (result.log["jumped"] != null) { bits += "Route jumped"; notable = true }
+        }
+        return bits.takeIf { notable }?.joinToString(" · ")
+    }
+
     /** An offensive call by its playbook name - "Shotgun Doubles - Double Slants" - or what it was. */
     fun offenseCall(call: OffensivePlayCall, schemeId: String): String =
         runCatching { Playbooks.nameOf(Playbooks.forScheme(schemeId), call) }.getOrNull()

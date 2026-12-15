@@ -2753,3 +2753,39 @@ A punt names the man who fielded it, returned or fair caught. The words come fro
 **Decision.** A drawn diagram (`PlayDiagram`, drawn by `PlayDiagramView`) at the top of the call, built from the play sheet as it is. The engine keeps personnel and concepts, not where each man stands, so the alignment is a picture read from the personnel group and the formation's name (Shotgun, Pistol, I-Form, Trips, Bunch, Wing, Empty). What it does not invent is the call: the highlighted first read is the man the engine throws to (`skillPlayers` order, `target` coerced to the list), kept-in blockers number the play's `protect`, blitz arrows its extra rushers and the deep men its coverage's `deepDefenders`; tests hold this over every play in every book. The layout is a pure function in `:app`, not geometry in the playbook JSON: route shapes are presentation, and a new play in a book draws without new art. Picking a play now only draws it and a confirm button snaps it; the coordinator's call, spike and kneel stay one tap so a hurried coach is not slowed.
 
 **Consequences.** One more tap for a play of his own. A formation whose name carries no alignment word lines up in a plain default. No engine, tuning or save change.
+
+
+## ADR-0xx — Reads at the line: two audibles a call, a leader on defence, one table to judge them, their own stream
+
+**Context.** A pass was one throw to one named man, open or not, and nobody adjusted before the snap, so Play Recognition and Awareness did little on the field and a veteran passer played like a rookie. The user asked that the quarterback read the defence and audible, that a defensive leader answer at the line, that the quarterback go through his reads after the snap, and that all of it be how every game in the league plays, not a setting.
+
+**Decision.** A pre-snap stage in the locked pipeline (SPEC 1.1, §5.3a) and a read loop inside the pass resolver (§5.7a), rather than a tick-based snap clock (a new resolver) or re-targeting a throw after the fact (a progression with nothing to tell). The choices inside it:
+- **Two audibles a call, from the call's own sheet, with no dice** (`playbook.Audibles`). The quarterback's two come from the call's formation and the leader's two from its front, so each has a playbook name and the play window the user calls from shows the same two the engine uses. Which sheet play answers which look is fixed by a few thresholds in `TuningTable.Calling` (an intermediate throw is 7-18 air yards, short yardage is 3 or fewer to go, a sneak answers 1 or fewer, no screen inside the field's screen line). They were constants beside the code at first; the final review moved them into the table, because the play caller holds no numbers of its own (SPEC 12) and the audible picker is the same coordinator's choice. The app's play window reads the same league tuning, so it still shows the engine's two.
+- **The defensive leader is a man on the field**: the linebacker or safety highest in Play Recognition and Awareness, a lineman or corner only if neither is on. A defence's adjustments come from whoever is out there, so a hurt leader's backup reads worse.
+- **One fit table judges both sides** (`PreSnap.fit`). The quarterback picks the option that fits the look he believes in best; the leader picks the alternate that fits the offence he believes in worst. Their skill is how often they believe the truth and how noisy their judgment is, not a separate table each.
+- **Its own stream.** The stage draws only from the game's `split("presnap")`, the same number of draws on every snap, so a `SnapCaller` that returns every suggestion still plays draw for draw as the coordinators would. A user's call of his own changes his game and no other.
+- **The log names what ran.** `offenseCall` and `defenseCall` are the calls after any audible, and the real defence rather than its look. The stages tell the audible and the misread, so the names under a result never contradict its story.
+
+**Consequences.** Every snap in the league draws a few more numbers, so every seeded game plays differently from before 1.1. Tests that pin a seed's exact outcome were followed, not re-baselined blind, and the bands were tuned back (CALIBRATION.md Pass 31): completion's base and depth penalty, the catch's run after, and the coordinators' read-1 shares moved. Save version 70 adds the stages to `PlayLog`; old logs have none. The play-call window's highlighted first read is now read 1 of up to four, numbered from the engine's `ReadOrder`.
+
+## ADR-0xx — The audible's fit table is measured, centred, and prices no kind of play
+
+**Context.** The fit table's start values were guesses: a quick throw against a blitz, a stop route against zone. With them a game audibled on more than half its snaps, the league ran 36 times a game and threw 20, and audibles cost their offences. Replaying each snap's call and its two audibles on the same dice showed the bonuses were ones the resolution never paid.
+
+**Decision.** The fit is in tenths of a chance of a successful play, with each weight measured from about 22,000 paired replays. A box is light or heavy against what the personnel can block (five linemen, the tight ends, the backs but the carrier), not against seven. Each part of a look counts against how often it comes (a blitz against `blitzRate`, man against `manRate`, the deep men against `deepDefenders`), so the table weighs what is unusual about this look.
+
+It has no term for what a kind of play is worth on any look. Measured honestly a quick throw is below a run on any look, but with that term the quarterback checked nine in ten quick throws into runs and wrecked the run/pass mix. The coordinator's call already prices what a kind of play is worth, so the quarterback weighs only the look.
+
+**Consequences.** Audibles run at about one snap in nine, near football's rate, and gain their offences a little rather than costing them. A check into the quick game is rarer than one into a run, because the quick game's edge on a blitz is small in this engine. A change to the resolution that moves what a look pays should be re-measured into the table, not guessed.
+
+## ADR-0xx — A staff that has read a tendency loads for it knowingly
+
+**Context.** SPEC 5.4 promises that a predictable offence is punished: a staff rated 100 takes 0.2–0.35 yards a carry off an offence that runs nine times in ten. With audibles that broke. The staff loaded the box, the quarterback read the loaded box and checked out of the run, and `AdaptationTest` measured 5.04 yards a carry against 5.03 for a staff that never adapted.
+
+**Decision.** A defence that loads the box against a run-heavy offence, or blitzes a pass-heavy one, because its staff has read the tendency does so knowingly (`TuningTable.preSnap.adapt*`):
+- It disguises that look more often and better, by how far it has adapted (already scaled by the head coach's adjustments). A loaded box shows a man fewer until late.
+- Its leader reads a check out of the tendency better and answers it sooner.
+
+The alternatives were to keep audibles off the adapted look, which would be a rule nobody on a field follows, or to drop the promise, which would undo the reason predictable coordinators lose.
+
+**Consequences.** The promise holds with `AdaptationTest` unedited: 4.78 yards a carry against 5.05 for a staff that never adapts. The league disguises more (35% to 41% of snaps) and quarterbacks are fooled more often, mostly against clubs that adapt well, which makes the head coach's adjustments rating worth more than before.

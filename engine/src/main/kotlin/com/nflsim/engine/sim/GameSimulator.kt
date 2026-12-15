@@ -156,11 +156,23 @@ class GameSimulator(
     /** How the plays are worded (SPEC 10.4): its own stream, so words never move a snap. */
     private var words: Rng = com.nflsim.engine.rng.SplitMixRng(0L)
 
+    /**
+     * The line before each snap (SPEC 5.3): disguises, reads, audibles. Its
+     * own stream, so the coordinators' calls draw as they always have and a
+     * caller taking every suggestion plays the game draw for draw.
+     */
+    private var presnap: Rng = com.nflsim.engine.rng.SplitMixRng(0L)
+
+    /** What happened at the line and in the progressions, for calibration (SPEC 13.2). */
+    internal var preSnapTally: PreSnapTally = PreSnapTally()
+        private set
+
     fun simulate(rng: Rng): GameResult {
         // Its own stream, so a game nobody is hurt in plays exactly as before.
         injuryRng = rng.split("injuries")
         words = rng.split("narration")
         sideline = rng.split("out-of-bounds")
+        presnap = rng.split("presnap")
         // Coin toss. The team that defers gets the ball out of the half.
         val awayReceivesFirst = rng.nextBoolean()
         val firstReceiver = if (awayReceivesFirst) Side.AWAY else Side.HOME
@@ -285,11 +297,14 @@ class GameSimulator(
             kicker = SpecialTeams.kickerFor(kicking.offDepth), kickScheme = kicking.offScheme,
             matchup = KickMatchup(returnEdge = units(receiving).kickReturnEdge(units(kicking), tuning.specialTeams)),
             narration = words)
+        val said = kickedOff(state)
         // Fielded near the goal line, so the return is about the spot it reaches.
-        if (!kick.touchback) creditReturn(returner, kick.spot, punt = false, units(kicking).kickCoverage, rng)
+        // A kick the game never plays (worked out only to keep the draws) is
+        // nobody's return and nobody's tackle.
+        if (!kick.touchback && said) creditReturn(returner, kick.spot, punt = false, units(kicking).kickCoverage, rng)
         val next = state.copy(possession = receiver, yardLine = kick.spot, down = 1, distance = 10)
         // In the play-by-play as the receiving club's, where it leaves the ball: first and ten.
-        if (kickedOff(state)) log(next, kick.narrative, PlayKind.KICKOFF)
+        if (said) log(next, kick.narrative, PlayKind.KICKOFF)
         return next
     }
 
@@ -635,15 +650,34 @@ class GameSimulator(
         val suggestedOff = PlayCaller.offense(adapted, rng)
         val suggestedDef = PlayCaller.defense(adapted, rng)
         val snap = if (caller != null && callerSide != null) Snap(state, callerSide, playByPlay.toList()) else null
-        val offCall = if (snap != null && offense == callerSide) caller!!.offense(snap, suggestedOff) else suggestedOff
-        val defCall = if (snap != null && offense != callerSide) caller!!.defense(snap, suggestedDef) else suggestedDef
+        val calledOff = if (snap != null && offense == callerSide) caller!!.offense(snap, suggestedOff) else suggestedOff
+        val calledDef = if (snap != null && offense != callerSide) caller!!.defense(snap, suggestedDef) else suggestedDef
+
+        // Each call goes to the line with two audibles from its own formation or front (SPEC 5.3).
+        val offAudibles = audibles(offTeam.team.offenseScheme, calledOff, playState).let { suggested ->
+            if (snap != null && offense == callerSide) PreSnap.offered(calledOff, caller!!.offenseAudibles(snap, calledOff, suggested), suggested)
+            else suggested
+        }
+        val defAudibles = alternates(defTeam.team.defenseScheme, calledDef, playState).let { suggested ->
+            if (snap != null && offense != callerSide) PreSnap.offered(calledDef, caller!!.defenseAudibles(snap, calledDef, suggested), suggested)
+            else suggested
+        }
+        val atLine = adapted.copy(
+            offense = OffenseUnit.from(offDepth, calledOff.personnel, offTeam.offScheme),
+            defense = DefenseUnit.from(defDepth, calledDef.front, defTeam.defScheme),
+        )
+        val pre = PreSnap.resolve(atLine, calledOff, offAudibles, calledDef, defAudibles, presnap)
+        val offCall = pre.offense
+        val defCall = pre.defense
 
         val ctx = adapted.copy(
             offense = OffenseUnit.from(offDepth, offCall.personnel, offTeam.offScheme),
             defense = DefenseUnit.from(defDepth, defCall.front, defTeam.defScheme),
         )
         watch(offense, offCall, defCall)
-        val result = PlaySimulator.simPlay(ctx, offCall, defCall, rng)
+        val result = PlaySimulator.simPlay(ctx, offCall, defCall, rng, pre)
+        if (result.penalty?.type?.preSnap != true && (offCall is OffensivePlayCall.Run || offCall is OffensivePlayCall.Pass))
+            preSnapTally = preSnapTally.add(pre, result)
         val hurtBefore = injuries.size
         snap(ctx, offTeam, defTeam, state.quarter)
         val standout = PlayReport.standout(result, result.penalty?.type?.onOffense == false, tuning.passing)
@@ -660,12 +694,18 @@ class GameSimulator(
                 }
             }
         }
+        // A flag before the snap stops it before anybody reads anything, so
+        // no audible was told: the log names the calls as they were called.
+        val flaggedEarly = result.penalty?.type?.preSnap == true
         log(
             state, result.log.narrative + (result.penalty?.let { " (${it.description})" } ?: ""),
-            offenseCall = PlayReport.offenseCall(offCall, offTeam.team.offenseScheme),
-            defenseCall = PlayReport.defenseCall(defCall, defTeam.team.defenseScheme),
+            offenseCall = PlayReport.offenseCall(if (flaggedEarly) calledOff else offCall, offTeam.team.offenseScheme),
+            defenseCall = PlayReport.defenseCall(if (flaggedEarly) calledDef else defCall, defTeam.team.defenseScheme),
             defender = standout,
             injured = injuries.drop(hurtBefore),
+            stages = if (flaggedEarly) emptyList() else pre.stages + result.log.stages,
+            summary = if (flaggedEarly) null
+                else PlayReport.summary(pre, result, offTeam.team.offenseScheme),
         )
         return PlayOutcomeBundle(result, offCall is OffensivePlayCall.Pass, offCall)
     }
@@ -1018,6 +1058,8 @@ class GameSimulator(
         defenseCall: String? = null,
         defender: Pair<Int, DefenderPlay>? = null,
         injured: List<Injury> = emptyList(),
+        stages: List<String> = emptyList(),
+        summary: String? = null,
     ) {
         if (text.isBlank()) return
         playByPlay += PlayLog(
@@ -1026,8 +1068,18 @@ class GameSimulator(
             homeScore = state.homeScore, awayScore = state.awayScore, text = text, kind = kind,
             offenseCall = offenseCall, defenseCall = defenseCall,
             defender = defender?.first, defenderPlay = defender?.second, injured = injured,
+            stages = stages, summary = summary,
         )
     }
+
+    /** A club's audibles for [call], from its book; none when the scheme has no book or the call isn't on it. */
+    private fun audibles(scheme: String, call: OffensivePlayCall, state: PlayState): List<OffensivePlayCall> =
+        runCatching { com.nflsim.engine.playbook.Audibles.offense(com.nflsim.engine.playbook.Playbooks.forScheme(scheme), call, state, tuning.calling) }
+            .getOrDefault(emptyList())
+
+    private fun alternates(scheme: String, call: DefensivePlayCall, state: PlayState): List<DefensivePlayCall> =
+        runCatching { com.nflsim.engine.playbook.Audibles.defense(com.nflsim.engine.playbook.Playbooks.forScheme(scheme), call, state, tuning.calling) }
+            .getOrDefault(emptyList())
 
     companion object {
         /** The rules, not a tuning: two timeouts a side in each overtime period, three each half. */
@@ -1058,3 +1110,33 @@ internal fun coachFlags(discipline: Int?, t: com.nflsim.engine.tuning.TuningTabl
  */
 internal fun coachEdge(rating: Int?, per100: Float, t: com.nflsim.engine.tuning.TuningTable.Staff): Float =
     if (rating == null) 0f else per100 * (rating - t.coachMean) / 100f
+
+/** Counts from the line and the progressions over a game, for calibration (SPEC 13.2). */
+internal data class PreSnapTally(
+    val snaps: Int = 0,
+    val audibles: Int = 0,
+    val answers: Int = 0,
+    val disguised: Int = 0,
+    val misreads: Int = 0,
+    val throws: Int = 0,
+    val readsSeen: Int = 0,
+    val pastFirstRead: Int = 0,
+) {
+    fun add(pre: PreSnapResult, result: PlayResult): PreSnapTally {
+        val thrown = result.log["readThrown"]?.toInt() ?: 0
+        val seen = result.log["readsSeen"]?.toInt()
+        return copy(
+            snaps = snaps + 1,
+            audibles = audibles + if (pre.audibled) 1 else 0,
+            answers = answers + if (pre.answered) 1 else 0,
+            disguised = disguised + if (pre.disguise != Disguise.NONE) 1 else 0,
+            misreads = misreads + if (pre.disguise != Disguise.NONE && pre.misread) 1 else 0,
+            throws = throws + if (thrown >= 1 && seen != null) 1 else 0,
+            readsSeen = readsSeen + if (thrown >= 1 && seen != null) seen else 0,
+            pastFirstRead = pastFirstRead + if (thrown > 1) 1 else 0,
+        )
+    }
+
+    operator fun plus(o: PreSnapTally) = PreSnapTally(snaps + o.snaps, audibles + o.audibles, answers + o.answers,
+        disguised + o.disguised, misreads + o.misreads, throws + o.throws, readsSeen + o.readsSeen, pastFirstRead + o.pastFirstRead)
+}

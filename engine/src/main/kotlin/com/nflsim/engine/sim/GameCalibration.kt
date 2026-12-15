@@ -113,6 +113,11 @@ object GameCalibration {
         var passTds = 0; var carryFumbles = 0
         var fourthAtt = 0; var tdPlays = 0; var longTds = 0; var gains20 = 0; var gains40 = 0
         var played = 0
+        var line = PreSnapTally()
+        // Who the ball goes to: targets by position, and the most-targeted
+        // man's share of his club's targets in each team-game.
+        var targetsWr = 0; var targetsTe = 0; var targetsRb = 0; var targetsAll = 0
+        var topShareSum = 0.0; var topShareGames = 0
 
         repeat(games) {
             val h = rng.nextInt(teams.size)
@@ -122,9 +127,10 @@ object GameCalibration {
             // Measured as the regular season plays: a tie goes to its overtime.
             // And in the weather a season brings: every week of it, in turn.
             val stream = rng.split("game=$it")
-            val result = GameSimulator(teams[h], teams[a], tuning, overtime = Overtime.REGULAR_SEASON,
+            val sim = GameSimulator(teams[h], teams[a], tuning, overtime = Overtime.REGULAR_SEASON,
                 weather = Weather.draw(teams[h].team.stadium, it % 18 + 1, stream.split("weather")))
-                .simulate(stream)
+            val result = sim.simulate(stream)
+            line += sim.preSnapTally
 
             played++
             result.drives.forEach { d ->
@@ -148,6 +154,23 @@ object GameCalibration {
                 picks += b.passInterceptions
             }
             passTds += result.boxScore.players.values.sumOf { it.passTouchdowns }
+            result.boxScore.players.entries.filter { it.value.targets > 0 }
+                .map { (id, line) -> league.player(com.nflsim.engine.model.PlayerId(id)) to line.targets }
+                .also { targeted ->
+                    targeted.forEach { (p, n) ->
+                        targetsAll += n
+                        when (p.position) {
+                            com.nflsim.engine.model.Position.WR -> targetsWr += n
+                            com.nflsim.engine.model.Position.TE -> targetsTe += n
+                            com.nflsim.engine.model.Position.RB, com.nflsim.engine.model.Position.FB -> targetsRb += n
+                            else -> {}
+                        }
+                    }
+                    targeted.groupBy { it.first.teamId }.values.forEach { club ->
+                        val total = club.sumOf { it.second }
+                        if (total > 0) { topShareSum += club.maxOf { it.second }.toDouble() / total; topShareGames++ }
+                    }
+                }
             // Long plays, read off the log: a snap's gain is the next snap's
             // spot, and a touchdown's length is where it started.
             result.playByPlay.zipWithNext().forEach { (a, b) ->
@@ -230,6 +253,19 @@ object GameCalibration {
             CalibrationMetric("DRIVES", "fourth-down attempts per team", fourthAtt / teamGames, 0.0, 99.0, "%.2f", diagnostic = true),
             CalibrationMetric("DRIVES", "turnovers on downs per team", downsLost / teamGames, 0.0, 99.0, "%.2f", diagnostic = true),
         )
-        return CalibrationReport(plays, carries, attempts, metrics + diagnostics)
+        val all = targetsAll.coerceAtLeast(1).toDouble()
+        val targets = listOf(
+            CalibrationMetric("TARGETS", "share to WR", targetsWr / all, 0.0, 1.0, "%.3f", diagnostic = true),
+            CalibrationMetric("TARGETS", "share to TE", targetsTe / all, 0.0, 1.0, "%.3f", diagnostic = true),
+            CalibrationMetric("TARGETS", "share to RB", targetsRb / all, 0.0, 1.0, "%.3f", diagnostic = true),
+            CalibrationMetric("TARGETS", "top target's share", topShareSum / topShareGames.coerceAtLeast(1), 0.0, 1.0, "%.3f", diagnostic = true),
+            CalibrationMetric("PRESNAP", "audible rate", line.audibles / line.snaps.coerceAtLeast(1).toDouble(), 0.0, 1.0, "%.3f", diagnostic = true),
+            CalibrationMetric("PRESNAP", "leader answer rate", line.answers / line.snaps.coerceAtLeast(1).toDouble(), 0.0, 1.0, "%.3f", diagnostic = true),
+            CalibrationMetric("PRESNAP", "disguise rate", line.disguised / line.snaps.coerceAtLeast(1).toDouble(), 0.0, 1.0, "%.3f", diagnostic = true),
+            CalibrationMetric("PRESNAP", "misread share of disguises", line.misreads / line.disguised.coerceAtLeast(1).toDouble(), 0.0, 1.0, "%.3f", diagnostic = true),
+            CalibrationMetric("PRESNAP", "mean reads seen", line.readsSeen / line.throws.coerceAtLeast(1).toDouble(), 0.0, 4.0, "%.2f", diagnostic = true),
+            CalibrationMetric("PRESNAP", "share thrown past read 1", line.pastFirstRead / line.throws.coerceAtLeast(1).toDouble(), 0.0, 1.0, "%.3f", diagnostic = true),
+        )
+        return CalibrationReport(plays, carries, attempts, metrics + diagnostics + targets)
     }
 }
