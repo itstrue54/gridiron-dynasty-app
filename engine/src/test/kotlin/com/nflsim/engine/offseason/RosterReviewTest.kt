@@ -99,6 +99,18 @@ class RosterReviewTest {
     }
 
     @Test
+    fun `an overpaid big deal whose release costs more in dead money than it saves is not released`() {
+        // The old value cut's case, but most of the deal is bonus still to come: cutting him books more than it saves.
+        val roster = rosterWith(Position.WR, listOf(
+            Man(80, 27, 20_000, dead = 15_000), Man(78, 27, 4_000), Man(76, 27, 3_000), Man(70, 27, 1_200),
+            Man(68, 27, 1_000), Man(66, 27, 1_000)))
+        val star = group(roster, Position.WR).first()
+        val r = review(roster, mapOf(star.id.v to 6_000)).of(star)
+        assertTrue(r.saving > ai.capMeaningfulSaving, "the setup should save enough to tempt the old cut: ${r.saving}")
+        assertTrue(r.call != ReviewCall.RELEASE, "${r.call} ${r.reasons} saving ${r.saving} dead ${r.deadMoney}")
+    }
+
+    @Test
     fun `an overpaid big deal with depth behind him is released, as the old value cut did`() {
         val roster = rosterWith(Position.WR, listOf(
             Man(80, 27, 20_000), Man(78, 27, 4_000), Man(76, 27, 3_000), Man(70, 27, 1_200),

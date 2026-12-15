@@ -1052,9 +1052,10 @@ with no draws) and makes one call on each man: keep, release or shop.
 - **Release** when he is paid over his worth times the GM's patience on a
   big deal (`ai.capBigDeal`) and a release saves at least
   `ai.capMeaningfulSaving` - the value cut this review replaced - or when he
-  is surplus or blocked (never a starter), costs more than he is worth, and
-  this year's dead money is no more than `review.deadShare` (half) of what he
-  saves.
+  is surplus or blocked (never a starter) and costs more than he is worth;
+  either way only if this year's dead money is no more than
+  `review.deadShare` (half) of what he saves. A release that books more than
+  it saves is never made for value, on a star's deal as on a spare man's.
 - **Shop** when he is surplus or blocked and worth at least
   `review.shopSurplus` ($8M) more than he costs: another club will pay for
   that, so he goes on the block before anyone thinks of cutting him (§8.4).

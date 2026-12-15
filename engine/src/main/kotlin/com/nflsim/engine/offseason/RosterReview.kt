@@ -95,8 +95,10 @@ object RosterReview {
         class Case(val p: Player, val hit: Int, val fair: Int, val deadNow: Int, val deadAll: Int) {
             val saving get() = hit - deadNow
             val spare get() = role.getValue(p.id.v) == Role.SURPLUS || role.getValue(p.id.v) == Role.BLOCKED
-            val overpaidBig get() = hit > fair * club.gm.patience && hit > ai.capBigDeal && saving > ai.capMeaningfulSaving
-            val overpaidSpare get() = spare && p.id.v !in starts && hit > fair && deadNow <= saving * t.deadShare
+            // Moving on must not cost more than it saves, on a big deal as on a spare man's.
+            val affordable get() = deadNow <= saving * t.deadShare
+            val overpaidBig get() = hit > fair * club.gm.patience && hit > ai.capBigDeal && saving > ai.capMeaningfulSaving && affordable
+            val overpaidSpare get() = spare && p.id.v !in starts && hit > fair && affordable
             val shoppable get() = spare && fair - hit >= t.shopSurplus
         }
         val cases = active.map { p ->
@@ -144,7 +146,7 @@ object RosterReview {
                     ReviewCall.SHOP -> add(line("review.worthMore"))
                     ReviewCall.KEEP -> when {
                         (c.overpaidBig || c.overpaidSpare || c.shoppable) && !spare(p) -> add(line("review.thin", "pos" to pos))
-                        c.spare && c.hit > c.fair && c.deadNow > c.saving * t.deadShare ->
+                        (c.spare || c.hit > c.fair * club.gm.patience) && c.hit > c.fair && !c.affordable ->
                             add(line("review.deadMoney", "money" to money(c.deadNow)))
                     }
                 }
