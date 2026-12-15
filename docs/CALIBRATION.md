@@ -1146,6 +1146,26 @@ calls one pressured look "Forced". The read and target are the same on
 those snaps, so the 1,000-game run (seed 2026) reads identically: 23 of 23
 bands, TARGETS and PRESNAP unchanged to the figures above.
 
+## Pass 32 — December 2026 (offseason baseline before the season-end review)
+
+**What was run:** `./gradlew :engine-cli:run --args="offcal --leagues=10 --years=10 --seed=41"` - ten leagues (seeds 41-50), ten seasons each, every club's moves by the league's logic, on main after reads and audibles (PR #64). Roster figures are read at each season's end, before its offseason; offseason figures come from the report each offseason leaves. 401 seconds.
+
+| Figure | Value |
+|---|---|
+| Cap casualties per club (compliance + value cuts) | 2.39 |
+| Free agents signed per club | 12.60 |
+| Stars traded to contenders per league | 1.99 |
+| Draft picks traded per league | 23.71 |
+| Retirements per league | 215.59 |
+| Rostered mean age | 26.22 |
+| Rostered mean overall | 69.30 |
+| Spread of club talent (top 22) | 1.36 |
+| Spread of wins, every season | 2.91 |
+| Spread of wins, last five seasons | 2.83 |
+| Wins carried over (year-on-year correlation) | 0.31 |
+
+The offseason report keeps cap-compliance releases and value cuts in one count (`capCasualties`), so this pass can't split them; once the review's releases carry a reason (plan Task 3) the tool can. The settled spread of wins (2.83) and wins carried over (0.31) agree with Pass 29 (2.78; 0.23-0.38).
+
 ## Still unmeasured
 
 Everything on this list has been measured: season shape (pass 7), talent at the top (pass 8), and rebuilds and dynasties (pass 9).
