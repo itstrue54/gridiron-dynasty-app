@@ -10,6 +10,13 @@ import com.nflsim.engine.offseason.ReviewCall
  */
 object ContractsAdvice {
 
+    /** What the card is, and what it is not: the screen's buttons decide only the expiring deals. */
+    const val CAPTION =
+        "Your front office looked at everyone under contract for next year; for any other club it " +
+            "would move on from these men. They are not among the expiring deals here. Neither button " +
+            "above touches them, and nothing happens unless you do it: release a man from his card on " +
+            "your roster, or shop him at the draft."
+
     fun lines(advice: List<Review>): List<String> = advice.mapNotNull { r ->
         val call = when (r.call) {
             ReviewCall.RELEASE -> "Release"

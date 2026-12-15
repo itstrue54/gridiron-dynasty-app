@@ -95,24 +95,6 @@ fun ContractsScreen(
             }
         }
 
-        // His front office's season-end review: advice only, in words and money.
-        val advice = ContractsAdvice.lines(pause.advice)
-        if (advice.isNotEmpty()) {
-            item {
-                SituationBlock("Front office review", divider = false) {
-                    Text(
-                        "At the end of every season each club looks at everyone under contract. " +
-                            "Yours would move on from these men. Nothing happens unless you do it.",
-                        style = NdTheme.type.caption, color = c.chalkDim,
-                    )
-                    advice.forEach { line ->
-                        Text(line, style = NdTheme.type.body, color = c.chalk,
-                            modifier = Modifier.padding(top = NdTheme.spacing.xs))
-                    }
-                }
-            }
-        }
-
         item {
             SituationBlock("Rather not?", divider = false) {
                 Text(
@@ -129,6 +111,21 @@ fun ContractsScreen(
                         recs.forEach { (id, r) -> decisions[id] = r.decision }
                     })
                     SecondaryButton("Let the front office decide", { go(null) }, enabled = !store.busy)
+                }
+            }
+        }
+
+        // His front office's season-end review: advice only, in words and money. Below the
+        // hand-over buttons, and saying so, since neither acts on these men.
+        val advice = ContractsAdvice.lines(pause.advice)
+        if (advice.isNotEmpty()) {
+            item {
+                SituationBlock("Front office review", divider = false) {
+                    Text(ContractsAdvice.CAPTION, style = NdTheme.type.caption, color = c.chalkDim)
+                    advice.forEach { line ->
+                        Text(line, style = NdTheme.type.body, color = c.chalk,
+                            modifier = Modifier.padding(top = NdTheme.spacing.xs))
+                    }
                 }
             }
         }

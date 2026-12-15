@@ -35,4 +35,16 @@ class ContractsAdviceTest {
         // A keep is never advice.
         assertTrue(ContractsAdvice.lines(listOf(review("Kept Man", Position.QB, ReviewCall.KEEP, "a starter at QB"))).isEmpty())
     }
+
+    @Test
+    fun `the card says the hand-over buttons don't touch these men, and where to act`() {
+        val c = ContractsAdvice.CAPTION
+        // These are men under contract, not the expiring deals the screen's buttons decide.
+        assertTrue(c, c.contains("under contract"))
+        assertTrue(c, c.contains("not among the expiring"))
+        assertTrue(c, c.contains("Neither button"))
+        // Where he acts on it: a release from the man's card, a shop at the draft.
+        assertTrue(c, c.contains("roster"))
+        assertTrue(c, c.contains("draft"))
+    }
 }

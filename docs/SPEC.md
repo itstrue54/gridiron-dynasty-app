@@ -1071,8 +1071,11 @@ releases go: free agents at once, their dead money booked, on the
 transaction wire and in the offseason report with their first reason
 (`Release.reason`, save version 71, a no-op step). The user's club is
 reviewed by the same rules and never acted on: it loses nobody to the
-review, as it once could to the value cut, and the contracts screen opens
-with a "Front office review" card - one line a man it would release or shop,
+review, as it once could to the value cut, and the contracts screen shows
+a "Front office review" card under its hand-over buttons, saying that
+neither of them touches these men (they are under contract, not expiring)
+and where to act: a release from the man's card on the roster, a shop at
+the draft. One line a man it would release or shop,
 the call and why ("Darius Hale, WR: Release - surplus at WR; costs more than he is worth; saves $3.1M").
 Nothing on the card happens unless he does it; cap compliance still applies
 to his club as to every other. The pause is rebuilt whenever the screen
