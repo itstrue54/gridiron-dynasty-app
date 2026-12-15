@@ -913,6 +913,14 @@ class DynastyStore(private val saveDir: File) {
                     dynasty = next
                     message = outcome.note
                     persist(next)
+                    // The contracts screen holds an offseason run from the roster as it was: a
+                    // move made while it waits (the review's advice, say) has to reach it, or
+                    // free agency opens with the man still on the club.
+                    if (contracts != null) {
+                        contracts = withContext(Dispatchers.Default) {
+                            com.nflsim.engine.offseason.OffseasonEngine.runToContracts(next)
+                        }
+                    }
                 }
                 is com.nflsim.engine.season.Transactions.Outcome.Refused -> {
                     message = outcome.reason

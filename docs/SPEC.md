@@ -1076,7 +1076,9 @@ with a "Front office review" card - one line a man it would release or shop,
 the call and why ("Darius Hale, WR: Release - surplus at WR; costs more than he is worth; saves $3.1M").
 Nothing on the card happens unless he does it; cap compliance still applies
 to his club as to every other. The pause is rebuilt whenever the screen
-opens, so the advice is never lost to a reload. Over 10 leagues of 10
+opens, so the advice is never lost to a reload, and again after any roster
+move he makes while it waits, so a man he releases on its advice stays
+released; the calls he has already made on his expiring men are kept. Over 10 leagues of 10
 seasons (CALIBRATION.md Pass 33) the review releases 0.58 men a club a
 spring and the block sells 2.5 a league, with age, talent and the spread of
 wins where they were.

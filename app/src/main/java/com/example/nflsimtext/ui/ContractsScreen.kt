@@ -53,12 +53,16 @@ fun ContractsScreen(
     // The calls are the user's: nothing is decided until he decides it. The
     // advice sits beside each man, and the front office will take the whole
     // thing off his hands if he asks it to.
-    val decisions = remember(pause) { mutableStateMapOf<Int, ContractDecision>() }
+    // Kept across a rebuilt pause (a move made from his roster while this waits), not reset by it.
+    val decisions = remember(pause.year) { mutableStateMapOf<Int, ContractDecision>() }
+    val still = remember(pause) { pause.expiring.map { it.player.id.v }.toSet() }
+    // A man released from his roster meanwhile is no longer his to decide.
+    androidx.compose.runtime.LaunchedEffect(pause) { decisions.keys.retainAll(still) }
     val undecided = pause.expiring.count { it.player.id.v !in decisions }
     // The expiring men by position; the cap and the calls still count everyone.
     var position by remember(pause) { mutableStateOf(com.example.nflsimtext.ui.components.PositionFilter.ALL) }
     fun go(choices: Map<Int, ContractDecision>?) {
-        scope.launch { store.decideContracts(choices); if (store.freeAgency != null) onDraft() }
+        scope.launch { store.decideContracts(choices?.filterKeys { it in still }); if (store.freeAgency != null) onDraft() }
     }
     // A man's card, over the list: the calls made so far wait underneath.
     var card by remember { mutableStateOf<Int?>(null) }
