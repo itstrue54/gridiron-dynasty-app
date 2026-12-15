@@ -70,3 +70,35 @@ Each man gets one decision:
 - How "how he played" is read from what the season keeps.
 - How many trade-block men a club shops at once, and how the trade code prices
   them.
+
+## Addendum, 2026-12-15: the general manager's judgement
+
+**Why.** As first tuned the review released 0.29 men a club a spring against
+the old value cut's 1.16, and every club judged its own men perfectly. The
+user chose (a) to let a club cut a man at a loss, and (b) that "GMs should
+make good or bad decisions according to their ratings": a new judgement
+rating, not the club's scouting eye.
+
+**What.**
+- `GmProfile.judgement`, 0..1, drawn after the existing traits so their
+  values do not move; set at league build and for new GMs in the pool, carried
+  when a GM changes clubs. Old saves: save 72, migration step 71 assigns one
+  from the league seed and the club. Roster files may give `"judgement"`.
+- At the season-end review a GM reads each man's worth with an error whose
+  spread shrinks as judgement rises: near-true for a sharp GM, about 30% either
+  way for a poor one. The error is fixed per (club, man, year) through a named
+  `Rng.split`, so a save replays the same. The misread worth drives every
+  review call (release, shop, keep); buyers on the block still value a man by
+  the trade desk's own rules.
+- The dead-money limit (`review.deadShare`) may exceed 1, so a club cuts a man
+  at a loss; it applies to the big-deal rule as well.
+- Calibration target: review releases within the old value cut's 1.16-2.90 a
+  club, every other Pass 32 band held.
+- The user's front-office card shows his own GM's read: a poor GM gives poor
+  advice. The staff screen and the GM hiring list describe judgement in words,
+  never a number.
+- CampDecisionsTest's patient-versus-hasty check counts eight leagues, not two
+  (user's approval, 2026-12-15).
+
+**Non-goals.** Judgement does not yet touch free agency, trades or "Let the
+front office decide".

@@ -179,3 +179,36 @@ The card sits above "Expiring contracts", titled "Front office review": one row 
 - [ ] **Step 2: Full suite.** Run: `./gradlew :engine:test :data:test :app:testDebugUnitTest :app:assembleDebug`. Expected: all pass.
 - [ ] **Step 3: Phone check** on the S24 Ultra (serial R5CXB1GRTDZ, always `adb -s`): fresh backup of the user's saves first; side-by-side `.diagtest` build (temporary `applicationIdSuffix`, restored with `git checkout -- app/build.gradle.kts`); never touch `io.github.itstrue54.gridirondynasty.debug`; guarded driver `~/.cache/gridiron-phone-backup/tools/g.py`. Play a test dynasty to the offseason's contracts step and check the Front office review card. If no phone is attached, stop and ask.
 - [ ] **Step 4: Commit** `docs: the season-end review in the spec and the decision record`.
+
+---
+
+## Addendum: the general manager's judgement (spec addendum 2026-12-15)
+
+### Task 8: The judgement rating and its save
+
+**Files:**
+- Modify: `engine/.../model/GmProfile.kt` (`val judgement: Float = 0.5f`; `generate` draws it LAST)
+- Modify: `data/.../SaveFormat.kt` (72), `data/.../migration/Migrations.kt` (step 71: judgement from `SplitMixRng(league.seed).split("gm-judgement|${team.abbrev}")`, and for `gmPool`), `data/.../roster/StaffJson.kt` (optional `"judgement"`)
+- Test: `GmProfileTest` (generate's other four traits unchanged for a fixed seed; judgement in 0..1), migration test (a 71 save gains a deterministic judgement per club and pool GM), StaffJson test (key read; absent → drawn)
+
+- [ ] Step 1: failing tests. Step 2: RED. Step 3: implement. Step 4: GREEN + `:data:test`. Step 5: commit `feat: every general manager has a judgement rating`.
+
+### Task 9: Judgement in the review; cuts at a loss; calibrate
+
+**Files:**
+- Modify: `engine/.../offseason/RosterReview.kt` (worth read through the GM: `worth × (1 + e)`, `e ~ N(0, review.misread × (1 − judgement))` clamped to ±2 sd, from `rng.split("review-read|$year|${team}|${player}")`; the rng is a named split, touching no existing stream)
+- Modify: `TuningTable.Review` (`misread`; `deadShare` may exceed 1, now guarding rule (a) too)
+- Modify: `engine/.../offseason/CampDecisionsTest.kt` (patient vs hasty over eight leagues; user-approved)
+- Modify: `docs/CALIBRATION.md` (Pass 34)
+- Test: RosterReviewTest — a judgement-1 GM's calls equal the true-worth calls; a judgement-0 GM over many men makes at least one call a sharp one would not; same inputs → same calls; a man whose dead money is under `deadShare × saving` with `deadShare > 1` is released
+
+- [ ] Steps: failing tests, RED, implement, GREEN; offcal 10×10 seed 41 with `--set` sweeps of `review.misread` and `review.deadShare`; target review releases 1.16-2.90 a club and every Pass 32 band held; full `:engine:test`; commit `feat:` for the rule and `tune:` naming every band that moved.
+
+### Task 10: Judgement on screen; docs; phone
+
+**Files:**
+- Modify: `app/.../ui/StaffScreen.kt` (GM block line in words: sharp / sound / poor reader of his own roster), `StaffJobScreen.kt` (same line in the GM hiring list)
+- Modify: `docs/SPEC.md` (§8.2 GmProfile, §7 review, §12, save 72), `docs/DECISIONS.md` (ADR: GM judgement)
+- Test: app unit test on the words helper (three bands, never a number)
+
+- [ ] Steps: failing test, RED, implement, GREEN; docs; full suite `./gradlew :engine:test :data:test :app:testDebugUnitTest :app:assembleDebug`; phone check as Task 7 Step 3 (the staff screen line and the advice card); commit.
