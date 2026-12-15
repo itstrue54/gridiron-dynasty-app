@@ -1,0 +1,172 @@
+package com.nflsim.engine.offseason
+
+import com.nflsim.engine.gen.LeagueGenerator
+import com.nflsim.engine.model.Contract
+import com.nflsim.engine.model.Player
+import com.nflsim.engine.model.PlayerId
+import com.nflsim.engine.model.Position
+import com.nflsim.engine.model.Ratings
+import com.nflsim.engine.ratings.Scheme
+import com.nflsim.engine.ratings.SchemeCatalog
+import com.nflsim.engine.tuning.TuningTable
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/** The season-end review: need, want and whether a club can afford to move on, for every man under contract. */
+class RosterReviewTest {
+
+    private val league by lazy { LeagueGenerator.generate(2026, 9L) }
+    private val year = 2027
+    private val ai = TuningTable.REALISTIC.ai
+    private val t = TuningTable.REALISTIC.review
+
+    // An even-handed front office: no youth or win-now lean, average patience.
+    private val club by lazy {
+        val c = league.teams.first()
+        c.copy(gm = c.gm.copy(winNowVsFuture = 0.5f, riskTolerance = 0.5f))
+    }
+    private val scheme: (Position) -> Scheme = { pos ->
+        if (pos.isOffense) SchemeCatalog[club.offenseScheme] else SchemeCatalog[club.defenseScheme]
+    }
+
+    /** A deal with [hit] on this year's cap and [dead] of it accelerated on a release now. */
+    private fun deal(hit: Int, dead: Int = 0, years: Int = 3): Contract =
+        Contract(years, List(years) { hit - dead / years }, signingBonus = dead, signedYear = year)
+
+    /** One man for a group: how good, how old, his deal. */
+    private data class Man(val ovr: Int, val age: Int, val hit: Int, val dead: Int = 0)
+
+    private var nextId = 900_000
+
+    /** The club's roster with [pos] replaced by [men], all copies of one template so only these numbers differ. */
+    private fun rosterWith(pos: Position, men: List<Man>): List<Player> {
+        val base = league.roster(club.id).map { it.copy(contract = deal(it.capHit(year).coerceAtLeast(Contract.MIN_BASE_SALARY))) }
+        val template = base.first { it.position == pos }
+        val group = men.map { m ->
+            template.copy(
+                id = PlayerId(nextId++),
+                lastName = "Man${m.ovr}x${m.age}",
+                ratings = Ratings.uniform(m.ovr),
+                birthYear = year - m.age,
+                contract = deal(m.hit, m.dead),
+            )
+        }
+        return base.filter { it.position != pos } + group
+    }
+
+    private fun review(roster: List<Player>, worth: Map<Int, Int> = emptyMap()) =
+        RosterReview.review(club, roster, year, scheme, { p -> worth[p.id.v] ?: p.capHit(year) }, ai, t)
+
+    private fun List<Review>.of(p: Player) = first { it.player == p.id.v }
+
+    private fun group(roster: List<Player>, pos: Position) = roster.filter { it.position == pos }
+
+    @Test
+    fun `a surplus man paid over his worth is released`() {
+        val roster = rosterWith(Position.WR, listOf(
+            Man(80, 27, 5_000), Man(78, 27, 4_000), Man(76, 27, 3_000), Man(70, 27, 1_200),
+            Man(68, 27, 1_000), Man(66, 27, 1_000), Man(60, 27, 2_000)))
+        val last = group(roster, Position.WR).last()
+        val r = review(roster, mapOf(last.id.v to 900)).of(last)
+        assertEquals(Role.SURPLUS, r.role)
+        assertEquals(ReviewCall.RELEASE, r.call, "${r.reasons}")
+    }
+
+    @Test
+    fun `a starter is never released for being blocked, and a group at its required starters loses nobody`() {
+        // A lone quarterback paid five times his worth: his group has nobody to spare.
+        val qbRoster = rosterWith(Position.QB, listOf(Man(60, 33, 40_000)))
+        val qb = group(qbRoster, Position.QB).single()
+        assertEquals(ReviewCall.KEEP, review(qbRoster, mapOf(qb.id.v to 8_000)).of(qb).call)
+        // A starting back with a younger man as good behind him, a little overpaid: shopped or kept, never cut for it.
+        val rbRoster = rosterWith(Position.RB, listOf(Man(75, 28, 3_000), Man(74, 23, 1_000), Man(62, 25, 900), Man(60, 25, 900)))
+        val starter = group(rbRoster, Position.RB).first()
+        val r = review(rbRoster, mapOf(starter.id.v to 2_500)).of(starter)
+        assertEquals(Role.BLOCKED, r.role)
+        assertTrue(r.call != ReviewCall.RELEASE, "${r.call} ${r.reasons}")
+    }
+
+    @Test
+    fun `a man whose release costs more in dead money than it saves is not released`() {
+        val roster = rosterWith(Position.WR, listOf(
+            Man(80, 27, 5_000), Man(78, 27, 4_000), Man(76, 27, 3_000), Man(70, 27, 1_200),
+            Man(68, 27, 1_000), Man(66, 27, 1_000), Man(60, 27, 2_000, dead = 3_000)))
+        val last = group(roster, Position.WR).last()
+        val r = review(roster, mapOf(last.id.v to 900)).of(last)
+        assertEquals(Role.SURPLUS, r.role)
+        assertTrue(r.call != ReviewCall.RELEASE, "${r.call} ${r.reasons}")
+    }
+
+    @Test
+    fun `an overpaid big deal with depth behind him is released, as the old value cut did`() {
+        val roster = rosterWith(Position.WR, listOf(
+            Man(80, 27, 20_000), Man(78, 27, 4_000), Man(76, 27, 3_000), Man(70, 27, 1_200),
+            Man(68, 27, 1_000), Man(66, 27, 1_000)))
+        val star = group(roster, Position.WR).first()
+        val r = review(roster, mapOf(star.id.v to 6_000)).of(star)
+        assertEquals(Role.STARTER, r.role)
+        assertEquals(ReviewCall.RELEASE, r.call, "${r.reasons}")
+    }
+
+    @Test
+    fun `a blocked man worth more than he costs is shopped, not released`() {
+        val roster = rosterWith(Position.RB, listOf(Man(80, 27, 4_000), Man(74, 28, 1_000), Man(73, 24, 900), Man(60, 25, 900)))
+        val backup = group(roster, Position.RB)[1]
+        val r = review(roster, mapOf(backup.id.v to 2_000)).of(backup)
+        assertEquals(Role.BLOCKED, r.role)
+        assertEquals(ReviewCall.SHOP, r.call, "${r.reasons}")
+    }
+
+    @Test
+    fun `a younger man as good behind a backup makes him blocked`() {
+        val roster = rosterWith(Position.RB, listOf(Man(80, 27, 4_000), Man(74, 28, 1_000), Man(73, 24, 900), Man(60, 25, 900)))
+        val (_, second, third, fourth) = group(roster, Position.RB)
+        val reviews = review(roster)
+        assertEquals(Role.BLOCKED, reviews.of(second).role)
+        assertEquals(Role.BACKUP, reviews.of(third).role)
+        assertEquals(Role.BACKUP, reviews.of(fourth).role)
+    }
+
+    @Test
+    fun `no club releases more than maxReleases or shops more than maxShopped`() {
+        // Six spare receivers overpaid and six worth more than they cost.
+        val men = listOf(Man(85, 27, 5_000), Man(84, 27, 5_000), Man(83, 27, 5_000), Man(82, 27, 5_000), Man(81, 27, 5_000), Man(80, 27, 5_000)) +
+            List(6) { Man(60, 27, 2_000) } + List(6) { Man(61, 27, 900) }
+        val roster = rosterWith(Position.WR, men)
+        val wrs = group(roster, Position.WR)
+        val worth = wrs.drop(6).take(6).associate { it.id.v to 900 } + wrs.drop(12).associate { it.id.v to 2_500 }
+        val reviews = review(roster, worth)
+        assertEquals(t.maxReleases, reviews.count { it.call == ReviewCall.RELEASE })
+        assertEquals(t.maxShopped, reviews.count { it.call == ReviewCall.SHOP })
+    }
+
+    @Test
+    fun `every reason is words, never a number from a rating`() {
+        val roster = rosterWith(Position.WR, listOf(
+            Man(80, 27, 20_000), Man(78, 27, 4_000), Man(76, 27, 3_000), Man(70, 27, 1_200),
+            Man(68, 27, 1_000), Man(66, 27, 1_000), Man(60, 27, 2_000)))
+        val wrs = group(roster, Position.WR)
+        val reviews = review(roster, mapOf(wrs.first().id.v to 6_000, wrs.last().id.v to 900))
+        val money = Regex("""\$[0-9.]+[Mk]""")
+        val said = reviews.flatMap { it.reasons }
+        assertTrue(said.isNotEmpty())
+        said.forEach { line ->
+            assertTrue(line.isNotBlank())
+            assertTrue(money.replace(line, "").none { it.isDigit() }, line)
+        }
+    }
+
+    @Test
+    fun `the review is the same every time for the same roster`() {
+        val roster = rosterWith(Position.RB, listOf(Man(80, 27, 4_000), Man(74, 28, 1_000), Man(73, 24, 900), Man(60, 25, 900)))
+        assertEquals(review(roster), review(roster))
+    }
+
+    @Test
+    fun `every man under contract gets one review`() {
+        val roster = rosterWith(Position.RB, listOf(Man(80, 27, 4_000), Man(74, 28, 1_000)))
+        val reviews = review(roster)
+        assertEquals(roster.filter { it.contract?.isActive(year) == true }.map { it.id.v }.sorted(), reviews.map { it.player }.sorted())
+    }
+}

@@ -39,6 +39,7 @@ data class TuningTable(
     val honours: Honours = Honours(),
     val scouting: Scouting = Scouting(),
     val preSnap: PreSnap = PreSnap(),
+    val review: Review = Review(),
 ) {
     @Serializable
     data class Passing(
@@ -1738,6 +1739,28 @@ data class TuningTable(
         val adaptLeaderRead: Float = 1.5f,
         /** Taken off its leader's bar for answering that check. */
         val adaptLeaderBar: Float = 0.6f,
+    )
+
+    /**
+     * The season-end review (RosterReview): every club looks at everyone under
+     * contract and keeps, releases or shops him by need, want and what moving
+     * on costs. Overpaid big deals use ai.capBigDeal and ai.capMeaningfulSaving,
+     * as the value cut it replaces did.
+     */
+    @Serializable
+    data class Review(
+        /** A man behind him this many years younger or more... */
+        val youngerBy: Int = 2,
+        /** ...and within this much roster value blocks him. */
+        val behindWithin: Float = 2f,
+        /** A spare man paid over his worth goes if this year's dead money is no more than this share of what he saves. */
+        val deadShare: Float = 0.5f,
+        /** A spare man worth this much more than he costs (thousands) is shopped rather than kept. */
+        val shopSurplus: Int = 500,
+        /** Most men a club releases at the review. */
+        val maxReleases: Int = 4,
+        /** Most men a club puts on the block. */
+        val maxShopped: Int = 2,
     )
 
     companion object {

@@ -1,0 +1,12 @@
+{
+  "review.starter": ["a starter at {pos}"],
+  "review.backup": ["depth the club needs at {pos}"],
+  "review.surplus": ["surplus at {pos}"],
+  "review.blocked": ["a younger man as good behind him"],
+  "review.overpaid": ["paid well over his worth"],
+  "review.costsMore": ["costs more than he is worth"],
+  "review.worthMore": ["worth more than he costs, to another club"],
+  "review.saves": ["saves {money}"],
+  "review.deadMoney": ["{money} of dead money to cut him"],
+  "review.thin": ["the club can't spare a man at {pos}"]
+}
