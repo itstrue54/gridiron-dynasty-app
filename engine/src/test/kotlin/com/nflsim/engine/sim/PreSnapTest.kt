@@ -161,6 +161,18 @@ class PreSnapTest {
     }
 
     @Test
+    fun `a leader who answers a call the quarterback never changed doesn't say the defense adjusts too`() {
+        // The leader can answer the formation itself; "too" only follows an audible.
+        val ctx = withDefence(context(), 95).copy(narration = SplitMixRng(11L))
+        val stacked = DefensivePlayCall(DefensiveFront.FOUR_THREE_OVER, Coverage.COVER_1, boxAdd = 1)
+        val rng = SplitMixRng(12L)
+        val answers = (1..6000).map { PreSnap.resolve(ctx, run, emptyList(), lightBox, listOf(stacked, blitz), rng) }
+            .filter { it.answered }
+        assertTrue(answers.size >= 20, "only ${answers.size} answers to check")
+        answers.forEach { r -> assertFalse(r.stages.any { " too" in it }, "${r.stages}") }
+    }
+
+    @Test
     fun `a misread of an honest look is told, never silent`() {
         // The rare misread of an undisguised look still costs him; the play says so.
         val ctx = context().copy(narration = SplitMixRng(8L))

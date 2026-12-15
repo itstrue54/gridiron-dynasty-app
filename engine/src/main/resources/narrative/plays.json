@@ -608,8 +608,18 @@
     "{leader} barks out a change: {play}.",
     "{leader} isn't having it and moves the defense into {play}.",
     "{leader} checks the defense to {play}.",
-    "The defense adjusts too: {leader} calls {play}.",
     "{leader} recognizes it and sets the defense in {play}."
+  ],
+  "presnap.answer.after": [
+    "The defense adjusts too: {leader} calls {play}.",
+    "{leader} answers the check with {play}.",
+    "{leader} sees the change and moves the defense into {play}.",
+    "{leader} checks right back, to {play}.",
+    "The defense doesn't sit still: {leader} calls {play}.",
+    "{leader} has an answer for that, and it's {play}.",
+    "{leader} won't be caught out and switches to {play}.",
+    "Across the ball, {leader} changes it to {play}.",
+    "{leader} reads the check and counters with {play}."
   ],
   "read.progress": [
     "{first} is covered, so {qb} comes off him and finds {receiver}, his {nth} read.",

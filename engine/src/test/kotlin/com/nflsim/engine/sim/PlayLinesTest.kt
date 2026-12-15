@@ -74,6 +74,7 @@ class PlayLinesTest {
         "presnap.audible" to setOf("qb", "play"),
         "presnap.stay" to setOf("qb"),
         "presnap.answer" to setOf("leader", "play"),
+        "presnap.answer.after" to setOf("leader", "play"),
         "read.progress" to setOf("qb", "first", "receiver", "nth"),
         "read.locked" to setOf("qb", "receiver"),
         "read.forced" to setOf("qb", "receiver"),

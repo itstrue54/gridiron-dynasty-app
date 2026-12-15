@@ -267,7 +267,9 @@ object PreSnap {
             if (audibled) add(PlayLines.write("presnap.audible", words, "qb" to qb.lastName, "play" to playName(finalOffense, os)))
             else if (close) add(PlayLines.write("presnap.stay", words, "qb" to qb.lastName))
             if (answered && leader != null) {
-                add(PlayLines.write("presnap.answer", words, "leader" to leader.lastName, "play" to defenseName(finalDefense, ds)))
+                // "Too" and "the check" only follow an audible; a leader can answer the formation itself.
+                add(PlayLines.write(if (audibled) "presnap.answer.after" else "presnap.answer", words,
+                    "leader" to leader.lastName, "play" to defenseName(finalDefense, ds)))
             }
         }
 
