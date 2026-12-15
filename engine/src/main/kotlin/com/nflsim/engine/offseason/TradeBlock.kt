@@ -14,8 +14,9 @@ import com.nflsim.engine.tuning.TuningTable
  * the buyer must rate the man above the pick by its seller's margin and stay
  * under the cap and the roster limit once the contract moves; the seller
  * must rate the pick at least as highly as the man. The cheapest pick that
- * does both is the one paid: rounds from the last up, every buyer by team
- * id in each round, and a round's picks latest slot first. A club buys at
+ * does both is the one paid: rounds from the last up; in a round, the club
+ * that values him most (a tie to the club drafting earlier), so no club
+ * gains from its number; its latest slot in that round. A club buys at
  * most [TuningTable.Review.maxBought] men a spring. The user's club neither
  * buys nor sells here - his review is advice only.
  */
@@ -46,17 +47,23 @@ object TradeBlock {
             val sellerClub = b.league.team(seller)
             val keepsHim = TradeDesk.value(b, man, sellerClub)
             val picks = b.picks.filter { it.year == b.draftYear }
-            val deal = picks.map { it.round }.distinct().sortedDescending().asSequence().flatMap { round ->
-                buyers.asSequence()
-                    .filter { it != seller && (bought[it] ?: 0) < t.maxBought }
-                    .flatMap { buyer ->
-                        picks.filter { it.round == round && it.owner == buyer.v }
-                            .sortedByDescending { PickValue.slot(it, b.draftYear, b.order) }
-                            .map { buyer to it }
-                    }
-            }.firstOrNull { (buyer, pick) ->
+            fun accepts(buyer: TeamId, pick: com.nflsim.engine.model.PickAsset) =
                 TradeDesk.value(b, pick, sellerClub) >= keepsHim &&
                     TradeDesk.evaluate(b, seller, TradeDesk.Proposal(buyer, give = setOf(id), getPicks = listOf(pick))).accepted
+            // The latest round anyone would pay; in it, the club that values him most (a tie to the
+            // club drafting earlier), never the one that happens to be numbered first.
+            val deal = picks.map { it.round }.distinct().sortedDescending().firstNotNullOfOrNull { round ->
+                buyers.filter { it != seller && (bought[it] ?: 0) < t.maxBought }
+                    .mapNotNull { buyer ->
+                        picks.filter { it.round == round && it.owner == buyer.v }
+                            .sortedByDescending { PickValue.slot(it, b.draftYear, b.order) }
+                            .firstOrNull { accepts(buyer, it) }
+                            ?.let { buyer to it }
+                    }
+                    .sortedWith(compareByDescending<Pair<TeamId, com.nflsim.engine.model.PickAsset>> {
+                        TradeDesk.value(b, man, b.league.team(it.first))
+                    }.thenBy { b.order.indexOf(it.first) })
+                    .firstOrNull()
             }
             if (deal == null) { unsold += offer; return@forEach }
             val (buyer, pick) = deal

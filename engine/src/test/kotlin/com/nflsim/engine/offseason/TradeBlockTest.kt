@@ -84,6 +84,30 @@ class TradeBlockTest {
         assertEquals(TradeBlock.REASON, pick.reason)
     }
 
+    /** The latest round any AI club would pay for [p], and the clubs that would pay in it. */
+    private fun takers(p: Player): Pair<Int, List<com.nflsim.engine.model.Team>> {
+        val dealable = aiBuyers(seller.id).associateWith { b -> picksOf(book, b.id).filter { dealable(book, p, seller.id, b.id, it) } }
+        val round = dealable.values.flatten().maxOfOrNull { it.round } ?: return 0 to emptyList()
+        return round to dealable.filter { (_, picks) -> picks.any { it.round == round } }.keys.toList()
+    }
+
+    @Test
+    fun `within a round the club that values him most gets him, whatever its id`() {
+        // Among the AI clubs that would pay a pick in the latest round anyone would, the one that
+        // rates him highest buys; a tie goes to the club drafting earlier (the worse record).
+        fun best(p: Player, clubs: List<com.nflsim.engine.model.Team>) =
+            clubs.sortedWith(compareByDescending<com.nflsim.engine.model.Team> { TradeDesk.value(book, p, it) }
+                .thenBy { book.order.indexOf(it.id) }).first()
+        // A man the lowest-numbered taker is not the best home for, so a club's number can't pass for merit.
+        val (man, round, clubs) = active(seller.id).sortedBy { it.id.v }.asSequence()
+            .map { p -> takers(p).let { (r, c) -> Triple(p, r, c) } }
+            .first { (p, _, c) -> c.size >= 2 && best(p, c).id != c.minBy { it.id.v }.id }
+        val expected = best(man, clubs)
+        val r = TradeBlock.shop(book, listOf(seller.id to man.id.v), user, t)
+        assertEquals(expected.id.v, r.moves.single().to,
+            "round $round values: ${clubs.associate { it.id.v to TradeDesk.value(book, man, it) }}")
+    }
+
     @Test
     fun `the cheapest pick the buyer accepts is the one paid`() {
         val r = TradeBlock.shop(book, listOf(seller.id to sellable.id.v), user, t)
