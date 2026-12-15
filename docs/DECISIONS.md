@@ -2789,3 +2789,16 @@ It has no term for what a kind of play is worth on any look. Measured honestly a
 The alternatives were to keep audibles off the adapted look, which would be a rule nobody on a field follows, or to drop the promise, which would undo the reason predictable coordinators lose.
 
 **Consequences.** The promise holds with `AdaptationTest` unedited: 4.78 yards a carry against 5.05 for a staff that never adapts. The league disguises more (35% to 41% of snaps) and quarterbacks are fooled more often, mostly against clubs that adapt well, which makes the head coach's adjustments rating worth more than before.
+
+## ADR-0xx — The season-end review replaces the value cut, and the user's club is only advised
+
+**Context.** A club judged its own roster only to get under the cap and to drop a few overpaid big deals (`CapManagement.pruneBadValue`, at most three a spring). It never asked whether a man was surplus, blocked by a younger one, or worth keeping for what he cost, so one club carried six running backs into the draft and took four more. The value cut also ran on the user's club, cutting his men without asking. The user asked that every club evaluate its players at season end: whether it needs them, wants them, and can afford to move on.
+
+**Decision.** One review per club (`offseason.RosterReview`) makes one call on every man under contract - keep, release or shop - from need (his place in his group), want (his market worth against his cap hit) and affordability (what a release saves after dead money). The old value cut is one of its release rules, with its own thresholds; `pruneBadValue` and `ai.capMaxValueCuts` are gone, replaced by `review.maxReleases`. A spare man worth more than he costs is shopped to the league's other clubs for a pick through the trade desk's rules (`offseason.TradeBlock`) before anyone thinks of cutting him.
+
+The user's club is reviewed by the same rules and never acted on. The review shows on his contracts screen as advice, so he sees what the league's logic would do and decides for himself, as every other spring decision is his (SPEC 7).
+
+The alternatives were surplus and decline cuts beside the value cut - two passes judging the same men by different rules, and no way to sell a spare man - or a full trade market for every surplus man, a large new system for what the trade desk already prices.
+
+**Consequences.** Nearly every man shopped found a buyer for a late pick, so how many are shopped is how many are sold. At the starting values (two a club, $0.5M over his deal) almost every club sold one a spring, 7.7 a league. Pass 33 settled on one man a club and $8M over his deal, which leaves the good young man on a cheap deal stuck behind a starter: 2.5 sales a league. The review releases 0.58 men a club a spring, and age, talent, the spread of wins and wins carried over are where Pass 32 left them. Save version 71 gives a release its reason; a user who relied on the value cut to clear his overpaid men now has to cut them himself, with the card telling him who.
+
