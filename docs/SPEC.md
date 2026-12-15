@@ -1082,8 +1082,9 @@ to his club as to every other. The pause is rebuilt whenever the screen
 opens, so the advice is never lost to a reload, and again after any roster
 move he makes while it waits, so a man he releases on its advice stays
 released; the calls he has already made on his expiring men are kept. Over 10 leagues of 10
-seasons (CALIBRATION.md Pass 33) the review releases 0.58 men a club a
-spring and the block sells 2.5 a league, with age, talent and the spread of
+seasons (CALIBRATION.md Pass 33) the review releases 0.29 men a club a
+spring - the value cut it replaced released 1.16, many of them at more dead
+money than they saved - and the block sells 2.4 a league, with age, talent and the spread of
 wins where they were.
 
 **Expiring contracts (phases 5-6, the user's club).** Each expiring man is

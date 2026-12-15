@@ -1172,21 +1172,23 @@ The offseason report keeps cap-compliance releases and value cuts in one count (
 
 **What was run:** `./gradlew :engine-cli:run --args="offcal --leagues=10 --years=10 --seed=41"`, as Pass 32, and sweeps with the tool's new `--set=review.name:value` option. About 340 seconds a run.
 
-| Figure | Pass 32 | Review, starting values | Pass 33 (tuned) |
+| Figure | Pass 32 | Review, starting values | Pass 33 |
 |---|---|---|---|
-| Cap casualties per club (compliance + value) | 2.39 | 2.45 | 2.50 |
-| of which season-end review releases | - | 0.58 | 0.58 |
-| Free agents signed per club | 12.60 | 12.55 | - |
-| Stars traded to contenders per league | 1.99 | 1.78 | - |
-| Men sold off the block per league | - | 7.67 | 2.50 |
-| Draft picks traded per league | 23.71 | 30.28 | 25.10 |
-| Rostered mean age | 26.22 | 26.20 | 26.20 |
-| Rostered mean overall | 69.30 | 69.31 | 69.27 |
-| Spread of wins, every season | 2.91 | 2.89 | 2.93 |
-| Spread of wins, last five seasons | 2.83 | 2.79 | 2.85 |
-| Wins carried over | 0.31 | 0.31 | 0.31 |
+| Cap casualties per club (compliance + value) | 2.39 | 2.45 | 1.56 |
+| of which value cuts (Pass 32) / review releases | 1.16 | 0.58 | 0.29 |
+| Free agents signed per club | 12.60 | 12.55 | 12.07 |
+| Stars traded to contenders per league | 1.99 | 1.78 | 1.85 |
+| Men sold off the block per league | - | 7.67 | 2.43 |
+| Draft picks traded per league | 23.71 | 30.28 | 28.70 |
+| Retirements per league | 215.59 | - | 217.17 |
+| Rostered mean age | 26.22 | 26.20 | 26.19 |
+| Rostered mean overall | 69.30 | 69.31 | 69.25 |
+| Spread of club talent (top 22) | 1.36 | - | 1.35 |
+| Spread of wins, every season | 2.91 | 2.89 | 2.90 |
+| Spread of wins, last five seasons | 2.83 | 2.79 | 2.83 |
+| Wins carried over | 0.31 | 0.31 | 0.30 |
 
-("-" in the tuned column: the sweep printed only the figures it was tuning against.)
+Pass 33 is the branch as it stands after the final review's fixes (the big-deal rule now has the dead-money guard; the block sells to the club that values a man most). Pass 32's value cuts were counted on its own commit (e62f7928, engine identical to main) with a scratch tally of `pruneBadValue`'s releases, which reproduced every Pass 32 figure exactly. ("-": the starting-values run predates those rows.)
 
 **Sweeps** (block sales a league; everything else stayed within 0.05 of the row above except where noted):
 
@@ -1202,7 +1204,20 @@ The offseason report keeps cap-compliance releases and value cuts in one count (
 
 **Tuned:** `review.maxShopped` 2 -> 1 and `review.shopSurplus` 500 -> 8,000. Nearly every man shopped found a buyer for a late pick, so the count of men offered is the count sold; at the old values almost every club sold one a spring. At 8,000 the block is the good young man on a cheap deal stuck behind a starter. Review releases sit at 0.58 a club whatever the block does, and the combined cap-casualty count (2.50) is inside the band set for it (Pass 32's 2.39 to 2.5 times it), since Pass 32 could not split the old value cut from compliance.
 
-**Bands:** age, overall, the settled spread of wins (2.85 against 2.83) and wins carried over (0.31) are where Pass 32 left them; no SPEC 13.2 or season-shape band moved.
+**After the final review.** The tuned run above (2.50 cap casualties, 0.58 review releases) still let the big-deal rule cut a man whose release booked more dead money than it saved; with that closed, review releases halve to 0.29 and cap casualties fall to 1.56. The rest of the fall looks like camp cuts following the releases: fewer releases leave less room, fewer free agents are signed (12.07), and fewer men are cut at camp to make room for them - in the sweep below the other casualties rise with the review's releases (1.27 at 0.29, 1.58 at 0.53) - though this wasn't traced man by man. Against the old value cut's own count the review releases a quarter as many men, which is below the plan's band (Pass 32's value-cut count, 1.16, to 2.5 times it). A sweep of `review` alone, 10 leagues x 10 seasons each:
+
+| Setting | Review releases | Cap casualties | Block sales | Last five | Carried |
+|---|---|---|---|---|---|
+| as shipped (deadShare 0.5) | 0.29 | 1.56 | 2.43 | 2.83 | 0.30 |
+| behindWithin 4 | 0.34 | 1.64 | 3.44 | 2.84 | 0.35 |
+| deadShare 1.0 | 0.53 | 2.11 | 2.36 | 2.77 | 0.31 |
+| deadShare 1.0, behindWithin 4 | 0.55 | 2.15 | 3.54 | 2.79 | 0.34 |
+| deadShare 1.0, youngerBy 1, behindWithin 4 | 0.54 | 2.22 | 3.98 | 2.87 | 0.34 |
+| deadShare 1.0, behindWithin 6, maxReleases 6 | 0.56 | 2.25 | 4.62 | 2.83 | 0.33 |
+
+`deadShare` 1.0 - dead money up to the whole saving - is as far as the setting goes while a release still never costs more than it saves, and it reaches 0.53. Nothing in `review` gets to 1.16 without cutting men at a loss, so nothing was tuned; the band is left open for a ruling (raise `deadShare`, loosen the `ai` big-deal thresholds, or accept a stricter review).
+
+**Bands:** age, overall, talent spread, the settled spread of wins (2.83 against 2.83) and wins carried over (0.30 against 0.31) are where Pass 32 left them; no SPEC 13.2 or season-shape band moved. The plan's own release band is missed, as above.
 
 ## Still unmeasured
 
