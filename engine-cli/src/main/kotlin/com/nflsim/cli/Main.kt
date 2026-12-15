@@ -81,7 +81,7 @@ private fun help() {
           game [HOME] [AWAY]      Sim one full game and print the box score
           season [--seed=N]       Sim a full season: standings, playoffs, leaders, awards
           dynasty [--years=N]     Sim N years and report how the league holds up
-          offcal [--leagues=N] [--years=M] [--seed=S]
+          offcal [--leagues=N] [--years=M] [--seed=S] [--set=group.name:value,...]
                                   Sim N leagues for M years and average what each offseason
                                   does to rosters: releases, trades, signings, age, talent, wins
           gamecal [--games=N]     Sim N games and check every stat against target bands
@@ -625,6 +625,15 @@ private fun pearson(xs: List<Float>, ys: List<Float>): Float {
  * moves by the league's logic. Roster figures are read at each season's end,
  * before its offseason; offseason figures from the report it leaves.
  */
+/** `--set=group.name:value,group.name:value` over a league's tuning, for sweeping values without a rebuild. */
+private fun overrides(args: Array<String>, base: com.nflsim.engine.tuning.TuningTable): com.nflsim.engine.tuning.TuningTable =
+    args.firstOrNull { it.startsWith("--set=") }?.removePrefix("--set=")?.split(',')?.filter { it.isNotBlank() }
+        ?.fold(base) { t, kv ->
+            val (key, v) = kv.split(':')
+            val (group, name) = key.split('.')
+            com.nflsim.engine.tuning.TuningFields.set(t, group, name, v.toDouble())
+        } ?: base
+
 private fun offCal(args: Array<String>) {
     val leagues = intArg(args, "leagues", 4)
     val years = intArg(args, "years", 6)
@@ -656,7 +665,7 @@ private fun offCal(args: Array<String>) {
 
     repeat(leagues) { n ->
         val seed = seed0 + n
-        val league = LeagueGenerator.generate(YEAR, seed)
+        val league = LeagueGenerator.generate(YEAR, seed).let { l -> l.copy(tuning = overrides(args, l.tuning)) }
         var d = DynastyEngine.start(league, YEAR, seed, league.teams.first { it.abbrev == "KC" }.id)
         var lastWins: Map<Int, Double>? = null
         repeat(years) {

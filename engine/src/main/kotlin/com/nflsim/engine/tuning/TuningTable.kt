@@ -1754,12 +1754,17 @@ data class TuningTable(
         val behindWithin: Float = 2f,
         /** A spare man paid over his worth goes if this year's dead money is no more than this share of what he saves. */
         val deadShare: Float = 0.5f,
-        /** A spare man worth this much more than he costs (thousands) is shopped rather than kept. */
-        val shopSurplus: Int = 500,
+        /**
+         * A spare man worth this much more than he costs (thousands) is shopped
+         * rather than kept. Set by CALIBRATION Pass 33: at 500 nearly every
+         * club sold a man a spring (7.7 sales a league); at 8,000 it is the
+         * good young man on a cheap deal stuck behind a starter, 2.5 a league.
+         */
+        val shopSurplus: Int = 8_000,
         /** Most men a club releases at the review. */
         val maxReleases: Int = 4,
-        /** Most men a club puts on the block. */
-        val maxShopped: Int = 2,
+        /** Most men a club puts on the block (Pass 33: one, as a real club shops). */
+        val maxShopped: Int = 1,
         /** Most men a club buys off other clubs' blocks a spring (TradeBlock). */
         val maxBought: Int = 1,
     )

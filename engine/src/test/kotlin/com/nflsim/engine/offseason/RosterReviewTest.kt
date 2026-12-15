@@ -113,7 +113,8 @@ class RosterReviewTest {
     fun `a blocked man worth more than he costs is shopped, not released`() {
         val roster = rosterWith(Position.RB, listOf(Man(80, 27, 4_000), Man(74, 28, 1_000), Man(73, 24, 900), Man(60, 25, 900)))
         val backup = group(roster, Position.RB)[1]
-        val r = review(roster, mapOf(backup.id.v to 2_000)).of(backup)
+        // Worth a clear margin more than his 1,000 deal, past the shopping bar.
+        val r = review(roster, mapOf(backup.id.v to 1_000 + t.shopSurplus + 1_000)).of(backup)
         assertEquals(Role.BLOCKED, r.role)
         assertEquals(ReviewCall.SHOP, r.call, "${r.reasons}")
     }
@@ -135,7 +136,7 @@ class RosterReviewTest {
             List(6) { Man(60, 27, 2_000) } + List(6) { Man(61, 27, 900) }
         val roster = rosterWith(Position.WR, men)
         val wrs = group(roster, Position.WR)
-        val worth = wrs.drop(6).take(6).associate { it.id.v to 900 } + wrs.drop(12).associate { it.id.v to 2_500 }
+        val worth = wrs.drop(6).take(6).associate { it.id.v to 900 } + wrs.drop(12).associate { it.id.v to 900 + t.shopSurplus + 1_600 }
         val reviews = review(roster, worth)
         assertEquals(t.maxReleases, reviews.count { it.call == ReviewCall.RELEASE })
         assertEquals(t.maxShopped, reviews.count { it.call == ReviewCall.SHOP })

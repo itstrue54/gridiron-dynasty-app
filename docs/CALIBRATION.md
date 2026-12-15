@@ -1166,6 +1166,44 @@ bands, TARGETS and PRESNAP unchanged to the figures above.
 
 The offseason report keeps cap-compliance releases and value cuts in one count (`capCasualties`), so this pass can't split them; once the review's releases carry a reason (plan Task 3) the tool can. The settled spread of wins (2.83) and wins carried over (0.31) agree with Pass 29 (2.78; 0.23-0.38).
 
+## Pass 33 — December 2026 (the season-end review)
+
+**What changed:** every AI club now reviews everyone under contract at season end and keeps, releases or shops each man (need, want, and whether it can afford to move on); the review replaces the old value cut, and a shopped man goes to another club for a pick before anyone thinks of cutting him (plan `2026-12-15-season-end-review`, Tasks 2-5).
+
+**What was run:** `./gradlew :engine-cli:run --args="offcal --leagues=10 --years=10 --seed=41"`, as Pass 32, and sweeps with the tool's new `--set=review.name:value` option. About 340 seconds a run.
+
+| Figure | Pass 32 | Review, starting values | Pass 33 (tuned) |
+|---|---|---|---|
+| Cap casualties per club (compliance + value) | 2.39 | 2.45 | 2.50 |
+| of which season-end review releases | - | 0.58 | 0.58 |
+| Free agents signed per club | 12.60 | 12.55 | - |
+| Stars traded to contenders per league | 1.99 | 1.78 | - |
+| Men sold off the block per league | - | 7.67 | 2.50 |
+| Draft picks traded per league | 23.71 | 30.28 | 25.10 |
+| Rostered mean age | 26.22 | 26.20 | 26.20 |
+| Rostered mean overall | 69.30 | 69.31 | 69.27 |
+| Spread of wins, every season | 2.91 | 2.89 | 2.93 |
+| Spread of wins, last five seasons | 2.83 | 2.79 | 2.85 |
+| Wins carried over | 0.31 | 0.31 | 0.31 |
+
+("-" in the tuned column: the sweep printed only the figures it was tuning against.)
+
+**Sweeps** (block sales a league; everything else stayed within 0.05 of the row above except where noted):
+
+| maxShopped | shopSurplus | Sales | Notes |
+|---|---|---|---|
+| 2 | 500 | 7.67 | starting values |
+| 1 | 500 | 6.17 | |
+| 2 | 1,500 | 6.36 | |
+| 1 | 1,500 | 5.42 | |
+| 1 | 3,000 | 4.59 | wins carried 0.35 |
+| 1 | 5,000 | 3.26 | wins carried 0.36, past the 0.05 band |
+| 1 | 8,000 | 2.50 | every figure in band - chosen |
+
+**Tuned:** `review.maxShopped` 2 -> 1 and `review.shopSurplus` 500 -> 8,000. Nearly every man shopped found a buyer for a late pick, so the count of men offered is the count sold; at the old values almost every club sold one a spring. At 8,000 the block is the good young man on a cheap deal stuck behind a starter. Review releases sit at 0.58 a club whatever the block does, and the combined cap-casualty count (2.50) is inside the band set for it (Pass 32's 2.39 to 2.5 times it), since Pass 32 could not split the old value cut from compliance.
+
+**Bands:** age, overall, the settled spread of wins (2.85 against 2.83) and wins carried over (0.31) are where Pass 32 left them; no SPEC 13.2 or season-shape band moved.
+
 ## Still unmeasured
 
 Everything on this list has been measured: season shape (pass 7), talent at the top (pass 8), and rebuilds and dynasties (pass 9).
