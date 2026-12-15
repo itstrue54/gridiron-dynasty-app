@@ -1,0 +1,38 @@
+package com.example.nflsimtext.ui
+
+import com.nflsim.engine.model.Position
+import com.nflsim.engine.offseason.Review
+import com.nflsim.engine.offseason.ReviewCall
+import com.nflsim.engine.offseason.Role
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** The season-end review on the contracts screen: advice only, in words and money. */
+class ContractsAdviceTest {
+
+    private fun review(name: String, pos: Position, call: ReviewCall, vararg reasons: String) =
+        Review(player = name.hashCode(), name = name, position = pos, role = Role.SURPLUS, call = call,
+            reasons = reasons.toList(), capHit = 4_100, worth = 900, saving = 3_100, deadMoney = 400)
+
+    @Test
+    fun `advice lines name the man, the call and the reasons, never a rating`() {
+        val lines = ContractsAdvice.lines(listOf(
+            review("Darius Hale", Position.WR, ReviewCall.RELEASE, "surplus at WR", "saves \$3.1M"),
+            review("Owen Pratt", Position.LB, ReviewCall.SHOP, "a younger man as good behind him"),
+        ))
+        assertEquals(2, lines.size)
+        assertEquals("Darius Hale, WR: Release - surplus at WR; saves \$3.1M", lines[0])
+        assertEquals("Owen Pratt, LB: Shop him - a younger man as good behind him", lines[1])
+        // Money is the only number: no rating, no overall, no grade.
+        lines.forEach { l -> assertFalse(l, Regex("""\d""").containsMatchIn(l.replace(Regex("""\$[\d.,]+[MK]?"""), ""))) }
+    }
+
+    @Test
+    fun `no advice, no card`() {
+        assertTrue(ContractsAdvice.lines(emptyList()).isEmpty())
+        // A keep is never advice.
+        assertTrue(ContractsAdvice.lines(listOf(review("Kept Man", Position.QB, ReviewCall.KEEP, "a starter at QB"))).isEmpty())
+    }
+}

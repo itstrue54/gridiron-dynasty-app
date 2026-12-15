@@ -68,4 +68,25 @@ class SeasonReviewStepTest {
         assertEquals(season.league.teams.map { it.id.v }.toSet(), pause.state.reviews.keys)
         assertTrue(pause.state.reviews.values.all { it.isNotEmpty() })
     }
+
+    @Test
+    fun `the user's club gets the same calls as advice that an AI club would act on`() {
+        val user = season.userTeamId
+        val club = season.league.team(user)
+        val reviewed = pause.state.reviews.getValue(user.v)
+        // The same rules run on his roster as it stood at the review: the men the
+        // review judged, with whatever contracts they carried then.
+        val judged = reviewed.map { it.player }.toSet()
+        val roster = pause.state.players.filter { it.id.v in judged }
+        val direct = RosterReview.review(
+            club = club, roster = roster, year = pause.year,
+            scheme = { pos -> pause.ctx.scheme(user, pos) },
+            worth = { p -> pause.pricer.annual(p, pause.ctx.scheme(user, p.position), pause.year) },
+            ai = season.league.tuning.ai, t = season.league.tuning.review,
+        )
+        val acted = direct.filter { it.call != ReviewCall.KEEP }
+        assertTrue(acted.isNotEmpty(), "the fixture's club has no advice to compare")
+        assertEquals(acted.map { it.player to it.call }, pause.advice.map { it.player to it.call })
+        assertTrue(pause.advice.all { it.call != ReviewCall.KEEP })
+    }
 }

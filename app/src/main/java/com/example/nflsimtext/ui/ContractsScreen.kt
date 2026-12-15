@@ -91,6 +91,24 @@ fun ContractsScreen(
             }
         }
 
+        // His front office's season-end review: advice only, in words and money.
+        val advice = ContractsAdvice.lines(pause.advice)
+        if (advice.isNotEmpty()) {
+            item {
+                SituationBlock("Front office review", divider = false) {
+                    Text(
+                        "At the end of every season each club looks at everyone under contract. " +
+                            "Yours would move on from these men. Nothing happens unless you do it.",
+                        style = NdTheme.type.caption, color = c.chalkDim,
+                    )
+                    advice.forEach { line ->
+                        Text(line, style = NdTheme.type.body, color = c.chalk,
+                            modifier = Modifier.padding(top = NdTheme.spacing.xs))
+                    }
+                }
+            }
+        }
+
         item {
             SituationBlock("Rather not?", divider = false) {
                 Text(

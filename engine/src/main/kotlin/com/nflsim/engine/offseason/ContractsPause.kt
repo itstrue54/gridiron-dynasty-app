@@ -58,6 +58,15 @@ class ContractsPause internal constructor(
         val wish: Wish?,
     )
 
+    /**
+     * His front office's season-end review (SPEC 7 phase 4), as advice: the
+     * men it would release or shop if his were an AI club, in the review's
+     * order. Nothing here is done for him - his club loses nobody to it.
+     */
+    val advice: List<Review> by lazy {
+        state.reviews[userTeam.v].orEmpty().filter { it.call != ReviewCall.KEEP }
+    }
+
     /** The user's men whose deals have run out, the most valuable first. */
     val expiring: List<Expiring> by lazy {
         val (franchise, transition) = FranchiseTag.prices(state.players, year)
