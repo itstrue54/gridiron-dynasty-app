@@ -86,8 +86,18 @@ fun GameDayScreen(dynasty: Dynasty, onBoxScore: () -> Unit = {}, onBack: () -> U
     val still = reducedMotion()
     // A watched play is told in beats: its result - and the noise it makes -
     // comes after the read, the audible and the progression.
-    fun beatsBefore(i: Int): Long =
-        if (still || i !in plays.indices) 0L else StageReveal.resultAfterMs(plays[i].stages.size, motion.beat.toLong())
+    // What waits on a stepped-to play's result - the crowd, the haptics, the
+    // score's flourish - waits on the play the Last play card tells for
+    // [shownNow] plays, and goes as soon as its result line is up: a tap that
+    // shows the whole play releases it at once.
+    suspend fun awaitResultOf(shownNow: Int) {
+        if (still) return
+        val p = lastPlays(plays, shownNow).first?.let { plays[it] } ?: return
+        StageReveal.awaitResult(p.stages.size, RevealMemory.app.start(p, System.currentTimeMillis()),
+            motion.beat.toLong(), { RevealMemory.app.allShown(p) })
+    }
+    // A haptic still waiting on one play is dropped when the next is stepped to.
+    val hapticNext = remember(plays) { LatestOnly() }
     // The snap that comes next: the board and the field show the game as it
     // stands now, after the last play. A kickoff is not a snap: the board
     // shows where it leaves the ball. While a stepped-to play is still being
@@ -100,7 +110,7 @@ fun GameDayScreen(dynasty: Dynasty, onBoxScore: () -> Unit = {}, onBack: () -> U
     LaunchedEffect(shown, animate) {
         // The end zone takes the pylon, holds, and gives it back.
         if (animate && shown > 0 && eventOf(plays, shown - 1) == PlayEvent.SCORE) {
-            delay(beatsBefore(shown - 1))
+            awaitResultOf(shown)
             scored = true
             delay(motion.signature.toLong() + 150L)
             scored = false
@@ -118,7 +128,7 @@ fun GameDayScreen(dynasty: Dynasty, onBoxScore: () -> Unit = {}, onBack: () -> U
     var crowdFrom by remember(plays) { mutableStateOf(shown) }
     androidx.compose.runtime.LaunchedEffect(shown, crowdActed) {
         if (!crowdActed) return@LaunchedEffect
-        if (animate && shown > 0) delay(beatsBefore(shown - 1))
+        if (animate && shown > 0) awaitResultOf(shown)
         if (shown > crowdFrom) {
             // What he skipped past counts: the strongest of the plays since the last look.
             com.nflsim.engine.narrative.CrowdReactions.strongest(plays, crowdFrom, crowdNoise, until = shown)?.let(crowd::play)
@@ -182,8 +192,8 @@ fun GameDayScreen(dynasty: Dynasty, onBoxScore: () -> Unit = {}, onBack: () -> U
                             crowdActed = true
                             animate = true
                             shown = next + 1
-                            if (hapticsOn) scope.launch {
-                                delay(beatsBefore(next))
+                            if (hapticsOn) hapticNext.launch(scope) {
+                                awaitResultOf(next + 1)
                                 when (eventOf(plays, next)) {
                                     PlayEvent.SCORE, PlayEvent.TURNOVER ->
                                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)

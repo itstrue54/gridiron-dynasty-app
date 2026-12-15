@@ -1,5 +1,7 @@
 package com.example.nflsimtext.ui
 
+import kotlinx.coroutines.launch
+
 /**
  * A just-played snap told one stage at a time (the reads design): the
  * pre-snap read, the audible, the reads, then the result line.
@@ -43,6 +45,23 @@ object StageReveal {
      * club's snaps that ran since show whole.
      */
     fun isHisSnap(revealedAt: Int?, calledAt: Int?): Boolean = revealedAt != null && revealedAt == calledAt
+
+    /**
+     * Waits until a play's result line is up - its [stages]' beats passed
+     * since [startedAtMs], or a tap showed it all ([allShown]) - for what
+     * waits on it: the crowd, the haptics, the score's flourish. A tap
+     * releases them at once rather than after the beats it skipped.
+     */
+    suspend fun awaitResult(
+        stages: Int, startedAtMs: Long, stepMs: Long, allShown: () -> Boolean,
+        now: () -> Long = System::currentTimeMillis,
+        pause: suspend (Long) -> Unit = { kotlinx.coroutines.delay(it) },
+    ) {
+        while (!resultDue(stages, startedAtMs, now(), stepMs, allShown())) pause(POLL_MS)
+    }
+
+    /** How often what waits on a result line looks again. */
+    const val POLL_MS = 100L
 }
 
 /**
@@ -74,5 +93,18 @@ class RevealMemory(private val capacity: Int = 64) {
     companion object {
         /** The app's: the card reads this, so a play is told once however often it is shown. */
         val app = RevealMemory()
+    }
+}
+
+/**
+ * One pending effect at a time: launching the next cancels the last, so a
+ * haptic still waiting on play N's result never fires once play N+1 is up.
+ */
+class LatestOnly {
+    private var job: kotlinx.coroutines.Job? = null
+
+    fun launch(scope: kotlinx.coroutines.CoroutineScope, block: suspend kotlinx.coroutines.CoroutineScope.() -> Unit): kotlinx.coroutines.Job {
+        job?.cancel()
+        return scope.launch(block = block).also { job = it }
     }
 }

@@ -93,4 +93,29 @@ class StageRevealTest {
         assertFalse(StageReveal.isHisSnap(revealedAt = 3, calledAt = null))
         assertFalse(StageReveal.isHisSnap(revealedAt = null, calledAt = 40))
     }
+
+    @Test
+    fun `what waits on a result line goes as soon as a tap shows it all`() = kotlinx.coroutines.runBlocking {
+        // Three stages a beat apart from 1,000: the result is due at 2,500, but a tap at 1,200 shows it all.
+        var now = 1_000L
+        var tapped = false
+        StageReveal.awaitResult(stages = 3, startedAtMs = 1_000, stepMs = 500, allShown = { tapped },
+            now = { now }, pause = { ms -> now += ms; if (now >= 1_200) tapped = true })
+        assertTrue("released at $now", now < 1_400)
+        // Untouched, it waits the beats out.
+        now = 1_000L
+        StageReveal.awaitResult(3, 1_000, 500, allShown = { false }, now = { now }, pause = { ms -> now += ms })
+        assertTrue("released at $now", now >= 2_500)
+    }
+
+    @Test
+    fun `a pending effect for one play is dropped when the next play comes`() = kotlinx.coroutines.runBlocking {
+        val latest = LatestOnly()
+        var fired = mutableListOf<Int>()
+        val first = latest.launch(this) { kotlinx.coroutines.delay(10_000); fired += 1 }
+        val second = latest.launch(this) { fired += 2 }
+        second.join()
+        assertTrue("the first play's effect still pending", first.isCancelled)
+        assertEquals(listOf(2), fired)
+    }
 }
