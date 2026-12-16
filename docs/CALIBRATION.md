@@ -1260,3 +1260,28 @@ Everything on this list has been measured: season shape (pass 7), talent at the 
 | 0.2 | 2.0 | - | 2.55 | run before the recount |
 
 **Tuned:** `review.misread` 0 -> 0.3 and `review.deadShare` 0.5 -> 2.0. A GM of average judgement misreads a man by about 15%, a hopeless one by 30%; a club will book up to twice what a cut saves to move on. Review releases (1.40) sit inside the band set against the old value cut (1.16 to 2.90), and age, overall, talent spread, the spread of wins and wins carried over are where Pass 32 left them. No SPEC 13.2 or season-shape band moved.
+
+## Pass 35 — December 2026 (a man is shopped only if a trade leaves no more dead money than a release may)
+
+**What changed:** the season-end review shopped a spare man worth well over his deal without looking at the bonus a trade accelerates onto the seller's cap; now a man is shopped only if that dead money is within the release's own limit (`review.deadShare` times what moving him saves). Also, since Pass 34, a kept man's review carries no reasons and a release records them all; neither moves a figure. No tuning value changed.
+
+**What was run:** `offcal --leagues=10 --years=10 --seed=41`, as Pass 34. 643 seconds.
+
+| Figure | Pass 32 | Pass 34 | Pass 35 |
+|---|---|---|---|
+| Cap casualties per club | 2.39 | 2.62 | 2.62 |
+| of which value cuts / review releases | 1.16 | 1.40 | 1.37 |
+| Free agents signed per club | 12.60 | 12.66 | 12.66 |
+| Stars traded per league | 1.99 | 1.87 | 2.09 |
+| Men sold off the block per league | - | 2.31 | 1.13 |
+| Draft picks traded per league | 23.71 | 25.08 | 23.82 |
+| Retirements per league | 215.59 | 216.06 | 216.85 |
+| Rostered mean age | 26.22 | 26.22 | 26.20 |
+| Rostered mean overall | 69.30 | 69.30 | 69.31 |
+| Spread of club talent (top 22) | 1.36 | 1.36 | 1.40 |
+| Spread of wins, every season | 2.91 | 2.90 | 2.93 |
+| Spread of wins, last five seasons | 2.83 | 2.82 | 2.86 |
+| Wins carried over | 0.31 | 0.31 | 0.33 |
+
+**Reading it:** block sales halve, to 1.13 a league a spring: about half the men the block sold were on deals whose bonus would have cost the seller more this year than the sale freed. It stays inside the review's 0.5-3 band. Review releases (1.37) stay inside 1.16-2.90. Age and overall within 0.05 of Pass 32, the settled spread of wins within 0.05, wins carried over within 0.02: no SPEC 13.2, season-shape or review band moved, and nothing was tuned.
+
