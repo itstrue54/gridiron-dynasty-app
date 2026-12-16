@@ -1767,6 +1767,15 @@ data class TuningTable(
          * 15%, a hopeless one by 30%.
          */
         val misread: Float = 0.3f,
+        /** The furthest a misread runs, in standard deviations either way. */
+        val misreadClamp: Float = 2f,
+        /**
+         * The least a general manager reads a man as worth, as a share of his
+         * true worth, however wide the misread is set: below it a read could
+         * reach zero and make every man look overpaid. At the default misread
+         * the clamp keeps every read above 0.4, so it never binds.
+         */
+        val misreadFloor: Float = 0.25f,
         /**
          * A spare man worth this much more than he costs (thousands) is shopped
          * rather than kept. Set by CALIBRATION Pass 33: at 500 nearly every

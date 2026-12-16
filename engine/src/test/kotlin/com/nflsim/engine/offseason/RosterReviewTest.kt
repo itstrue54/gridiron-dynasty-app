@@ -264,4 +264,17 @@ class RosterReviewTest {
         assertEquals(ReviewCall.RELEASE, r.call)
         assertTrue(r.reasons.none { "dead money" in it }, "${r.reasons}")
     }
+
+    @Test
+    fun `no misread, at the slider's widest, reads a man as worth nothing or less`() {
+        // The tuning editor runs misread to twice its default; past a share of 1 a raw
+        // read could go to zero or below and make every man look overpaid.
+        val roster = league.roster(club.id).map { it.copy(contract = it.contract ?: deal(Contract.MIN_BASE_SALARY)) }
+        val worth = roster.associate { it.id.v to 5_000 }
+        val reads = listOf(t.copy(misread = t.misread * 2), t.copy(misread = t.misread * 2, misreadFloor = 0f)).flatMap { widest ->
+            (0 until 40).flatMap { seed -> review(roster, worth, gm = judged(0f), tt = widest, rng = SplitMixRng(seed.toLong())) }
+        }
+        assertTrue(reads.isNotEmpty())
+        assertTrue(reads.all { it.worth > 0 }, "reads at or below zero: ${reads.filter { it.worth <= 0 }.take(3)}")
+    }
 }

@@ -1053,7 +1053,9 @@ general manager making them (below, **Judgement**).
 - **Judgement.** The general manager reads each man's worth, not the market
   itself: his read is the true worth times (1 + e), where e is drawn with a
   standard deviation of `review.misread` (0.3) times (1 - his
-  `GmProfile.judgement`) and held within two of them. A sharp GM is close to
+  `GmProfile.judgement`) and held within `review.misreadClamp` (2) of them,
+  and (1 + e) is never under `review.misreadFloor` (0.25) - nor a read under
+  $1k - however wide the editor sets the misread. A sharp GM is close to
   right; one of average judgement is off by about 15%, a hopeless one by about
   30%, so he cuts men a sharp one would keep, keeps bad deals and shops the
   wrong man. Each read comes from a child of the league seed named for the
@@ -2066,7 +2068,7 @@ Every coefficient in the sim lives in one serializable `TuningTable`, saved with
 `calling` (how down, distance and score move a coordinator's pass rate; sneaks, backs kept in to block, blitz adds; and which sheet plays his two audibles are: an intermediate throw's air yards, short yardage, the sneak's distance)
 `fourthDown` (go-for-it rates by distance and field position, aggression scaling, kicker range)
 `preSnap` (disguises, the quarterback's and the leader's reads, the fit table that judges an audible, and how a staff that has read a tendency hides what it loaded; 1.1, §5.3a)
-`review` (the season-end review: when a man is blocked, how far a general manager with no judgement misreads a man's worth, how much dead money a release may cost against what it saves, how far over his deal a man must be worth to be shopped, and how many a club releases, shops and buys a spring; §7 phase 4)
+`review` (the season-end review: when a man is blocked, how far a general manager with no judgement misreads a man's worth, and the clamp and floor that keep a read above nothing, how much dead money a release may cost against what it saves, how far over his deal a man must be worth to be shopped, and how many a club releases, shops and buys a spring; §7 phase 4)
 
 Ship 3 presets: **Realistic** (matches §13.2 bands), **Arcade** (higher scoring, more explosives), **Grinder** (lower scoring, run-heavy, more injuries). You will spend happy hours here.
 

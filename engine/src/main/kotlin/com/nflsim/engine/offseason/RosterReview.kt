@@ -113,8 +113,9 @@ object RosterReview {
         fun read(p: Player): Int {
             val true_ = worth(p)
             if (sd <= 0f) return true_
-            val e = rng.split("$year|${club.id.v}|${p.id.v}").gaussian(0f, sd).coerceIn(-2f * sd, 2f * sd)
-            return Math.round(true_ * (1f + e))
+            val e = rng.split("$year|${club.id.v}|${p.id.v}").gaussian(0f, sd).coerceIn(-t.misreadClamp * sd, t.misreadClamp * sd)
+            // Never nothing or less, even with the floor slid to zero.
+            return Math.round(true_ * (1f + e).coerceAtLeast(t.misreadFloor)).coerceAtLeast(1)
         }
         val cases = active.map { p ->
             val dead = p.contract!!.deadCap(year)
