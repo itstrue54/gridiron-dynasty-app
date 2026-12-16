@@ -39,6 +39,7 @@ data class TuningTable(
     val honours: Honours = Honours(),
     val scouting: Scouting = Scouting(),
     val preSnap: PreSnap = PreSnap(),
+    val review: Review = Review(),
 ) {
     @Serializable
     data class Passing(
@@ -1017,9 +1018,8 @@ data class TuningTable(
         val capMinRoster: Int = 46,
         /** A cap hit worth restructuring or cutting over, in thousands. */
         val capBigDeal: Int = 6_000,
-        /** A release worth making for value saves at least this much, and a club makes at most this many. */
+        /** A release worth making for value saves at least this much (how many a club makes is review.maxReleases). */
         val capMeaningfulSaving: Int = 2_500,
-        val capMaxValueCuts: Int = 3,
         /**
          * Camp (TrainingCamp): a club makes at most [campMaxMoves] moves on what
          * camp showed. A man camp passed by goes when his cap hit is over his
@@ -1738,6 +1738,57 @@ data class TuningTable(
         val adaptLeaderRead: Float = 1.5f,
         /** Taken off its leader's bar for answering that check. */
         val adaptLeaderBar: Float = 0.6f,
+    )
+
+    /**
+     * The season-end review (RosterReview): every club looks at everyone under
+     * contract and keeps, releases or shops him by need, want and what moving
+     * on costs. Overpaid big deals use ai.capBigDeal and ai.capMeaningfulSaving,
+     * as the value cut it replaces did.
+     */
+    @Serializable
+    data class Review(
+        /** A man behind him this many years younger or more... */
+        val youngerBy: Int = 2,
+        /** ...and within this much roster value blocks him. */
+        val behindWithin: Float = 2f,
+        /**
+         * A man paid over his worth goes if this year's dead money is no more
+         * than this share of what he saves. Above 1 a club eats a loss to move
+         * on; it guards the overpaid big deal as well as the spare man. Set by
+         * CALIBRATION Pass 34: a club will eat up to twice what it saves.
+         */
+        val deadShare: Float = 2f,
+        /**
+         * How far a general manager with no judgement misreads a man's worth:
+         * one standard deviation, as a share of the worth. It shrinks with his
+         * judgement (GmProfile.judgement) and is nothing for a perfect one.
+         * Set by CALIBRATION Pass 34: a GM of average judgement is off by about
+         * 15%, a hopeless one by 30%.
+         */
+        val misread: Float = 0.3f,
+        /** The furthest a misread runs, in standard deviations either way. */
+        val misreadClamp: Float = 2f,
+        /**
+         * The least a general manager reads a man as worth, as a share of his
+         * true worth, however wide the misread is set: below it a read could
+         * reach zero and make every man look overpaid. At the default misread
+         * the clamp keeps every read above 0.4, so it never binds.
+         */
+        val misreadFloor: Float = 0.25f,
+        /**
+         * A spare man worth this much more than he costs (thousands) is shopped
+         * rather than kept. Set by CALIBRATION Pass 33: at 500 nearly every
+         * club sold a man a spring (7.7 sales a league); at 8,000 it is the
+         * good young man on a cheap deal stuck behind a starter, 2.5 a league.
+         */
+        val shopSurplus: Int = 8_000,
+        /** Most men a club releases at the review. */
+        val maxReleases: Int = 4,
+        /** Most men a club puts on the block (Pass 33: one, as a real club shops). */
+        val maxShopped: Int = 1,
+        /** Most men a club buys off other clubs' blocks a spring (TradeBlock). */
+        val maxBought: Int = 1,
     )
 
     companion object {

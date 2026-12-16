@@ -16,7 +16,7 @@ import kotlinx.serialization.json.JsonPrimitive
  * coach for each position group, and the schemes it runs. Everything past a
  * name is optional; what the file leaves out, the game fills.
  *
- *     "gm": { "name": "...", "aggression": 0.7, "winNow": 0.8, "loyalty": 0.5, "risk": 0.4 },
+ *     "gm": { "name": "...", "aggression": 0.7, "winNow": 0.8, "loyalty": 0.5, "risk": 0.4, "judgement": 0.6 },
  *     "offenseScheme": "OFF_WEST_COAST", "defenseScheme": "DEF_43_OVER",
  *     "staff": {
  *       "headCoach": { "name": "...", "age": 60, "ratings": { "development": 80, ... },
@@ -55,6 +55,8 @@ object StaffJson {
         val winNowVsFuture: Float? = null,
         val loyaltyToOwnPlayers: Float? = null,
         val riskTolerance: Float? = null,
+        /** How well he reads his own roster; drawn when the file leaves it out. */
+        val judgement: Float? = null,
     )
 
     /** The six coach ratings, by the names the file may use. */
@@ -88,6 +90,7 @@ object StaffJson {
             winNowVsFuture = e.unit("winNow", where, problems) ?: e.unit("winNowVsFuture", where, problems),
             loyaltyToOwnPlayers = e.unit("loyalty", where, problems) ?: e.unit("loyaltyToOwnPlayers", where, problems),
             riskTolerance = e.unit("risk", where, problems) ?: e.unit("riskTolerance", where, problems),
+            judgement = e.unit("judgement", where, problems),
         )
         else -> { problems += "$where: gm is not a name or an object"; null }
     }

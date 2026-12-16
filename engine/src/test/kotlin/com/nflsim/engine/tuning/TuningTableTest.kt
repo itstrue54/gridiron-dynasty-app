@@ -99,4 +99,16 @@ class TuningTableTest {
         assertEquals(GameState.TOUCHBACK_YARD_LINE, SpecialTeams.kickoff(null, scheme, SplitMixRng(1L), always).spot)
         assertEquals(30, SpecialTeams.kickoff(null, scheme, SplitMixRng(1L), never).spot)
     }
+
+    @Test
+    fun `a sweep's settings change the named values, and a misspelt one stops the run`() {
+        val t = TuningFields.overrides(TuningTable.REALISTIC, "review.misread:0.2,review.maxShopped:2")
+        assertEquals(0.2f, t.review.misread)
+        assertEquals(2, t.review.maxShopped)
+        // A typo used to leave the table as it was, so a sweep measured the defaults.
+        listOf("review.misred:0.2", "reveiw.misread:0.2", "review.misread", "misread:0.2", "review.misread:x").forEach { bad ->
+            val thrown = runCatching { TuningFields.overrides(TuningTable.REALISTIC, bad) }.exceptionOrNull()
+            assertTrue(thrown is IllegalArgumentException, "$bad: $thrown")
+        }
+    }
 }

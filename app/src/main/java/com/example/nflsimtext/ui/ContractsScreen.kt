@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -53,12 +52,15 @@ fun ContractsScreen(
     // The calls are the user's: nothing is decided until he decides it. The
     // advice sits beside each man, and the front office will take the whole
     // thing off his hands if he asks it to.
-    val decisions = remember(pause) { mutableStateMapOf<Int, ContractDecision>() }
+    // Held by the store, not the screen: he leaves to act on the review from his
+    // roster, and the calls wait for him (pruned when a move rebuilds the pause).
+    val decisions = store.contractCalls
+    val still = remember(pause) { pause.expiring.map { it.player.id.v }.toSet() }
     val undecided = pause.expiring.count { it.player.id.v !in decisions }
     // The expiring men by position; the cap and the calls still count everyone.
     var position by remember(pause) { mutableStateOf(com.example.nflsimtext.ui.components.PositionFilter.ALL) }
     fun go(choices: Map<Int, ContractDecision>?) {
-        scope.launch { store.decideContracts(choices); if (store.freeAgency != null) onDraft() }
+        scope.launch { store.decideContracts(choices?.filterKeys { it in still }); if (store.freeAgency != null) onDraft() }
     }
     // A man's card, over the list: the calls made so far wait underneath.
     var card by remember { mutableStateOf<Int?>(null) }
@@ -107,6 +109,21 @@ fun ContractsScreen(
                         recs.forEach { (id, r) -> decisions[id] = r.decision }
                     })
                     SecondaryButton("Let the front office decide", { go(null) }, enabled = !store.busy)
+                }
+            }
+        }
+
+        // His front office's season-end review: advice only, in words and money. Below the
+        // hand-over buttons, and saying so, since neither acts on these men.
+        val advice = ContractsAdvice.lines(pause.advice)
+        if (advice.isNotEmpty()) {
+            item {
+                SituationBlock("Front office review", divider = false) {
+                    Text(ContractsAdvice.caption(dynasty.team.gm), style = NdTheme.type.caption, color = c.chalkDim)
+                    advice.forEach { line ->
+                        Text(line, style = NdTheme.type.body, color = c.chalk,
+                            modifier = Modifier.padding(top = NdTheme.spacing.xs))
+                    }
                 }
             }
         }

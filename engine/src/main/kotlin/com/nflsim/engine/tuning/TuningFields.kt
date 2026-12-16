@@ -70,6 +70,26 @@ object TuningFields {
         return json.decodeFromJsonElement(TuningTable.serializer(), JsonObject(obj + (group to JsonObject(g + (name to prim)))))
     }
 
+    /**
+     * `group.name:value,group.name:value` over [table], for a calibration sweep
+     * (engine-cli `--set`). Unlike [set], a group or name the table doesn't
+     * have, or a value that isn't a number, is an error: a misspelt setting
+     * would otherwise measure the defaults.
+     */
+    fun overrides(table: TuningTable, spec: String): TuningTable {
+        val known = list(table).map { it.group to it.name }.toSet()
+        return spec.split(',').filter { it.isNotBlank() }.fold(table) { t, entry ->
+            val kv = entry.split(':')
+            require(kv.size == 2) { "a setting is group.name:value, not \"$entry\"" }
+            val key = kv[0].split('.')
+            require(key.size == 2) { "a setting is group.name:value, not \"$entry\"" }
+            val (group, name) = key
+            require((group to name) in known) { "the tuning table has no number $group.$name" }
+            val value = requireNotNull(kv[1].toDoubleOrNull()) { "\"${kv[1]}\" is not a number, in \"$entry\"" }
+            set(t, group, name, value)
+        }
+    }
+
     /** One group put back to the Realistic preset. */
     fun resetGroup(table: TuningTable, group: String): TuningTable {
         val realistic = encode(TuningTable.REALISTIC)[group] ?: return table

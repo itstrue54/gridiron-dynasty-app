@@ -354,7 +354,20 @@ internal fun gmStyle(gm: GmProfile): List<String> = listOfNotNull(
         gm.riskTolerance <= 0.33f -> "Cuts his losses quickly."
         else -> null
     },
+    gmJudgement(gm),
 )
+
+/**
+ * How well a general manager reads a roster, in words. Every man these
+ * screens describe is the user's general manager or one he might hire, and on
+ * the user's club the season-end review only advises, so the line is about
+ * his advice.
+ */
+internal fun gmJudgement(gm: GmProfile): String = when {
+    gm.judgement >= 0.66f -> "Reads a roster sharply: his advice rarely names the wrong man."
+    gm.judgement <= 0.33f -> "Misreads a roster: his advice names men worth keeping and passes over bad deals."
+    else -> "Reads a roster soundly: his advice has the odd miss."
+}
 
 /** Within this much of the club's firing bar is worth saying out loud. */
 private const val WARNING = 10

@@ -53,6 +53,8 @@ data class OffseasonState(
     val developments: List<Development> = emptyList(),
     val releases: List<Release> = emptyList(),
     val valueCuts: List<Release> = emptyList(),
+    /** Every club's season-end review, by team id: acted on for AI clubs, advice for the user's (SPEC 7 phase 4). */
+    val reviews: Map<Int, List<Review>> = emptyMap(),
     val wishes: List<Wish> = emptyList(),
     val trades: List<TradeMove> = emptyList(),
     val extensionSignings: List<Signing> = emptyList(),

@@ -52,6 +52,7 @@ fun main(args: Array<String>) {
         "gamecal" -> gameCal(args)
         "season" -> season(args)
         "dynasty" -> dynasty(args)
+        "offcal" -> offCal(args)
         "roster" -> roster(args.getOrNull(1)?.uppercase(), seedFrom(args))
         "schemes" -> listSchemes()
         "schemefit" -> schemeFitDemo()
@@ -80,6 +81,9 @@ private fun help() {
           game [HOME] [AWAY]      Sim one full game and print the box score
           season [--seed=N]       Sim a full season: standings, playoffs, leaders, awards
           dynasty [--years=N]     Sim N years and report how the league holds up
+          offcal [--leagues=N] [--years=M] [--seed=S] [--set=group.name:value,...]
+                                  Sim N leagues for M years and average what each offseason
+                                  does to rosters: releases, trades, signings, age, talent, wins
           gamecal [--games=N]     Sim N games and check every stat against target bands
                                   (playdemo and calibrate are aliases)
           schemes               List the shipped schemes
@@ -613,6 +617,111 @@ private fun pearson(xs: List<Float>, ys: List<Float>): Float {
         varY += b * b
     }
     return if (varX == 0.0 || varY == 0.0) 0f else (cov / kotlin.math.sqrt(varX * varY)).toFloat()
+}
+
+/**
+ * `--set=group.name:value,group.name:value` over a league's tuning, for
+ * sweeping values without a rebuild; a setting the table doesn't have stops
+ * the run (TuningFields.overrides).
+ */
+private fun overrides(args: Array<String>, base: com.nflsim.engine.tuning.TuningTable): com.nflsim.engine.tuning.TuningTable =
+    args.firstOrNull { it.startsWith("--set=") }?.removePrefix("--set=")
+        ?.let { com.nflsim.engine.tuning.TuningFields.overrides(base, it) } ?: base
+
+/**
+ * The offseason's calibration (CALIBRATION Pass 32 onwards): [leagues]
+ * leagues from consecutive seeds, each played [years] seasons, every club's
+ * moves by the league's logic. Roster figures are read at each season's end,
+ * before its offseason; offseason figures from the report it leaves.
+ */
+private fun offCal(args: Array<String>) {
+    val leagues = intArg(args, "leagues", 4)
+    val years = intArg(args, "years", 6)
+    val seed0 = intArg(args, "seed", 41).toLong()
+    val t0 = System.nanoTime()
+
+    fun stdev(xs: List<Double>): Double {
+        val m = xs.average()
+        return kotlin.math.sqrt(xs.sumOf { (it - m) * (it - m) } / xs.size)
+    }
+    fun corr(a: List<Double>, b: List<Double>): Double {
+        val ma = a.average(); val mb = b.average()
+        val cov = a.indices.sumOf { (a[it] - ma) * (b[it] - mb) }
+        val va = a.sumOf { (it - ma) * (it - ma) }; val vb = b.sumOf { (it - mb) * (it - mb) }
+        return if (va == 0.0 || vb == 0.0) 0.0 else cov / kotlin.math.sqrt(va * vb)
+    }
+
+    // Per season: age, overall, talent spread, wins spread, wins carried over.
+    val age = mutableListOf<Double>(); val ovr = mutableListOf<Double>()
+    val talentSpread = mutableListOf<Double>(); val winsSpread = mutableListOf<Double>()
+    val carried = mutableListOf<Double>()
+    // Per offseason, per club: cap casualties, free-agent signings; per league: star trades, picks traded.
+    val casualties = mutableListOf<Double>(); val signings = mutableListOf<Double>()
+    // Of those, the season-end review's releases (a release with a reason); the rest are cap compliance, camp and upgrades.
+    val reviewCuts = mutableListOf<Double>()
+    val starTrades = mutableListOf<Double>(); val pickTrades = mutableListOf<Double>()
+    val shopTrades = mutableListOf<Double>()
+    val retirements = mutableListOf<Double>()
+
+    repeat(leagues) { n ->
+        val seed = seed0 + n
+        val league = LeagueGenerator.generate(YEAR, seed).let { l -> l.copy(tuning = overrides(args, l.tuning)) }
+        var d = DynastyEngine.start(league, YEAR, seed, league.teams.first { it.abbrev == "KC" }.id)
+        var lastWins: Map<Int, Double>? = null
+        repeat(years) {
+            repeat(Schedule.WEEKS) { d = DynastyEngine.advance(d) }
+            d = DynastyEngine.advance(d)   // playoffs
+
+            val records = d.standings()
+            val wins = d.league.teams.associate { t ->
+                val r = records.record(t.id)
+                t.id.v to r.wins + r.ties / 2.0
+            }
+            winsSpread += stdev(wins.values.toList())
+            lastWins?.let { prev -> carried += corr(wins.keys.map { prev.getValue(it) }, wins.keys.map { wins.getValue(it) }) }
+            lastWins = wins
+
+            val rated = d.league.teams.associate { t ->
+                val off = SchemeCatalog[t.offenseScheme]
+                val def = SchemeCatalog[t.defenseScheme]
+                t.id.v to d.league.roster(t.id).map { overall(it, if (it.position.isOffense) off else def).toDouble() }
+            }
+            ovr += rated.values.flatten().average()
+            talentSpread += stdev(rated.values.map { it.sortedDescending().take(22).average() })
+            age += d.league.players.filter { it.teamId != null }.map { it.age(d.year).toDouble() }.average()
+
+            d = DynastyEngine.advance(d)   // offseason, into the next year
+            d.lastOffseason?.let { r ->
+                val clubs = d.league.teams.size.toDouble()
+                casualties += r.capCasualties / clubs
+                reviewCuts += r.reviewReleases / clubs
+                signings += r.signingCount / clubs
+                starTrades += r.starTrades.toDouble()
+                shopTrades += r.shopTrades.toDouble()
+                pickTrades += r.pickTrades.size.toDouble()
+                retirements += r.retirementCount.toDouble()
+            }
+        }
+        System.err.println("league ${n + 1} of $leagues done")
+    }
+
+    val secs = (System.nanoTime() - t0) / 1_000_000_000
+    val lastFive = winsSpread.chunked(years).flatMap { it.takeLast(minOf(5, it.size)) }
+    println("OFFSEASON CALIBRATION: $leagues leagues (seeds $seed0-${seed0 + leagues - 1}), $years seasons each, ${secs}s")
+    println()
+    println("  %-46s %8.2f".format("cap casualties per club (compliance + value)", casualties.average()))
+    println("  %-46s %8.2f".format("  of which season-end review releases", reviewCuts.average()))
+    println("  %-46s %8.2f".format("free agents signed per club", signings.average()))
+    println("  %-46s %8.2f".format("stars traded to contenders per league", starTrades.average()))
+    println("  %-46s %8.2f".format("men sold off the block per league", shopTrades.average()))
+    println("  %-46s %8.2f".format("draft picks traded per league", pickTrades.average()))
+    println("  %-46s %8.2f".format("retirements per league", retirements.average()))
+    println("  %-46s %8.2f".format("rostered mean age", age.average()))
+    println("  %-46s %8.2f".format("rostered mean overall", ovr.average()))
+    println("  %-46s %8.2f".format("spread of club talent (top 22)", talentSpread.average()))
+    println("  %-46s %8.2f".format("spread of wins, every season", winsSpread.average()))
+    println("  %-46s %8.2f".format("spread of wins, last five seasons", lastFive.average()))
+    println("  %-46s %8.2f".format("wins carried over (year-on-year correlation)", carried.average()))
 }
 
 private fun dynasty(args: Array<String>) {

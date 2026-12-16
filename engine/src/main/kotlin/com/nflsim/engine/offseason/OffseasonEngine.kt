@@ -114,6 +114,13 @@ data class OffseasonReport(
     val cutdownDeadMoney: Int = 0,
     /** Stars traded to contenders, and the young players who went the other way. */
     val starTrades: Int = 0,
+    /** Men sold off a club's block at its season-end review (TradeBlock). */
+    val shopTrades: Int = 0,
+    /**
+     * Men released at the clubs' season-end reviews, every one of them:
+     * [releases] keeps only the league's twenty best men cut.
+     */
+    val reviewReleases: Int = 0,
     val youngTraded: Int = 0,
     /** Fifth-year options on first-round rookie deals, taken and turned down. */
     val optionsExercised: Int = 0,
@@ -389,8 +396,8 @@ object OffseasonEngine {
         // ---- contenders buy a star (SPEC 8.4, without picks) --------
         state = stepContenderTrades(ctx, state)
 
-        // ---- 7. cut the contracts that are not worth it --------------
-        state = stepPruneBadValue(ctx, state)
+        // ---- 7. every club's season-end review (SPEC 7 phase 4) -------
+        state = stepSeasonReview(ctx, state)
 
         // ---- fifth-year options on first-round rookie deals (CBA) ------
         state = stepFifthYearOptions(ctx, state)
@@ -604,7 +611,9 @@ object OffseasonEngine {
             // A new season starts healthy: injuries heal and wear wears off.
             year = newYear, teams = teams,
             transactions = league.transactions + springWire(
-                newYear, retirements, trades, state.releases, signings, draft.picks, survivors),
+                // Review releases carry their reason; camp and upgrade cuts in valueCuts don't, and stay off as before.
+                newYear, retirements, trades, state.releases + valueCuts.filter { it.reason.isNotBlank() },
+                signings, draft.picks, survivors),
             history = league.history.copy(
                 seasons = league.history.seasons.filterNot { it.year == ctx.oldYear } + SeasonRecord(
                     year = ctx.oldYear,
@@ -729,6 +738,8 @@ object OffseasonEngine {
             cutdownFresh = state.cutdownFresh,
             cutdownDeadMoney = state.cutdownDeadMoney,
             starTrades = trades.count { it.reason == ContenderTrades.STAR_REASON },
+            shopTrades = trades.count { it.reason == TradeBlock.REASON },
+            reviewReleases = valueCuts.count { it.reason.isNotBlank() },
             youngTraded = trades.count { it.reason == ContenderTrades.YOUNG_REASON },
             optionsExercised = state.optionsExercised,
             optionsDeclined = state.optionsDeclined,
@@ -1445,24 +1456,86 @@ object OffseasonEngine {
         )
     }
 
-    /** Part of SPEC 7 phase 4. Judgement, not compliance. */
-    private fun stepPruneBadValue(
+    /**
+     * Part of SPEC 7 phase 4. Judgement, not compliance: every club reviews
+     * everyone under contract - need, want, and whether it can afford to
+     * move on (RosterReview). AI clubs act on it; the user's club keeps every
+     * review as advice for the contracts screen and loses nobody to it.
+     */
+    private fun stepSeasonReview(
         ctx: OffseasonContext,
         state: OffseasonState,
     ): OffseasonState {
         val pricer = state.requirePricer()
-        val (players, deadMoney, cuts) = CapManagement.pruneBadValue(
-            league = ctx.league,
-            players = state.players,
-            year = ctx.newYear,
-            scheme = ctx.scheme,
-            price = { p, sch -> pricer.annual(p, sch, ctx.newYear) },
-            deadMoney = state.deadMoney,
+        val user = ctx.dynasty.userTeamId
+        val rosters = state.players.filter { it.teamId != null }.groupBy { it.teamId!! }
+        val reviews = ctx.league.teams.associate { club ->
+            club.id.v to RosterReview.review(
+                club = club,
+                roster = rosters[club.id] ?: emptyList(),
+                year = ctx.newYear,
+                scheme = { pos -> ctx.scheme(club.id, pos) },
+                worth = { p -> pricer.annual(p, ctx.scheme(club.id, p.position), ctx.newYear) },
+                ai = ctx.league.tuning.ai,
+                t = ctx.league.tuning.review,
+                rng = SplitMixRng(ctx.league.seed).split("review-read"),
+            )
+        }
+        // The block first: a man the club can do without but is worth more than
+        // he costs goes for a pick if another club wants him. One nobody takes
+        // is kept - shopping and releasing for cost can't both apply to a man
+        // (RosterReview), so he never falls to the release test.
+        val shopped = reviews.filterKeys { it != user.v }.flatMap { (team, mine) ->
+            mine.filter { it.call == ReviewCall.SHOP }.map { TeamId(team) to it.player }
+        }
+        val block = TradeBlock.shop(
+            com.nflsim.engine.season.TradeDesk.Book(
+                league = ctx.league,
+                players = state.players,
+                picks = state.picks,
+                deadMoney = state.deadMoney,
+                year = ctx.newYear,
+                draftYear = ctx.newYear,
+                order = Picks.draftOrder(ctx.league.teams.map { it.id }, { id -> ctx.standings.record(id).winPct },
+                    ctx.dynasty.results, ctx.dynasty.playoffs),
+                rosterLimit = OFFSEASON_ROSTER_LIMIT,
+                scheme = { team, pos -> ctx.scheme(team, pos) },
+            ),
+            shopped, user, ctx.league.tuning.review,
         )
-        return state.copy(
+        val shopState = state.copy(
+            players = block.book.players,
+            picks = block.book.picks,
+            deadMoney = block.book.deadMoney,
+            trades = state.trades + block.moves,
+            pickTrades = state.pickTrades + block.pickTrades,
+            reviews = reviews,
+        )
+
+        val released = reviews.filterKeys { it != user.v }.values.flatten()
+            .filter { it.call == ReviewCall.RELEASE }.associateBy { it.player }
+        if (released.isEmpty()) return shopState
+
+        val dead = shopState.deadMoney.toMutableMap()
+        val cuts = mutableListOf<Release>()
+        val players = shopState.players.map { p ->
+            val r = released[p.id.v] ?: return@map p
+            val team = p.teamId!!
+            val deadCap = p.contract?.deadCap(ctx.newYear)?.thisYear ?: 0
+            dead[team.v] = (dead[team.v] ?: 0) + deadCap
+            cuts += Release(
+                p.id.v, p.name, p.position.label, team.v,
+                overall(p, ctx.scheme(team, p.position)),
+                p.capHit(ctx.newYear) - deadCap, deadCap,
+                // Where he stood, why he went and what it saved, as the advice card reads it.
+                reason = r.reasons.joinToString("; "),
+            )
+            p.copy(teamId = null, contract = null, status = PlayerStatus.FREE_AGENT)
+        }
+        return shopState.copy(
             players = players,
-            deadMoney = deadMoney,
-            valueCuts = state.valueCuts + cuts,
+            deadMoney = dead,
+            valueCuts = shopState.valueCuts + cuts,
         )
     }
 

@@ -1032,7 +1032,88 @@ front office decide", "bid", "fill and cut", "Let the GM pick" -
 running his club exactly as it runs every other. The offseason stops at
 each decision (`ContractsPause`, `FreeAgencyPause`, the draft room's
 `DraftPause`, `CutdownPause`); the pauses live in memory and are not saved
-half-finished (§10.3).
+half-finished (§10.3). They belong to the dynasty in hand: loading another
+save, restoring an autosave or starting a new dynasty drops them, with the
+user's contract calls.
+
+**The season-end review (phase 4).** After contenders have bought their
+stars and before fifth-year options, every club reviews everyone under
+contract for the new league year (`offseason.RosterReview`) and makes one
+call on each man: keep, release or shop. The calls are only as good as the
+general manager making them (below, **Judgement**).
+- **Need.** Each position group is ranked by roster value at the club's own
+  win now (`rosterValue`). Inside the required starters a man is a starter,
+  inside what the roster carries (`TeamNeeds.ROSTER_TEMPLATE`) he is depth,
+  beyond it he is surplus. A starter or backup with a man behind him at
+  least `review.youngerBy` (2) years younger and within `review.behindWithin`
+  (2) of his roster value is blocked.
+- **Want.** His worth is what the market would pay him now
+  (`Pricer.annual`: his ability in the club's scheme, his age and last
+  season's production, §8.3), set against his cap hit.
+- **Can it afford to move on.** What a release saves is his cap hit less the
+  dead money it brings onto this year.
+- **Judgement.** The general manager reads each man's worth, not the market
+  itself: his read is the true worth times (1 + e), where e is drawn with a
+  standard deviation of `review.misread` (0.3) times (1 - his
+  `GmProfile.judgement`) and held within `review.misreadClamp` (2) of them,
+  and (1 + e) is never under `review.misreadFloor` (0.25) - nor a read under
+  $1k - however wide the editor sets the misread. A sharp GM is close to
+  right; one of average judgement is off by about 15%, a hopeless one by about
+  30%, so he cuts men a sharp one would keep, keeps bad deals and shops the
+  wrong man. Each read comes from a child of the league seed named for the
+  review, the year, the club and the man (`"review-read"`), so a save replays
+  the same and no other stream moves. Every call below uses his read; buyers
+  on the block value a man by the trade desk's own rules (§8.4).
+- **Release** when he is paid over his worth times the GM's patience on a
+  big deal (`ai.capBigDeal`) and a release saves at least
+  `ai.capMeaningfulSaving` - the value cut this review replaced - or when he
+  is surplus or blocked (never a starter) and costs more than he is worth;
+  either way only if this year's dead money is no more than
+  `review.deadShare` (2) times what he saves. A club will eat a loss to move
+  on from a man it no longer wants or needs, up to twice the saving, on a
+  star's deal as on a spare man's. A cut at a loss says so in its reasons
+  ("$7.3M of dead money to cut him" beside "saves $4.2M"). A surplus man
+  who costs no more than he is worth is kept in March: he is a camp body,
+  and the cut to 53 (phase 11) keeps the positional minimums and then the
+  best of the rest by value, so one not good enough goes there.
+- **Shop** when he is surplus or blocked and worth at least
+  `review.shopSurplus` ($8M) more than he costs, and a trade would leave
+  no more dead money on this year's cap than a release may (a trade
+  accelerates the same bonus): another club will pay for that, so he goes
+  on the block before anyone thinks of cutting him (§8.4).
+- A group never gives up a man it can't spare (below its required starters,
+  counting those already released or shopped). A club releases at most
+  `review.maxReleases` (4), largest overpay first, and shops at most
+  `review.maxShopped` (1), largest surplus first. Everyone else is kept, and
+  every call carries its reasons in words and money (`narrative/review.json`).
+
+The block sells first (§8.4); a shopped man nobody buys is kept, since a man
+worth more than he costs can't also be released for costing more. Then the
+releases go: free agents at once, their dead money booked, on the
+transaction wire and in the offseason report with their first reason
+(`Release.reason`, save version 71, a no-op step). The user's club is
+reviewed by the same rules and never acted on: it loses nobody to the
+review, as it once could to the value cut, and the contracts screen shows
+a "Front office review" card under its hand-over buttons (the club's own general
+manager's read, and the card names him: a poor one gives poor advice; an
+empty chair leaves it the front office's), saying that
+neither of them touches these men (they are under contract, not expiring)
+and where to act: a release from the man's card on the roster, a shop at
+the draft. One line a man it would release or shop,
+the call and why ("Darius Hale, WR: Release - surplus at WR; costs more than he is worth; saves $3.1M").
+Nothing on the card happens unless he does it; cap compliance still applies
+to his club as to every other. The pause is rebuilt whenever the screen
+opens, so the advice is never lost to a reload, and again after any roster
+move he makes while it waits, so a man he releases on its advice stays
+released; the calls he has already made on his expiring men are kept (held by
+the store, not the screen, so leaving it for his roster drops none of them;
+a call on a man no longer expiring goes, and all are cleared when the calls
+are decided or a new year's pause opens). Over 10 leagues of 10
+seasons (CALIBRATION.md Pass 35) the review releases 1.37 men a club a
+spring - the value cut it replaced released 1.16 - and the block sells 1.1
+a league, with age, talent and the spread of wins where they were. The
+offseason report counts every review release (`OffseasonReport.reviewReleases`),
+not only the twenty best men cut that its release list keeps.
 
 **Expiring contracts (phases 5-6, the user's club).** Each expiring man is
 shown with his market, what he asks his own club for and for how long,
@@ -1222,11 +1303,25 @@ data class GmProfile(
 ```
 
 **Implemented.** `GmProfile` carries `aggression`, `winNowVsFuture`,
-`loyaltyToOwnPlayers`, `riskTolerance` and the GM's `name` - generated in a
+`loyaltyToOwnPlayers`, `riskTolerance`, `judgement` and the GM's `name` - generated in a
 generated league (from a stream of its own, so naming GMs moved no other
 draw), the real one from a roster file (9.4). The user is his own club's GM;
 the name shows in the club picker (save version 18). The user's club has a
 general manager of its own, whom the user hires and fires (§4.7).
+
+**Judgement (save version 72).** `GmProfile.judgement`, 0 to 1, is how well
+a general manager reads his own men: it shrinks his misread at the
+season-end review (§7 phase 4) and does nothing else yet - not free agency,
+trades or the user's "Let the front office decide". It is drawn after the
+other four traits, so adding it moved none of them; new general managers
+in the pool draw it the same way and carry it from club to club. A roster
+file may give `"judgement"` (0 to 1; absent, it is drawn). An older save
+gets one per general manager from the league seed and his club (or, in the
+pool, his name); an empty chair keeps the default, 0.5. The staff screen and
+the general manager lists say it in words with his other traits - he reads
+a roster sharply, soundly, or misreads it, said of his advice since every
+man those screens describe is the user's general manager or one he might
+hire - never as a number.
 
 **Owners replace general managers** (`GmCarousel`, save version 43). After
 the coaching carousel, an owner fires a general manager after two losing
@@ -1390,6 +1485,7 @@ Value function combining a draft-pick chart (make it a tunable table, not Jimmy 
 - **Clubs that call** (`season.TradeOffers`): each week before the deadline, each club calls with chance `ai.tradeOfferCallChance` (0.2), and the user hears the best `ai.tradeOffersMax` (2) calls for the calling clubs. A club calls about one of the user's men who would beat its own best at his position by `ai.tradeClearUpgrade`, as a contender judges a star; nobody calls about a FB, K, P or LS. Its offer is built from everything it could part with (its players other than its best at each position, and its picks), singly or in pairs, that keeps both rosters within the limit and both clubs within the cap (a club already over may stay there, not go further). The cap check comes before the best few are picked, so a user tight against the cap still hears from clubs that pay in picks or cheaper men. The pieces must cost it no more than he is worth to it less `ai.tradeSellerMargin`, and must be worth at least the man to the user's club. Of those, the most for the user's club comes first, and it takes its best `ai.tradeOfferPool` (6) to the desk. If none pass, it moves on to its next target. Both can come out ahead because each counts on its own timeline. Who calls is drawn from the dynasty seed split by the season and week, from a stream nothing else reads, so the same week brings the same calls and nothing is saved. The GM pitches it in his own words (§10.4). The user can take the deal, work from it (it goes on the table to change), or turn it down, which hides it for the session. The hub's Trades link counts the calls.
 - **The trade block:** the user can put any of his men on the block (the player card) and take them off it (there or on the Trades screen). A club that a man on the block would help, by any upgrade on its best at his position (`ai.tradeBlockUpgrade`, 0), calls that week with chance `ai.tradeBlockCallChance` (0.5) instead of the usual. It calls about him first, with an offer built by the same rules (no lowballs), and its GM says it knows he's available (`gm.offer.block`). Block calls come ahead of other calls. The block is saved with the dynasty (`Dynasty.tradeBlock`), and a man who leaves the club is off it.
 - **Deadline deals** (`season.DeadlineDeals`): as the window closes, before week 10's games, the league's clubs trade with each other by the offseason's rules (ContenderTrades). A contender, on win percentage and win now, buys a star from a club losing or rebuilding when both come out ahead on their own timelines. In the season only active men move, a deal must leave both clubs within the 53 (so a star comes for a man back, with or without a pick), and next year's picks are valued toward next year's draft. The user's club is never dealt for. Each deal goes on the wire, and each star makes the news (`trade.deadline`). Across five test leagues a deadline brings 0 to 2 deals.
+- **The season-end block** (`offseason.TradeBlock`): the man an AI club's review shops (§7 phase 4) is offered to the league's other AI clubs for a pick in the coming draft, by the trade desk's own rules - the buyer must rate him above the pick by the seller's margin and stay under the cap and the 90-man limit; the seller must rate the pick at least as highly as him. The cheapest pick that does both is paid: rounds from the last up; in a round, the club that values him most (a tie to the club drafting earlier), so no club gains from its number; that club's latest slot in the round. A club buys at most `review.maxBought` (1) a spring. The user's club neither buys nor sells on it.
 - **Calls at the draft room** (`TradeOffers.atDraft`): before the user's first pick, clubs call by the same rules on the offseason's book (rosters to 90), and the block counts there too. That is one set of calls a draft, drawn from the dynasty seed split by the draft year. The draft room's trade button counts them.
 
 ### 8.5 Draft class generation
@@ -1982,6 +2078,7 @@ Every coefficient in the sim lives in one serializable `TuningTable`, saved with
 `calling` (how down, distance and score move a coordinator's pass rate; sneaks, backs kept in to block, blitz adds; and which sheet plays his two audibles are: an intermediate throw's air yards, short yardage, the sneak's distance)
 `fourthDown` (go-for-it rates by distance and field position, aggression scaling, kicker range)
 `preSnap` (disguises, the quarterback's and the leader's reads, the fit table that judges an audible, and how a staff that has read a tendency hides what it loaded; 1.1, §5.3a)
+`review` (the season-end review: when a man is blocked, how far a general manager with no judgement misreads a man's worth, and the clamp and floor that keep a read above nothing, how much dead money a release may cost against what it saves, how far over his deal a man must be worth to be shopped, and how many a club releases, shops and buys a spring; §7 phase 4)
 
 Ship 3 presets: **Realistic** (matches §13.2 bands), **Arcade** (higher scoring, more explosives), **Grinder** (lower scoring, run-heavy, more injuries). You will spend happy hours here.
 

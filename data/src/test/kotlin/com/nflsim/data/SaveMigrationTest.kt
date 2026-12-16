@@ -190,6 +190,45 @@ class SaveMigrationTest {
     }
 
     @Test
+    fun `a version 70 save loads at 71 with its releases unreasoned and the review group at defaults`() {
+        // Before the season-end review a release carried no reason and the tuning table no review group.
+        val d = dynasty()
+        val cut = com.nflsim.engine.offseason.Release(1, "A Man", "WR", d.league.teams.first().id.v, 70, 1_000, 200)
+        val old = d.copy(lastOffseason = com.nflsim.engine.offseason.OffseasonReport(year = 2027, releases = listOf(cut)))
+        val raw = cbor.encodeToByteArray(Envelope.serializer(), Envelope(70, old))
+        val out = ByteArrayOutputStream()
+        GZIPOutputStream(out).use { it.write(raw) }
+        val loaded = SaveFile.decode(out.toByteArray())
+        assertEquals("", loaded.lastOffseason!!.releases.single().reason)
+        assertEquals(com.nflsim.engine.tuning.TuningTable.Review(), loaded.league.tuning.review)
+    }
+
+    @Test
+    fun `a version 71 save loads at 72 with every general manager given a judgement`() {
+        // Before judgement existed every GM decoded at the default; the migration draws one per chair and pool man.
+        val d = dynasty()
+        val pool = listOf(com.nflsim.engine.model.GmProfile(name = "Pool One"), com.nflsim.engine.model.GmProfile(name = "Pool Two"))
+        val old = d.copy(league = d.league.copy(
+            teams = d.league.teams.map { it.copy(gm = it.gm.copy(judgement = 0.5f)) },
+            gmPool = pool,
+        ))
+        fun load(): Dynasty {
+            val raw = cbor.encodeToByteArray(Envelope.serializer(), Envelope(71, old))
+            val out = ByteArrayOutputStream()
+            GZIPOutputStream(out).use { it.write(raw) }
+            return SaveFile.decode(out.toByteArray())
+        }
+        val loaded = load()
+        val judgements = loaded.league.teams.map { it.gm.judgement } + loaded.league.gmPool.map { it.judgement }
+        assertTrue(judgements.all { it in 0f..1f }, "$judgements")
+        assertTrue(judgements.distinct().size > 20, "the chairs were not given their own judgement: $judgements")
+        assertEquals(judgements, load().let { l -> l.league.teams.map { it.gm.judgement } + l.league.gmPool.map { it.judgement } },
+            "the same save gets the same judgements")
+        // Nothing else about a GM moves.
+        assertEquals(old.league.teams.map { it.gm.copy(judgement = 0f) }, loaded.league.teams.map { it.gm.copy(judgement = 0f) })
+    }
+
+    @Test
     fun `a played game keeps its stages through a save`() {
         val d = com.nflsim.engine.season.DynastyEngine.advance(dynasty())
         val plays = d.lastGame!!.playByPlay

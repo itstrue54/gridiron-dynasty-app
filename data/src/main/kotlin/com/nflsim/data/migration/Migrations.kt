@@ -139,6 +139,10 @@ object Migrations {
         // PlayLog gains stages and a summary, empty on read; the tuning table gains preSnap and the progression's fields, defaulted on read.
         // Pass 31 retuned the passing defaults the presets lean from, and a preset save holds its passing as figures built on the old ones.
         Step(69, "plays keep their stages before and after the snap (SPEC 5.3); Grinder saves take Grinder's new passing", ::repointPresetPassing),
+        // A release gains its reason, blank on read; the tuning table gains review, defaulted on read, and loses
+        // ai.capMaxValueCuts, which the decoder ignores (review.maxReleases took its place).
+        Step(70, "every club reviews its roster at season end; the review replaces the value cut (SPEC 7); nothing to move") { it },
+        Step(71, "general managers have a judgement, which the season-end review reads through (SPEC 7)", ::judgeGms),
     )
 
     /**
@@ -306,6 +310,23 @@ object Migrations {
             else team.copy(gm = team.gm.copy(name = com.nflsim.engine.gen.LeagueGenerator.gmName(rng.split("team=${team.abbrev}"))))
         }
         return dynasty.copy(league = league.copy(teams = teams))
+    }
+
+    /**
+     * 71 -> 72: general managers have a judgement. A save from before it
+     * decodes every GM at the default, so each chair and each man in the
+     * pool is given one off the league's seed and his club (or, in the pool,
+     * his name), so the same save always gets the same judgements.
+     */
+    private fun judgeGms(dynasty: Dynasty): Dynasty {
+        val league = dynasty.league
+        val rng = SplitMixRng(league.seed)
+        val teams = league.teams.map { team ->
+            if (team.gm.name.isBlank()) team // an empty chair has no one to judge
+            else team.copy(gm = team.gm.copy(judgement = rng.split("gm-judgement|${team.abbrev}").nextFloat()))
+        }
+        val pool = league.gmPool.map { it.copy(judgement = rng.split("gm-judgement|pool|${it.name}").nextFloat()) }
+        return dynasty.copy(league = league.copy(teams = teams, gmPool = pool))
     }
 
     /*

@@ -57,7 +57,7 @@ class DynastyStore(private val saveDir: File) {
     suspend fun load(from: Int = slot): Boolean = withContext(Dispatchers.IO) {
         saves.adoptLegacySave()
         runCatching { saves.load(saves.slotFile(from)) }
-            .onSuccess { dynasty = it; slot = from }
+            .onSuccess { dropPauses(); dynasty = it; slot = from }
             .onFailure { message = "Could not read slot $from: ${it.message}" }
             .isSuccess
     }
@@ -66,6 +66,7 @@ class DynastyStore(private val saveDir: File) {
     suspend fun restore(card: Saves.Card, into: Int = slot): Boolean = withContext(Dispatchers.IO) {
         runCatching { saves.load(card.file) }
             .onSuccess {
+                dropPauses()
                 dynasty = it
                 slot = into
                 saves.write(into, it)
@@ -73,6 +74,20 @@ class DynastyStore(private val saveDir: File) {
             }
             .onFailure { message = "Could not read ${card.label}: ${it.message}" }
             .isSuccess
+    }
+
+    /**
+     * An offseason pause is a run of the dynasty in hand: another loaded,
+     * restored or started over it must not inherit it, or the hub sends it to
+     * the other's contracts and deciding them carries the other league on.
+     */
+    private fun dropPauses() {
+        contracts = null
+        freeAgency = null
+        draftRoom = null
+        cutdown = null
+        contractCalls.clear()
+        contractCallsYear = null
     }
 
     /** Copies the dynasty in hand into another slot and keeps playing there. */
@@ -179,6 +194,7 @@ class DynastyStore(private val saveDir: File) {
                     ?: league.teams.random(kotlin.random.Random(seed))
                 DynastyEngine.start(league, YEAR, seed, TeamId(team.id.v)).copy(editPlayers = editPlayers)
             }
+            dropPauses()
             dynasty = fresh
             persist(fresh)
             message = "New dynasty with the ${fresh.team.nickname}."
@@ -326,14 +342,25 @@ class DynastyStore(private val saveDir: File) {
     var contracts by mutableStateOf<com.nflsim.engine.offseason.ContractsPause?>(null)
         private set
 
+    /**
+     * The user's calls on his expiring men, kept here rather than on the
+     * screen: he leaves it to act on the review's advice from his roster, and
+     * what he had decided waits for him. Kept for one offseason's pause,
+     * cleared when it is decided or a new year's opens.
+     */
+    val contractCalls = androidx.compose.runtime.mutableStateMapOf<Int, com.nflsim.engine.offseason.ContractDecision>()
+    private var contractCallsYear: Int? = null
+
     suspend fun openContracts() {
         message = null
         val current = dynasty ?: return
         busy = true
         try {
-            contracts = withContext(Dispatchers.Default) {
+            val pause = withContext(Dispatchers.Default) {
                 com.nflsim.engine.offseason.OffseasonEngine.runToContracts(current)
             }
+            if (contractCallsYear != pause.year) { contractCalls.clear(); contractCallsYear = pause.year }
+            contracts = pause
         } catch (e: Exception) {
             message = e.message ?: "The offseason would not open."
         } finally {
@@ -352,6 +379,8 @@ class DynastyStore(private val saveDir: File) {
         try {
             freeAgency = withContext(Dispatchers.Default) { pause.toFreeAgency(choices) }
             contracts = null
+            contractCalls.clear()
+            contractCallsYear = null
         } catch (e: Exception) {
             message = e.message ?: "Free agency would not open."
         } finally {
@@ -913,6 +942,25 @@ class DynastyStore(private val saveDir: File) {
                     dynasty = next
                     message = outcome.note
                     persist(next)
+                    // The contracts screen holds an offseason run from the roster as it was: a
+                    // move made while it waits (the review's advice, say) has to reach it, or
+                    // free agency opens with the man still on the club.
+                    if (contracts != null) {
+                        try {
+                            val rebuilt = withContext(Dispatchers.Default) {
+                                com.nflsim.engine.offseason.OffseasonEngine.runToContracts(next)
+                            }
+                            contracts = rebuilt
+                            // His calls stand; one on a man no longer his to decide goes.
+                            val still = rebuilt.expiring.map { it.player.id.v }.toSet()
+                            contractCalls.keys.retainAll(still)
+                        } catch (e: Exception) {
+                            // The move is saved; the old pause would undo it, so it goes, and
+                            // the screen opens afresh (his calls, keyed by year, wait for it).
+                            contracts = null
+                            message = "${outcome.note} The offseason would not reopen: ${e.message ?: "try the contracts screen again"}."
+                        }
+                    }
                 }
                 is com.nflsim.engine.season.Transactions.Outcome.Refused -> {
                     message = outcome.reason

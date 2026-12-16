@@ -10,8 +10,8 @@ import org.junit.Test
 class StaffCopyTest {
 
     @Test
-    fun `a general manager in the middle is described in two lines, one at the edges in four`() {
-        assertEquals(2, gmStyle(GmProfile()).size)
+    fun `a general manager in the middle is described in three lines, one at the edges in five`() {
+        assertEquals(3, gmStyle(GmProfile()).size)
         val reckless = GmProfile(aggression = 0.9f, winNowVsFuture = 0.9f, loyaltyToOwnPlayers = 0.1f, riskTolerance = 0.9f)
         assertEquals(
             listOf(
@@ -19,9 +19,31 @@ class StaffCopyTest {
                 "Will put a big share of the cap on one star.",
                 "Lets his own walk rather than overpay.",
                 "Carries dead money and bets on bounce-backs.",
+                "Reads a roster soundly: his advice has the odd miss.",
             ),
             gmStyle(reckless),
         )
+    }
+
+    @Test
+    fun `how well a general manager reads his own roster is said in words, in three bands`() {
+        val sharp = gmJudgement(GmProfile(judgement = 0.9f))
+        val sound = gmJudgement(GmProfile(judgement = 0.5f))
+        val poor = gmJudgement(GmProfile(judgement = 0.1f))
+        assertEquals("Reads a roster sharply: his advice rarely names the wrong man.", sharp)
+        assertEquals("Reads a roster soundly: his advice has the odd miss.", sound)
+        assertEquals("Misreads a roster: his advice names men worth keeping and passes over bad deals.", poor)
+        assertEquals(sharp, gmJudgement(GmProfile(judgement = 0.66f)))
+        assertEquals(poor, gmJudgement(GmProfile(judgement = 0.33f)))
+        listOf(0f, 0.2f, 0.4f, 0.6f, 0.8f, 1f).forEach { j ->
+            val line = gmJudgement(GmProfile(judgement = j))
+            assertTrue(line, line.none { it.isDigit() })
+            // Every man these screens describe is the user's general manager or
+            // one he might hire, and on his club the review only advises.
+            assertTrue(line, line.contains("advice"))
+            assertTrue(line, listOf("cuts", "keeps").none { line.contains(it) })
+            assertTrue(line, line in gmStyle(GmProfile(judgement = j)))
+        }
     }
 
     @Test
