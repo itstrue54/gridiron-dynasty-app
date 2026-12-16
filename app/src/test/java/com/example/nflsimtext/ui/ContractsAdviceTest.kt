@@ -47,4 +47,13 @@ class ContractsAdviceTest {
         assertTrue(c, c.contains("roster"))
         assertTrue(c, c.contains("draft"))
     }
+
+    @Test
+    fun `a cut at a loss shows what it leaves on the cap beside what it saves`() {
+        // The review names the dead money on a cut at a loss (RosterReview); the card must carry it.
+        val line = ContractsAdvice.lines(listOf(review("Liam Knox", Position.TE, ReviewCall.RELEASE,
+            "a starter at TE", "paid well over his worth", "saves \$4.2M", "\$7.3M of dead money to cut him"))).single()
+        assertTrue(line, line.contains("saves \$4.2M"))
+        assertTrue(line, line.contains("\$7.3M of dead money to cut him"))
+    }
 }

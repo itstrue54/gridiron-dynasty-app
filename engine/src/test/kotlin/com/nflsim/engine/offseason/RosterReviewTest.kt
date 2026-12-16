@@ -241,4 +241,27 @@ class RosterReviewTest {
         assertEquals(ReviewCall.RELEASE, review(roster, worth, tt = t.copy(deadShare = 2f)).of(last).call)
         assertTrue(review(roster, worth, tt = t.copy(deadShare = 1f)).of(last).call != ReviewCall.RELEASE)
     }
+
+    @Test
+    fun `a cut at a loss says what it leaves on the cap`() {
+        // The same cut at a loss as above: the reasons name the dead money, not only the saving.
+        val roster = rosterWith(Position.WR, listOf(
+            Man(80, 27, 5_000), Man(78, 27, 4_000), Man(76, 27, 3_000), Man(70, 27, 1_200),
+            Man(68, 27, 1_000), Man(66, 27, 1_000), Man(60, 27, 3_000, dead = 1_800)))
+        val last = group(roster, Position.WR).last()
+        val r = review(roster, mapOf(last.id.v to 900), tt = t.copy(deadShare = 2f)).of(last)
+        assertEquals(ReviewCall.RELEASE, r.call)
+        assertTrue(r.reasons.any { "dead money" in it }, "${r.reasons}")
+    }
+
+    @Test
+    fun `a cut that saves more than it leaves behind does not mention dead money`() {
+        val roster = rosterWith(Position.WR, listOf(
+            Man(80, 27, 5_000), Man(78, 27, 4_000), Man(76, 27, 3_000), Man(70, 27, 1_200),
+            Man(68, 27, 1_000), Man(66, 27, 1_000), Man(60, 27, 3_000)))
+        val last = group(roster, Position.WR).last()
+        val r = review(roster, mapOf(last.id.v to 900), tt = t.copy(deadShare = 2f)).of(last)
+        assertEquals(ReviewCall.RELEASE, r.call)
+        assertTrue(r.reasons.none { "dead money" in it }, "${r.reasons}")
+    }
 }

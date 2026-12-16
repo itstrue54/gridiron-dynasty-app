@@ -1067,7 +1067,8 @@ general manager making them (below, **Judgement**).
   either way only if this year's dead money is no more than
   `review.deadShare` (2) times what he saves. A club will eat a loss to move
   on from a man it no longer wants or needs, up to twice the saving, on a
-  star's deal as on a spare man's.
+  star's deal as on a spare man's. A cut at a loss says so in its reasons
+  ("$7.3M of dead money to cut him" beside "saves $4.2M").
 - **Shop** when he is surplus or blocked and worth at least
   `review.shopSurplus` ($8M) more than he costs: another club will pay for
   that, so he goes on the block before anyone thinks of cutting him (§8.4).

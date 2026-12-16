@@ -157,6 +157,8 @@ object RosterReview {
                     ReviewCall.RELEASE -> {
                         add(line(if (c.overpaidBig) "review.overpaid" else "review.costsMore"))
                         add(line("review.saves", "money" to money(c.saving)))
+                        // A cut at a loss says so: what stays on this year's cap is more than it frees.
+                        if (c.deadNow > c.saving) add(line("review.deadMoney", "money" to money(c.deadNow)))
                     }
                     ReviewCall.SHOP -> add(line("review.worthMore"))
                     ReviewCall.KEEP -> when {
