@@ -2800,6 +2800,8 @@ The user's club is reviewed by the same rules and never acted on. The review sho
 
 The alternatives were surplus and decline cuts beside the value cut - two passes judging the same men by different rules, and no way to sell a spare man - or a full trade market for every surplus man, a large new system for what the trade desk already prices.
 
+> **Superseded in part** by Pass 34 (CALIBRATION.md) and the ADR below, "A general manager's judgement decides how well he reads his own men": the 0.29 releases a club below was an undercount (the report kept only a league's 20 best men cut; recounted, 0.39), and the review now does cut at a loss, up to `review.deadShare` (2) times the saving, releasing 1.40 men a club a spring.
+
 **Consequences.** Nearly every man shopped found a buyer for a late pick, so how many are shopped is how many are sold. At the starting values (two a club, $0.5M over his deal) almost every club sold one a spring, 7.7 a league. Pass 33 settled on one man a club and $8M over his deal, which leaves the good young man on a cheap deal stuck behind a starter: 2.4 sales a league. The review releases 0.29 men a club a spring against the old value cut's 1.16 (measured apart for Pass 33): it never cuts a man whose release books more dead money than it saves, and much of the value cut was exactly that. Age, talent, the spread of wins and wins carried over are where Pass 32 left them; the plan's band for releases (Pass 32's value-cut count to 2.5 times it) is not met, and no `review` value reaches it without cutting men at a loss. Save version 71 gives a release its reason; a user who relied on the value cut to clear his overpaid men now has to cut them himself, with the card telling him who.
 
 
