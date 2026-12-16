@@ -32,8 +32,8 @@ data class GmProfile(
     val since: Int = 0,
     /**
      * How well he reads his own roster: near the truth at 1, well off it at 0
-     * (the season-end review, SPEC 7). A skill, not a style, so unlike the
-     * other traits it is never shown as a number.
+     * (the season-end review, SPEC 7). A skill, not a style; like every
+     * trait here, the screens say it in words, never as a number.
      */
     val judgement: Float = 0.5f,
 ) {
