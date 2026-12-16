@@ -946,13 +946,20 @@ class DynastyStore(private val saveDir: File) {
                     // move made while it waits (the review's advice, say) has to reach it, or
                     // free agency opens with the man still on the club.
                     if (contracts != null) {
-                        val rebuilt = withContext(Dispatchers.Default) {
-                            com.nflsim.engine.offseason.OffseasonEngine.runToContracts(next)
+                        try {
+                            val rebuilt = withContext(Dispatchers.Default) {
+                                com.nflsim.engine.offseason.OffseasonEngine.runToContracts(next)
+                            }
+                            contracts = rebuilt
+                            // His calls stand; one on a man no longer his to decide goes.
+                            val still = rebuilt.expiring.map { it.player.id.v }.toSet()
+                            contractCalls.keys.retainAll(still)
+                        } catch (e: Exception) {
+                            // The move is saved; the old pause would undo it, so it goes, and
+                            // the screen opens afresh (his calls, keyed by year, wait for it).
+                            contracts = null
+                            message = "${outcome.note} The offseason would not reopen: ${e.message ?: "try the contracts screen again"}."
                         }
-                        contracts = rebuilt
-                        // His calls stand; one on a man no longer his to decide goes.
-                        val still = rebuilt.expiring.map { it.player.id.v }.toSet()
-                        contractCalls.keys.retainAll(still)
                     }
                 }
                 is com.nflsim.engine.season.Transactions.Outcome.Refused -> {
