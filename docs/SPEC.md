@@ -1094,7 +1094,10 @@ Nothing on the card happens unless he does it; cap compliance still applies
 to his club as to every other. The pause is rebuilt whenever the screen
 opens, so the advice is never lost to a reload, and again after any roster
 move he makes while it waits, so a man he releases on its advice stays
-released; the calls he has already made on his expiring men are kept. Over 10 leagues of 10
+released; the calls he has already made on his expiring men are kept (held by
+the store, not the screen, so leaving it for his roster drops none of them;
+a call on a man no longer expiring goes, and all are cleared when the calls
+are decided or a new year's pause opens). Over 10 leagues of 10
 seasons (CALIBRATION.md Pass 34) the review releases 1.40 men a club a
 spring - the value cut it replaced released 1.16 - and the block sells 2.3
 a league, with age, talent and the spread of wins where they were. The

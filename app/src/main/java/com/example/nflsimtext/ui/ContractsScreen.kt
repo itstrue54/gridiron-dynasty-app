@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -53,11 +52,10 @@ fun ContractsScreen(
     // The calls are the user's: nothing is decided until he decides it. The
     // advice sits beside each man, and the front office will take the whole
     // thing off his hands if he asks it to.
-    // Kept across a rebuilt pause (a move made from his roster while this waits), not reset by it.
-    val decisions = remember(pause.year) { mutableStateMapOf<Int, ContractDecision>() }
+    // Held by the store, not the screen: he leaves to act on the review from his
+    // roster, and the calls wait for him (pruned when a move rebuilds the pause).
+    val decisions = store.contractCalls
     val still = remember(pause) { pause.expiring.map { it.player.id.v }.toSet() }
-    // A man released from his roster meanwhile is no longer his to decide.
-    androidx.compose.runtime.LaunchedEffect(pause) { decisions.keys.retainAll(still) }
     val undecided = pause.expiring.count { it.player.id.v !in decisions }
     // The expiring men by position; the cap and the calls still count everyone.
     var position by remember(pause) { mutableStateOf(com.example.nflsimtext.ui.components.PositionFilter.ALL) }

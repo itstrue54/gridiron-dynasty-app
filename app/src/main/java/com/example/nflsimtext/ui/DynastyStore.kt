@@ -326,14 +326,25 @@ class DynastyStore(private val saveDir: File) {
     var contracts by mutableStateOf<com.nflsim.engine.offseason.ContractsPause?>(null)
         private set
 
+    /**
+     * The user's calls on his expiring men, kept here rather than on the
+     * screen: he leaves it to act on the review's advice from his roster, and
+     * what he had decided waits for him. Kept for one offseason's pause,
+     * cleared when it is decided or a new year's opens.
+     */
+    val contractCalls = androidx.compose.runtime.mutableStateMapOf<Int, com.nflsim.engine.offseason.ContractDecision>()
+    private var contractCallsYear: Int? = null
+
     suspend fun openContracts() {
         message = null
         val current = dynasty ?: return
         busy = true
         try {
-            contracts = withContext(Dispatchers.Default) {
+            val pause = withContext(Dispatchers.Default) {
                 com.nflsim.engine.offseason.OffseasonEngine.runToContracts(current)
             }
+            if (contractCallsYear != pause.year) { contractCalls.clear(); contractCallsYear = pause.year }
+            contracts = pause
         } catch (e: Exception) {
             message = e.message ?: "The offseason would not open."
         } finally {
@@ -352,6 +363,8 @@ class DynastyStore(private val saveDir: File) {
         try {
             freeAgency = withContext(Dispatchers.Default) { pause.toFreeAgency(choices) }
             contracts = null
+            contractCalls.clear()
+            contractCallsYear = null
         } catch (e: Exception) {
             message = e.message ?: "Free agency would not open."
         } finally {
@@ -917,9 +930,13 @@ class DynastyStore(private val saveDir: File) {
                     // move made while it waits (the review's advice, say) has to reach it, or
                     // free agency opens with the man still on the club.
                     if (contracts != null) {
-                        contracts = withContext(Dispatchers.Default) {
+                        val rebuilt = withContext(Dispatchers.Default) {
                             com.nflsim.engine.offseason.OffseasonEngine.runToContracts(next)
                         }
+                        contracts = rebuilt
+                        // His calls stand; one on a man no longer his to decide goes.
+                        val still = rebuilt.expiring.map { it.player.id.v }.toSet()
+                        contractCalls.keys.retainAll(still)
                     }
                 }
                 is com.nflsim.engine.season.Transactions.Outcome.Refused -> {
