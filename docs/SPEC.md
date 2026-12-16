@@ -1072,10 +1072,15 @@ general manager making them (below, **Judgement**).
   `review.deadShare` (2) times what he saves. A club will eat a loss to move
   on from a man it no longer wants or needs, up to twice the saving, on a
   star's deal as on a spare man's. A cut at a loss says so in its reasons
-  ("$7.3M of dead money to cut him" beside "saves $4.2M").
+  ("$7.3M of dead money to cut him" beside "saves $4.2M"). A surplus man
+  who costs no more than he is worth is kept in March: he is a camp body,
+  and the cut to 53 (phase 11) keeps the positional minimums and then the
+  best of the rest by value, so one not good enough goes there.
 - **Shop** when he is surplus or blocked and worth at least
-  `review.shopSurplus` ($8M) more than he costs: another club will pay for
-  that, so he goes on the block before anyone thinks of cutting him (§8.4).
+  `review.shopSurplus` ($8M) more than he costs, and a trade would leave
+  no more dead money on this year's cap than a release may (a trade
+  accelerates the same bonus): another club will pay for that, so he goes
+  on the block before anyone thinks of cutting him (§8.4).
 - A group never gives up a man it can't spare (below its required starters,
   counting those already released or shopped). A club releases at most
   `review.maxReleases` (4), largest overpay first, and shops at most

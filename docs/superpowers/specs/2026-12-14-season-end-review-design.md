@@ -30,7 +30,10 @@ The user asked for this on 2026-12-14 and approved the shape below.
 Each man gets one decision:
 - **Keep.**
 - **Release** - when he is neither needed nor wanted and moving on saves money
-  that matters, or when he is surplus and cheap to cut.
+  that matters, or when he is surplus and cheap to cut. (As built: a surplus
+  man paid no more than he is worth is kept at the review and left to the cut
+  to 53, which keeps the positional minimums and then the best by value -
+  ruled 2026-12-16.)
 - **Trade block** - when he still has value to another club but less to this
   one; the existing offseason trade machinery is offered him first, and an
   unmoved man falls back to keep or release by the same tests.
