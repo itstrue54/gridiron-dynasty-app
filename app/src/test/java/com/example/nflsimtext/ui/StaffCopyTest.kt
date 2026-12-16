@@ -19,7 +19,7 @@ class StaffCopyTest {
                 "Will put a big share of the cap on one star.",
                 "Lets his own walk rather than overpay.",
                 "Carries dead money and bets on bounce-backs.",
-                "Reads his own roster soundly, with the odd miss.",
+                "Reads a roster soundly: his advice has the odd miss.",
             ),
             gmStyle(reckless),
         )
@@ -30,14 +30,18 @@ class StaffCopyTest {
         val sharp = gmJudgement(GmProfile(judgement = 0.9f))
         val sound = gmJudgement(GmProfile(judgement = 0.5f))
         val poor = gmJudgement(GmProfile(judgement = 0.1f))
-        assertEquals("Reads his own roster sharply: rarely cuts the wrong man.", sharp)
-        assertEquals("Reads his own roster soundly, with the odd miss.", sound)
-        assertEquals("Misreads his own roster: cuts men he should keep and keeps bad deals.", poor)
+        assertEquals("Reads a roster sharply: his advice rarely names the wrong man.", sharp)
+        assertEquals("Reads a roster soundly: his advice has the odd miss.", sound)
+        assertEquals("Misreads a roster: his advice names men worth keeping and passes over bad deals.", poor)
         assertEquals(sharp, gmJudgement(GmProfile(judgement = 0.66f)))
         assertEquals(poor, gmJudgement(GmProfile(judgement = 0.33f)))
         listOf(0f, 0.2f, 0.4f, 0.6f, 0.8f, 1f).forEach { j ->
             val line = gmJudgement(GmProfile(judgement = j))
             assertTrue(line, line.none { it.isDigit() })
+            // Every man these screens describe is the user's general manager or
+            // one he might hire, and on his club the review only advises.
+            assertTrue(line, line.contains("advice"))
+            assertTrue(line, listOf("cuts", "keeps").none { line.contains(it) })
             assertTrue(line, line in gmStyle(GmProfile(judgement = j)))
         }
     }

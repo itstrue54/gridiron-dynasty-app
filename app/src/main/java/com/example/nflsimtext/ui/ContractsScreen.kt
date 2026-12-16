@@ -119,7 +119,7 @@ fun ContractsScreen(
         if (advice.isNotEmpty()) {
             item {
                 SituationBlock("Front office review", divider = false) {
-                    Text(ContractsAdvice.CAPTION, style = NdTheme.type.caption, color = c.chalkDim)
+                    Text(ContractsAdvice.caption(dynasty.team.gm), style = NdTheme.type.caption, color = c.chalkDim)
                     advice.forEach { line ->
                         Text(line, style = NdTheme.type.body, color = c.chalk,
                             modifier = Modifier.padding(top = NdTheme.spacing.xs))

@@ -357,11 +357,16 @@ internal fun gmStyle(gm: GmProfile): List<String> = listOfNotNull(
     gmJudgement(gm),
 )
 
-/** How well a general manager reads his own roster, in words. */
+/**
+ * How well a general manager reads a roster, in words. Every man these
+ * screens describe is the user's general manager or one he might hire, and on
+ * the user's club the season-end review only advises, so the line is about
+ * his advice.
+ */
 internal fun gmJudgement(gm: GmProfile): String = when {
-    gm.judgement >= 0.66f -> "Reads his own roster sharply: rarely cuts the wrong man."
-    gm.judgement <= 0.33f -> "Misreads his own roster: cuts men he should keep and keeps bad deals."
-    else -> "Reads his own roster soundly, with the odd miss."
+    gm.judgement >= 0.66f -> "Reads a roster sharply: his advice rarely names the wrong man."
+    gm.judgement <= 0.33f -> "Misreads a roster: his advice names men worth keeping and passes over bad deals."
+    else -> "Reads a roster soundly: his advice has the odd miss."
 }
 
 /** Within this much of the club's firing bar is worth saying out loud. */

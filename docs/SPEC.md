@@ -1090,7 +1090,8 @@ transaction wire and in the offseason report with their first reason
 reviewed by the same rules and never acted on: it loses nobody to the
 review, as it once could to the value cut, and the contracts screen shows
 a "Front office review" card under its hand-over buttons (the club's own general
-manager's read: a poor one gives poor advice), saying that
+manager's read, and the card names him: a poor one gives poor advice; an
+empty chair leaves it the front office's), saying that
 neither of them touches these men (they are under contract, not expiring)
 and where to act: a release from the man's card on the roster, a shop at
 the draft. One line a man it would release or shop,
@@ -1312,8 +1313,10 @@ in the pool draw it the same way and carry it from club to club. A roster
 file may give `"judgement"` (0 to 1; absent, it is drawn). An older save
 gets one per general manager from the league seed and his club (or, in the
 pool, his name); an empty chair keeps the default, 0.5. The staff screen and
-the general manager lists say it in words with his other traits - reads his
-own roster sharply, soundly, or misreads it - never as a number.
+the general manager lists say it in words with his other traits - he reads
+a roster sharply, soundly, or misreads it, said of his advice since every
+man those screens describe is the user's general manager or one he might
+hire - never as a number.
 
 **Owners replace general managers** (`GmCarousel`, save version 43). After
 the coaching carousel, an owner fires a general manager after two losing
