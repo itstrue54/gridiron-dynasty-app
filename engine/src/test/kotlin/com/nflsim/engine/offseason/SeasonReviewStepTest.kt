@@ -64,6 +64,16 @@ class SeasonReviewStepTest {
     }
 
     @Test
+    fun `the offseason report counts every review release, not just the twenty best men cut`() {
+        // The report's release list keeps the league's twenty best men cut, so
+        // counting review releases from it stopped near twenty a spring.
+        val atReview = pause.state.valueCuts.count { it.reason.isNotBlank() }
+        assertTrue(atReview > 0, "no club released anybody at its review")
+        val report = DynastyEngine.advance(season).lastOffseason!!
+        assertEquals(atReview, report.reviewReleases)
+    }
+
+    @Test
     fun `the reviews of every club are kept for the contracts pause`() {
         assertEquals(season.league.teams.map { it.id.v }.toSet(), pause.state.reviews.keys)
         assertTrue(pause.state.reviews.values.all { it.isNotEmpty() })

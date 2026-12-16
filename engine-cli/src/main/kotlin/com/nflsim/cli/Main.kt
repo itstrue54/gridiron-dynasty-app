@@ -694,7 +694,7 @@ private fun offCal(args: Array<String>) {
             d.lastOffseason?.let { r ->
                 val clubs = d.league.teams.size.toDouble()
                 casualties += r.capCasualties / clubs
-                reviewCuts += r.releases.count { it.reason.isNotBlank() } / clubs
+                reviewCuts += r.reviewReleases / clubs
                 signings += r.signingCount / clubs
                 starTrades += r.starTrades.toDouble()
                 shopTrades += r.shopTrades.toDouble()

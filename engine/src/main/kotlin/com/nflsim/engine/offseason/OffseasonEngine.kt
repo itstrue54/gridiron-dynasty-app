@@ -116,6 +116,11 @@ data class OffseasonReport(
     val starTrades: Int = 0,
     /** Men sold off a club's block at its season-end review (TradeBlock). */
     val shopTrades: Int = 0,
+    /**
+     * Men released at the clubs' season-end reviews, every one of them:
+     * [releases] keeps only the league's twenty best men cut.
+     */
+    val reviewReleases: Int = 0,
     val youngTraded: Int = 0,
     /** Fifth-year options on first-round rookie deals, taken and turned down. */
     val optionsExercised: Int = 0,
@@ -734,6 +739,7 @@ object OffseasonEngine {
             cutdownDeadMoney = state.cutdownDeadMoney,
             starTrades = trades.count { it.reason == ContenderTrades.STAR_REASON },
             shopTrades = trades.count { it.reason == TradeBlock.REASON },
+            reviewReleases = valueCuts.count { it.reason.isNotBlank() },
             youngTraded = trades.count { it.reason == ContenderTrades.YOUNG_REASON },
             optionsExercised = state.optionsExercised,
             optionsDeclined = state.optionsDeclined,
