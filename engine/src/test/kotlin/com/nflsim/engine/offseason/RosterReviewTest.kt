@@ -248,6 +248,22 @@ class RosterReviewTest {
     }
 
     @Test
+    fun `a general manager's read of a man doesn't depend on the order he looks or who else is there`() {
+        // The contracts screen rebuilds the review after the user moves a man:
+        // every other man must be read as before.
+        val roster = evenSurplus()
+        val tt = t.copy(misread = 0.3f)
+        val poor = judged(0f)
+        val first = review(roster, gm = poor, tt = tt).associateBy { it.player }
+        val shuffled = review(roster.shuffled(java.util.Random(5L)), gm = poor, tt = tt).associateBy { it.player }
+        assertEquals(first.mapValues { it.value.worth to it.value.call }, shuffled.mapValues { it.value.worth to it.value.call })
+        // One man gone from another group: nobody left is read differently.
+        val gone = roster.first { it.position == Position.TE }
+        val fewer = review(roster.filter { it.id != gone.id }, gm = poor, tt = tt).associateBy { it.player }
+        assertEquals(first.filterKeys { it != gone.id.v }.mapValues { it.value.worth }, fewer.mapValues { it.value.worth })
+    }
+
+    @Test
     fun `a club willing to eat more dead money than it saves cuts the man`() {
         // Saving 1,200 a year after 1,800 of bonus comes forward: a loss, within twice the saving.
         val roster = rosterWith(Position.WR, listOf(
