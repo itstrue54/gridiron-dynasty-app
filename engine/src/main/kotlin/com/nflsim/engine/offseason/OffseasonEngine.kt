@@ -1527,7 +1527,8 @@ object OffseasonEngine {
                 p.id.v, p.name, p.position.label, team.v,
                 overall(p, ctx.scheme(team, p.position)),
                 p.capHit(ctx.newYear) - deadCap, deadCap,
-                reason = r.reasons.firstOrNull().orEmpty(),
+                // Where he stood, why he went and what it saved, as the advice card reads it.
+                reason = r.reasons.joinToString("; "),
             )
             p.copy(teamId = null, contract = null, status = PlayerStatus.FREE_AGENT)
         }

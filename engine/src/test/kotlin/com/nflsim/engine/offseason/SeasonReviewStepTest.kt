@@ -50,6 +50,17 @@ class SeasonReviewStepTest {
     }
 
     @Test
+    fun `a review release keeps why he went, not only where he stood`() {
+        // The role line alone ("a starter at TE") says nothing about the cut.
+        val cuts = pause.state.valueCuts.filter { it.reason.isNotBlank() }
+        assertTrue(cuts.isNotEmpty(), "no club released anybody at its review")
+        val reviews = pause.state.reviews.values.flatten().associateBy { it.player }
+        cuts.forEach { r ->
+            assertEquals(reviews.getValue(r.player).reasons.joinToString("; "), r.reason, r.name)
+        }
+    }
+
+    @Test
     fun `a club reviewed twice in a row stays within its caps`() {
         val max = season.league.tuning.review.maxReleases
         val first = pause
