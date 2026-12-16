@@ -1032,7 +1032,9 @@ front office decide", "bid", "fill and cut", "Let the GM pick" -
 running his club exactly as it runs every other. The offseason stops at
 each decision (`ContractsPause`, `FreeAgencyPause`, the draft room's
 `DraftPause`, `CutdownPause`); the pauses live in memory and are not saved
-half-finished (§10.3).
+half-finished (§10.3). They belong to the dynasty in hand: loading another
+save, restoring an autosave or starting a new dynasty drops them, with the
+user's contract calls.
 
 **The season-end review (phase 4).** After contenders have bought their
 stars and before fifth-year options, every club reviews everyone under

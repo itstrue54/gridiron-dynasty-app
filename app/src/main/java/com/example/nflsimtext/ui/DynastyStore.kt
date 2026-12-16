@@ -57,7 +57,7 @@ class DynastyStore(private val saveDir: File) {
     suspend fun load(from: Int = slot): Boolean = withContext(Dispatchers.IO) {
         saves.adoptLegacySave()
         runCatching { saves.load(saves.slotFile(from)) }
-            .onSuccess { dynasty = it; slot = from }
+            .onSuccess { dropPauses(); dynasty = it; slot = from }
             .onFailure { message = "Could not read slot $from: ${it.message}" }
             .isSuccess
     }
@@ -66,6 +66,7 @@ class DynastyStore(private val saveDir: File) {
     suspend fun restore(card: Saves.Card, into: Int = slot): Boolean = withContext(Dispatchers.IO) {
         runCatching { saves.load(card.file) }
             .onSuccess {
+                dropPauses()
                 dynasty = it
                 slot = into
                 saves.write(into, it)
@@ -73,6 +74,20 @@ class DynastyStore(private val saveDir: File) {
             }
             .onFailure { message = "Could not read ${card.label}: ${it.message}" }
             .isSuccess
+    }
+
+    /**
+     * An offseason pause is a run of the dynasty in hand: another loaded,
+     * restored or started over it must not inherit it, or the hub sends it to
+     * the other's contracts and deciding them carries the other league on.
+     */
+    private fun dropPauses() {
+        contracts = null
+        freeAgency = null
+        draftRoom = null
+        cutdown = null
+        contractCalls.clear()
+        contractCallsYear = null
     }
 
     /** Copies the dynasty in hand into another slot and keeps playing there. */
@@ -179,6 +194,7 @@ class DynastyStore(private val saveDir: File) {
                     ?: league.teams.random(kotlin.random.Random(seed))
                 DynastyEngine.start(league, YEAR, seed, TeamId(team.id.v)).copy(editPlayers = editPlayers)
             }
+            dropPauses()
             dynasty = fresh
             persist(fresh)
             message = "New dynasty with the ${fresh.team.nickname}."
