@@ -1755,15 +1755,18 @@ data class TuningTable(
         /**
          * A man paid over his worth goes if this year's dead money is no more
          * than this share of what he saves. Above 1 a club eats a loss to move
-         * on; it guards the overpaid big deal as well as the spare man.
+         * on; it guards the overpaid big deal as well as the spare man. Set by
+         * CALIBRATION Pass 34: a club will eat up to twice what it saves.
          */
-        val deadShare: Float = 0.5f,
+        val deadShare: Float = 2f,
         /**
          * How far a general manager with no judgement misreads a man's worth:
          * one standard deviation, as a share of the worth. It shrinks with his
          * judgement (GmProfile.judgement) and is nothing for a perfect one.
+         * Set by CALIBRATION Pass 34: a GM of average judgement is off by about
+         * 15%, a hopeless one by 30%.
          */
-        val misread: Float = 0f,
+        val misread: Float = 0.3f,
         /**
          * A spare man worth this much more than he costs (thousands) is shopped
          * rather than kept. Set by CALIBRATION Pass 33: at 500 nearly every

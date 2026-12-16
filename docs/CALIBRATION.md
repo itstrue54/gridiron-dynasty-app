@@ -1222,3 +1222,39 @@ Pass 33 is the branch as it stands after the final review's fixes (the big-deal 
 ## Still unmeasured
 
 Everything on this list has been measured: season shape (pass 7), talent at the top (pass 8), and rebuilds and dynasties (pass 9).
+
+## Pass 34 — December 2026 (the general manager's judgement)
+
+**What changed:** every general manager now has a judgement rating, and at the season-end review he reads each man's worth through it (`review.misread`, shrunk by `GmProfile.judgement`; spec addendum 2026-12-15). A club may also cut a man at a loss (`review.deadShare` above 1).
+
+**A counting fault, found first.** offcal counted review releases from the offseason report's release list, which keeps only the league's twenty best men cut. That capped the figure near 0.6 a club, so Pass 33's 0.58 and 0.29 were undercounts. The report now carries every review release (`OffseasonReport.reviewReleases`) and offcal reads that. Pass 32's value-cut count (1.16) was an uncapped tally and stands. Re-measured at Pass 33's values, the review released **0.39** a club, not 0.29.
+
+**What was run:** `offcal --leagues=10 --years=10 --seed=41` with `--set` sweeps, as Pass 33.
+
+| Figure | Pass 32 | Pass 33 (recounted) | Pass 34 |
+|---|---|---|---|
+| Cap casualties per club | 2.39 | 1.56 | 2.62 |
+| of which value cuts / review releases | 1.16 | 0.39 | 1.40 |
+| Free agents signed per club | 12.60 | 12.07 | 12.66 |
+| Stars traded per league | 1.99 | 1.85 | 1.87 |
+| Men sold off the block per league | - | 2.43 | 2.31 |
+| Draft picks traded per league | 23.71 | 28.70 | 25.08 |
+| Retirements per league | 215.59 | 217.17 | 216.06 |
+| Rostered mean age | 26.22 | 26.19 | 26.22 |
+| Rostered mean overall | 69.30 | 69.25 | 69.30 |
+| Spread of club talent (top 22) | 1.36 | 1.35 | 1.36 |
+| Spread of wins, every season | 2.91 | 2.90 | 2.90 |
+| Spread of wins, last five seasons | 2.83 | 2.83 | 2.82 |
+| Wins carried over | 0.31 | 0.30 | 0.31 |
+
+**Sweep** (review releases a club, full count):
+
+| misread | deadShare | Review releases | Cap casualties | Notes |
+|---|---|---|---|---|
+| 0 | 0.5 | 0.39 | 1.56 | Pass 33's values |
+| 0.3 | 1.0 | 0.92 | 2.11 | wins carried 0.34 |
+| 0.3 | 1.5 | 1.13 | 2.34 | |
+| 0.3 | 2.0 | 1.40 | 2.62 | every figure in band - chosen |
+| 0.2 | 2.0 | - | 2.55 | run before the recount |
+
+**Tuned:** `review.misread` 0 -> 0.3 and `review.deadShare` 0.5 -> 2.0. A GM of average judgement misreads a man by about 15%, a hopeless one by 30%; a club will book up to twice what a cut saves to move on. Review releases (1.40) sit inside the band set against the old value cut (1.16 to 2.90), and age, overall, talent spread, the spread of wins and wins carried over are where Pass 32 left them. No SPEC 13.2 or season-shape band moved.
