@@ -620,20 +620,20 @@ private fun pearson(xs: List<Float>, ys: List<Float>): Float {
 }
 
 /**
+ * `--set=group.name:value,group.name:value` over a league's tuning, for
+ * sweeping values without a rebuild; a setting the table doesn't have stops
+ * the run (TuningFields.overrides).
+ */
+private fun overrides(args: Array<String>, base: com.nflsim.engine.tuning.TuningTable): com.nflsim.engine.tuning.TuningTable =
+    args.firstOrNull { it.startsWith("--set=") }?.removePrefix("--set=")
+        ?.let { com.nflsim.engine.tuning.TuningFields.overrides(base, it) } ?: base
+
+/**
  * The offseason's calibration (CALIBRATION Pass 32 onwards): [leagues]
  * leagues from consecutive seeds, each played [years] seasons, every club's
  * moves by the league's logic. Roster figures are read at each season's end,
  * before its offseason; offseason figures from the report it leaves.
  */
-/** `--set=group.name:value,group.name:value` over a league's tuning, for sweeping values without a rebuild. */
-private fun overrides(args: Array<String>, base: com.nflsim.engine.tuning.TuningTable): com.nflsim.engine.tuning.TuningTable =
-    args.firstOrNull { it.startsWith("--set=") }?.removePrefix("--set=")?.split(',')?.filter { it.isNotBlank() }
-        ?.fold(base) { t, kv ->
-            val (key, v) = kv.split(':')
-            val (group, name) = key.split('.')
-            com.nflsim.engine.tuning.TuningFields.set(t, group, name, v.toDouble())
-        } ?: base
-
 private fun offCal(args: Array<String>) {
     val leagues = intArg(args, "leagues", 4)
     val years = intArg(args, "years", 6)
