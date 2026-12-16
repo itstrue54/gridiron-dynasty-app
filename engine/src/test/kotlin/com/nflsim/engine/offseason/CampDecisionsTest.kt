@@ -123,7 +123,8 @@ class CampDecisionsTest {
         // Patience is 1.28 + riskTolerance x 0.5: every club's GM made hasty, then patient.
         // Patience only gates the passed-by moves, so one league - or two - can tie or
         // flip (seeds 33 and 41 after the season-end review: 28 hasty, 29 patient).
-        // Eight leagues, seeds 33 to 40, chosen before they were run, are counted together.
+        // Nine leagues are counted together: seeds 33 to 40, chosen before they
+        // were run, and 41, the seed that flipped, so it isn't left out.
         fun league(seed: Long): Dynasty = if (seed == 33L) season else LeagueGenerator.generate(2026, seed).let { league ->
             var d = DynastyEngine.start(league, 2026, seed, league.teams.first().id)
             while (d.phase != DynastyPhase.OFFSEASON) d = DynastyEngine.advance(d)
@@ -136,7 +137,7 @@ class CampDecisionsTest {
         }
         var hasty = 0
         var patient = 0
-        (33L..40L).forEach { seed ->
+        (33L..41L).forEach { seed ->
             val d = league(seed)
             hasty += moves(d, 0f)
             patient += moves(d, 1f)
