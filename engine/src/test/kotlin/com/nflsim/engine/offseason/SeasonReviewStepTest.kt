@@ -90,6 +90,37 @@ class SeasonReviewStepTest {
         assertTrue(pause.state.reviews.values.all { it.isNotEmpty() })
     }
 
+    /**
+     * The same spring with the user in [club]'s chair and his general
+     * manager's judgement set to [judgement].
+     */
+    private fun withUserJudgement(club: com.nflsim.engine.model.TeamId, judgement: Float): ContractsPause {
+        val league = season.league.copy(teams = season.league.teams.map {
+            if (it.id == club) it.copy(gm = it.gm.copy(judgement = judgement)) else it
+        })
+        return OffseasonEngine.runToContracts(season.copy(userTeam = club.v, league = league))
+    }
+
+    @Test
+    fun `the user's advice is his own general manager's read`() {
+        // Buffalo (the fifth club) is where, this spring, a hopeless eye sees a
+        // move a perfect one doesn't: the first four clubs' advice comes out the same.
+        val user = season.league.teams[4].id
+        val sharp = withUserJudgement(user, 1f)
+        val poor = withUserJudgement(user, 0f)
+        // A perfect eye reads every man at what the market would pay him.
+        sharp.state.reviews.getValue(user.v).forEach { r ->
+            val p = sharp.state.players.first { it.id.v == r.player }
+            assertEquals(sharp.pricer.annual(p, sharp.ctx.scheme(user, p.position), sharp.year), r.worth, r.name)
+        }
+        // A hopeless one reads them otherwise, and his advice shows it.
+        val sharpReads = sharp.state.reviews.getValue(user.v).map { it.player to it.worth }
+        val poorReads = poor.state.reviews.getValue(user.v).map { it.player to it.worth }
+        assertTrue(sharpReads != poorReads, "a hopeless GM read every man exactly")
+        assertTrue(sharp.advice.map { it.player to it.call } != poor.advice.map { it.player to it.call },
+            "the user's advice came out the same from a perfect and a hopeless general manager")
+    }
+
     @Test
     fun `the user's club gets the same calls as advice that an AI club would act on`() {
         val user = season.userTeamId
