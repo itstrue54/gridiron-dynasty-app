@@ -105,7 +105,8 @@ object RosterReview {
             val affordable get() = deadNow <= saving * t.deadShare
             val overpaidBig get() = hit > fair * club.gm.patience && hit > ai.capBigDeal && saving > ai.capMeaningfulSaving && affordable
             val overpaidSpare get() = spare && p.id.v !in starts && hit > fair && affordable
-            val shoppable get() = spare && fair - hit >= t.shopSurplus
+            // A trade accelerates the same dead money onto the seller as a release does (TradeDesk), so the same limit holds.
+            val shoppable get() = spare && fair - hit >= t.shopSurplus && affordable
         }
         // His general manager's read of each man's worth: off by a share that
         // shrinks with his judgement, the same every time he looks at the man.

@@ -149,6 +149,17 @@ class RosterReviewTest {
     }
 
     @Test
+    fun `a blocked man whose trade would leave more dead money than it frees is not shopped`() {
+        // The same backup, but his deal is nearly all bonus: a trade accelerates
+        // 900 onto the seller's cap to free 100 - worse than the club will eat to cut a man.
+        val roster = rosterWith(Position.RB, listOf(Man(80, 27, 4_000), Man(74, 28, 1_000, dead = 900), Man(73, 24, 900), Man(60, 25, 900)))
+        val backup = group(roster, Position.RB)[1]
+        val r = review(roster, mapOf(backup.id.v to 1_000 + t.shopSurplus + 1_000)).of(backup)
+        assertEquals(Role.BLOCKED, r.role)
+        assertEquals(ReviewCall.KEEP, r.call, "${r.reasons}")
+    }
+
+    @Test
     fun `a younger man as good behind a backup makes him blocked`() {
         val roster = rosterWith(Position.RB, listOf(Man(80, 27, 4_000), Man(74, 28, 1_000), Man(73, 24, 900), Man(60, 25, 900)))
         val (_, second, third, fourth) = group(roster, Position.RB)
