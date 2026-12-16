@@ -163,11 +163,8 @@ object RosterReview {
                         if (c.deadNow > c.saving) add(line("review.deadMoney", "money" to money(c.deadNow)))
                     }
                     ReviewCall.SHOP -> add(line("review.worthMore"))
-                    ReviewCall.KEEP -> when {
-                        (c.overpaidBig || c.overpaidSpare || c.shoppable) && !spare(p) -> add(line("review.thin", "pos" to pos))
-                        (c.spare || c.hit > c.fair * club.gm.patience) && c.hit > c.fair && !c.affordable ->
-                            add(line("review.deadMoney", "money" to money(c.deadNow)))
-                    }
+                    // A keep says only where he stands: the advice and the releases carry moves.
+                    ReviewCall.KEEP -> Unit
                 }
             }
             Review(p.id.v, p.name, p.position, r, call, reasons, c.hit, c.fair, c.saving, c.deadAll)

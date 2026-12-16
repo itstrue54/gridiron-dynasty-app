@@ -183,6 +183,16 @@ class RosterReviewTest {
     }
 
     @Test
+    fun `a man kept says only where he stands`() {
+        // Nobody reads a keep's why: the advice and the releases carry only moves.
+        val qbRoster = rosterWith(Position.QB, listOf(Man(60, 33, 40_000)))
+        val qb = group(qbRoster, Position.QB).single()
+        val r = review(qbRoster, mapOf(qb.id.v to 8_000)).of(qb)
+        assertEquals(ReviewCall.KEEP, r.call)
+        assertEquals(1, r.reasons.size, "${r.reasons}")
+    }
+
+    @Test
     fun `every reason is words, never a number from a rating`() {
         val roster = rosterWith(Position.WR, listOf(
             Man(80, 27, 20_000), Man(78, 27, 4_000), Man(76, 27, 3_000), Man(70, 27, 1_200),
