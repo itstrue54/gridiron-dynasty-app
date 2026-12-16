@@ -1036,8 +1036,9 @@ half-finished (§10.3).
 
 **The season-end review (phase 4).** After contenders have bought their
 stars and before fifth-year options, every club reviews everyone under
-contract for the new league year (`offseason.RosterReview`, pure judgement
-with no draws) and makes one call on each man: keep, release or shop.
+contract for the new league year (`offseason.RosterReview`) and makes one
+call on each man: keep, release or shop. The calls are only as good as the
+general manager making them (below, **Judgement**).
 - **Need.** Each position group is ranked by roster value at the club's own
   win now (`rosterValue`). Inside the required starters a man is a starter,
   inside what the roster carries (`TeamNeeds.ROSTER_TEMPLATE`) he is depth,
@@ -1049,13 +1050,24 @@ with no draws) and makes one call on each man: keep, release or shop.
   season's production, §8.3), set against his cap hit.
 - **Can it afford to move on.** What a release saves is his cap hit less the
   dead money it brings onto this year.
+- **Judgement.** The general manager reads each man's worth, not the market
+  itself: his read is the true worth times (1 + e), where e is drawn with a
+  standard deviation of `review.misread` (0.3) times (1 - his
+  `GmProfile.judgement`) and held within two of them. A sharp GM is close to
+  right; one of average judgement is off by about 15%, a hopeless one by about
+  30%, so he cuts men a sharp one would keep, keeps bad deals and shops the
+  wrong man. Each read comes from a child of the league seed named for the
+  review, the year, the club and the man (`"review-read"`), so a save replays
+  the same and no other stream moves. Every call below uses his read; buyers
+  on the block value a man by the trade desk's own rules (§8.4).
 - **Release** when he is paid over his worth times the GM's patience on a
   big deal (`ai.capBigDeal`) and a release saves at least
   `ai.capMeaningfulSaving` - the value cut this review replaced - or when he
   is surplus or blocked (never a starter) and costs more than he is worth;
   either way only if this year's dead money is no more than
-  `review.deadShare` (half) of what he saves. A release that books more than
-  it saves is never made for value, on a star's deal as on a spare man's.
+  `review.deadShare` (2) times what he saves. A club will eat a loss to move
+  on from a man it no longer wants or needs, up to twice the saving, on a
+  star's deal as on a spare man's.
 - **Shop** when he is surplus or blocked and worth at least
   `review.shopSurplus` ($8M) more than he costs: another club will pay for
   that, so he goes on the block before anyone thinks of cutting him (§8.4).
@@ -1072,7 +1084,8 @@ transaction wire and in the offseason report with their first reason
 (`Release.reason`, save version 71, a no-op step). The user's club is
 reviewed by the same rules and never acted on: it loses nobody to the
 review, as it once could to the value cut, and the contracts screen shows
-a "Front office review" card under its hand-over buttons, saying that
+a "Front office review" card under its hand-over buttons (the club's own general
+manager's read: a poor one gives poor advice), saying that
 neither of them touches these men (they are under contract, not expiring)
 and where to act: a release from the man's card on the roster, a shop at
 the draft. One line a man it would release or shop,
@@ -1082,10 +1095,11 @@ to his club as to every other. The pause is rebuilt whenever the screen
 opens, so the advice is never lost to a reload, and again after any roster
 move he makes while it waits, so a man he releases on its advice stays
 released; the calls he has already made on his expiring men are kept. Over 10 leagues of 10
-seasons (CALIBRATION.md Pass 33) the review releases 0.29 men a club a
-spring - the value cut it replaced released 1.16, many of them at more dead
-money than they saved - and the block sells 2.4 a league, with age, talent and the spread of
-wins where they were.
+seasons (CALIBRATION.md Pass 34) the review releases 1.40 men a club a
+spring - the value cut it replaced released 1.16 - and the block sells 2.3
+a league, with age, talent and the spread of wins where they were. The
+offseason report counts every review release (`OffseasonReport.reviewReleases`),
+not only the twenty best men cut that its release list keeps.
 
 **Expiring contracts (phases 5-6, the user's club).** Each expiring man is
 shown with his market, what he asks his own club for and for how long,
@@ -1275,11 +1289,23 @@ data class GmProfile(
 ```
 
 **Implemented.** `GmProfile` carries `aggression`, `winNowVsFuture`,
-`loyaltyToOwnPlayers`, `riskTolerance` and the GM's `name` - generated in a
+`loyaltyToOwnPlayers`, `riskTolerance`, `judgement` and the GM's `name` - generated in a
 generated league (from a stream of its own, so naming GMs moved no other
 draw), the real one from a roster file (9.4). The user is his own club's GM;
 the name shows in the club picker (save version 18). The user's club has a
 general manager of its own, whom the user hires and fires (§4.7).
+
+**Judgement (save version 72).** `GmProfile.judgement`, 0 to 1, is how well
+a general manager reads his own men: it shrinks his misread at the
+season-end review (§7 phase 4) and does nothing else yet - not free agency,
+trades or the user's "Let the front office decide". It is drawn after the
+other four traits, so adding it moved none of them; new general managers
+in the pool draw it the same way and carry it from club to club. A roster
+file may give `"judgement"` (0 to 1; absent, it is drawn). An older save
+gets one per general manager from the league seed and his club (or, in the
+pool, his name); an empty chair keeps the default, 0.5. The staff screen and
+the general manager lists say it in words with his other traits - reads his
+own roster sharply, soundly, or misreads it - never as a number.
 
 **Owners replace general managers** (`GmCarousel`, save version 43). After
 the coaching carousel, an owner fires a general manager after two losing
@@ -2036,7 +2062,7 @@ Every coefficient in the sim lives in one serializable `TuningTable`, saved with
 `calling` (how down, distance and score move a coordinator's pass rate; sneaks, backs kept in to block, blitz adds; and which sheet plays his two audibles are: an intermediate throw's air yards, short yardage, the sneak's distance)
 `fourthDown` (go-for-it rates by distance and field position, aggression scaling, kicker range)
 `preSnap` (disguises, the quarterback's and the leader's reads, the fit table that judges an audible, and how a staff that has read a tendency hides what it loaded; 1.1, §5.3a)
-`review` (the season-end review: when a man is blocked, how much dead money a spare man's release may cost, how far over his deal a man must be worth to be shopped, and how many a club releases, shops and buys a spring; §7 phase 4)
+`review` (the season-end review: when a man is blocked, how far a general manager with no judgement misreads a man's worth, how much dead money a release may cost against what it saves, how far over his deal a man must be worth to be shopped, and how many a club releases, shops and buys a spring; §7 phase 4)
 
 Ship 3 presets: **Realistic** (matches §13.2 bands), **Arcade** (higher scoring, more explosives), **Grinder** (lower scoring, run-heavy, more injuries). You will spend happy hours here.
 
