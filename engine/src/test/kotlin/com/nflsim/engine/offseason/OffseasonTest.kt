@@ -370,6 +370,37 @@ class OffseasonTest {
     }
 
     @Test
+    fun `the 53-man cut keeps a man the club traded for at camp, though he is worth the least to it`() {
+        val year = 2027
+        val team = league.teams.first()
+        val offense = SchemeCatalog[team.offenseScheme]
+        val defense = SchemeCatalog[team.defenseScheme]
+        val scheme = { _: com.nflsim.engine.model.TeamId?, pos: Position ->
+            if (pos.isOffense) offense else defense
+        }
+        // The full template, and one receiver more: one man has to go.
+        val byPosition = league.roster(team.id).groupBy { it.position }
+        val base = TeamNeeds.ROSTER_TEMPLATE.flatMap { (pos, n) -> (byPosition[pos] ?: emptyList()).take(n) }
+        assertEquals(League.ROSTER_SIZE, base.size, "a generated roster should fill the template")
+        val receiver = base.first { it.position == Position.WR }
+        val traded = receiver.copy(
+            id = com.nflsim.engine.model.PlayerId(900_003), birthYear = year - 37,
+            ratings = com.nflsim.engine.model.Ratings.uniform(30),
+            contract = Contract.of(years = 1, totalValue = 900, signedYear = year - 1,
+                bonusShare = 0f, guaranteedShare = 0f))
+        val single = league.copy(teams = listOf(team))
+
+        val cut = OffseasonEngine.enforceRosterLimit(single, base + traded, year, scheme)
+        assertEquals(null, cut.first { it.id == traded.id }.teamId, "the worst man on the roster should go when nobody traded for him")
+
+        val after = OffseasonEngine.enforceRosterLimit(single, base + traded, year, scheme, arrived = setOf(traded.id.v))
+        assertEquals(team.id, after.first { it.id == traded.id }.teamId, "the man traded for at camp was cut")
+        assertEquals(League.ROSTER_SIZE, after.count { it.teamId == team.id }, "the roster is not at 53")
+        assertEquals(TeamNeeds.ROSTER_TEMPLATE.getValue(Position.WR), after.count { it.teamId == team.id && it.position == Position.WR },
+            "a receiver of the club's own should have made room for him")
+    }
+
+    @Test
     fun `an all-in club discounts age less and a rebuilding club pays for youth`() {
         val year = 2027
         val scheme = SchemeCatalog[league.teams.first().offenseScheme]

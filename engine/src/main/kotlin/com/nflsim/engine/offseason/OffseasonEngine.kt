@@ -571,7 +571,8 @@ object OffseasonEngine {
         state = stepFillRosters(ctx, state, rng, skip)
         // ---- phase 11: OTAs and camp --------------------------------
         // A roster within 53 is left as it is, so the user's own cut stands.
-        state = stepRosterLimit(ctx, state, campHurt)
+        // A man traded at camp - by the league's clubs or the user's - is not then cut by the club that got him.
+        state = stepRosterLimit(ctx, state, campHurt, arrived = planned.campTrades.map { it.player }.toSet())
         state = stepCutdownCompliance(ctx, state, rng)
         state = stepPracticeSquads(ctx, state, rng)
         state = stepResolveUnsigned(ctx, state, rng)
@@ -904,8 +905,10 @@ object OffseasonEngine {
         state: OffseasonState,
         /** Games camp's injuries will cost each man hurt there: cutting one owes a settlement. */
         hurt: Map<Int, Int> = emptyMap(),
+        /** Men traded to their club at camp: it does not cut the man it has just traded for. */
+        arrived: Set<Int> = emptySet(),
     ): OffseasonState {
-        val after = enforceRosterLimit(ctx.league, state.players, ctx.newYear, ctx.scheme, hurt)
+        val after = enforceRosterLimit(ctx.league, state.players, ctx.newYear, ctx.scheme, hurt, arrived)
         fun owed(p: Player) = (p.contract?.deadCap(ctx.newYear)?.thisYear ?: 0) +
             com.nflsim.engine.season.InjuredReserve.settlement(p, ctx.newYear, gamesOut = hurt[p.id.v] ?: 0)
         // A cut at the 53 is still a release: the unamortised bonus and the
@@ -1705,6 +1708,13 @@ object OffseasonEngine {
         scheme: (TeamId?, Position) -> Scheme,
         /** Games camp's injuries will cost: a hurt man's settlement counts in his favour, as dead money does. */
         hurt: Map<Int, Int> = emptyMap(),
+        /**
+         * Men traded to their club at camp (CampDecisions): kept ahead of
+         * everyone else, so each takes a place at his position before the
+         * club's own men do. Only more of them at one position than its
+         * template, on a roster full everywhere else, could still lose one.
+         */
+        arrived: Set<Int> = emptySet(),
     ): List<Player> {
         val byTeam = players.filter { it.teamId != null }.groupBy { it.teamId!! }
         val released = mutableListOf<Player>()
@@ -1722,8 +1732,9 @@ object OffseasonEngine {
                     com.nflsim.engine.season.InjuredReserve.settlement(p, year, gamesOut = hurt[p.id.v] ?: 0)) /
                 1_000f * league.tuning.ai.cutDeadMoneyWeight
 
-            // Of two worth the same, the lower id is kept: the cut must not turn on the order the list is in.
-            val byKeep = compareByDescending<Player> { keepValue(it) }.thenBy { it.id.v }
+            // A man the club traded for at camp first; then of two worth the same, the lower id is
+            // kept: the cut must not turn on the order the list is in.
+            val byKeep = compareByDescending<Player> { it.id.v in arrived }.thenByDescending { keepValue(it) }.thenBy { it.id.v }
 
             // Protect the positional minimums first, then keep the best of the
             // rest - otherwise a team cuts its only long snapper to keep a

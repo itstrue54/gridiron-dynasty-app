@@ -1,7 +1,12 @@
 package com.nflsim.engine.offseason
 
 import com.nflsim.engine.gen.LeagueGenerator
+import com.nflsim.engine.model.Contract
+import com.nflsim.engine.model.Player
+import com.nflsim.engine.model.PlayerId
 import com.nflsim.engine.model.PlayerStatus
+import com.nflsim.engine.model.TeamId
+import com.nflsim.engine.ratings.overall
 import com.nflsim.engine.season.Dynasty
 import com.nflsim.engine.season.DynastyEngine
 import com.nflsim.engine.season.DynastyPhase
@@ -116,6 +121,56 @@ class CampDecisionsTest {
             val p = next.league.players.firstOrNull { it.id == m.player.id }
             if (m.to != null) assertEquals(m.to, p?.teamId) else assertTrue(p?.teamId != pause.userTeam, "${m.player.name} kept")
         }
+    }
+
+    /**
+     * [camp] with [man] made the cheapest to keep at [buyer] - old, so worth
+     * little to a club - and [buyer] filled past the 53 with young men worth
+     * more to it than he is: the cut to 53 would let him go first. Its extra
+     * men at his position are its worst there, so whether it would trade for
+     * him is as it was.
+     */
+    private fun crowded(camp: CutdownPause, man: Player, buyer: TeamId): CutdownPause {
+        val year = camp.year
+        val players = camp.state.players.map { if (it.id == man.id) it.copy(birthYear = year - 37) else it }
+        val club = players.filter { it.teamId == buyer && it.id != man.id }
+        val scheme = { p: Player -> camp.draft.ctx.scheme(buyer, p.position) }
+        val worstAtHisPosition = club.filter { it.position == man.position }.minByOrNull { overall(it, scheme(it)) }
+        val atHisPosition = (TeamNeeds.ROSTER_TEMPLATE[man.position] ?: 1) + 1
+        val best = club.filter { it.position != man.position }.sortedByDescending { overall(it, scheme(it)) }
+        val templates = List(atHisPosition) { worstAtHisPosition }.filterNotNull() + generateSequence { best }.flatten().take(70).toList()
+        // Four past the 53, and far inside the camp limit of 90, so the buyer still has a place for him.
+        val wanted = (53 + 4 - club.size).coerceAtLeast(atHisPosition)
+        var next = players.maxOf { it.id.v }
+        val extra = templates.take(wanted).map {
+            it.copy(id = PlayerId(++next), birthYear = year - 24, injuryWeeks = 0, status = PlayerStatus.ACTIVE,
+                contract = Contract.of(years = 1, totalValue = Contract.MIN_BASE_SALARY, signedYear = year,
+                    bonusShare = 0f, guaranteedShare = 0f))
+        }
+        return CutdownPause(camp.draft, camp.state.copy(players = players + extra), camp.campBefore,
+            camp.campInjuries, camp.reported, camp.campReleases, camp.campTrades)
+    }
+
+    @Test
+    fun `a man the user's club trades at camp is not cut by the club that got him`() {
+        val offer = mover.campOffers.first()
+        val buyer = offer.to!!
+        val camp = crowded(mover, offer.player, buyer)
+        // He is still the man his club would move, and the buyer still wants him.
+        assertTrue(camp.campOffers.any { it.player.id == offer.player.id && it.to == buyer },
+            "no longer offered: ${camp.campPlan.map { "${it.player.name} -> ${it.to}" }}")
+        val next = camp.decide(null).first
+        assertEquals(buyer, next.league.players.firstOrNull { it.id == offer.player.id }?.teamId,
+            "${offer.player.name} traded to $buyer and cut by it")
+    }
+
+    @Test
+    fun `a man the league trades at camp is not cut to 53 by the club that got him`() {
+        val trade = pause.campTrades.first()
+        val buyer = TeamId(trade.to)
+        val man = pause.state.players.first { it.id.v == trade.player }
+        val next = crowded(pause, man, buyer).decide(null).first
+        assertEquals(buyer, next.league.players.firstOrNull { it.id == man.id }?.teamId, "${trade.name} traded to $buyer and cut by it")
     }
 
     @Test

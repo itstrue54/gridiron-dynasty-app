@@ -1188,7 +1188,11 @@ at least `campMinSaving` ($750k) counting next year's at `campNextYearWeight`
 help - beating its weakest starter by `campTradeEdge` (2), with the cap room
 and a roster place - for that club's latest pick (round 6 or 7) next year.
 The user's club is never moved for him, and never traded to: its plan is
-his to take or not.
+his to take or not. A man traded at camp - by a league club, or by the
+user's, whether he took the offer or left camp to his front office - is
+not then cut by the club that got him: not among its own camp moves, and
+at the cut to 53 he is kept ahead of its own men, taking a place at his
+position before they do.
 
 **Camp and the cut to 53 (phases 10-11, the user's club).** The offseason
 stops after camp (`CutdownPause`) and hands the user his roster as camp
